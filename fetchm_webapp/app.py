@@ -789,10 +789,14 @@ class ClosingSQLiteConnection(sqlite3.Connection):
 
 def get_sqlite_connection() -> sqlite3.Connection:
     connection = sqlite3.connect(DB_PATH, timeout=120, factory=ClosingSQLiteConnection)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA busy_timeout = 120000")
-    connection.execute("PRAGMA journal_mode = WAL")
-    connection.execute("PRAGMA synchronous = NORMAL")
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout = 120000")
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA synchronous = NORMAL")
+    except Exception:
+        connection.close()
+        raise
     return connection
 
 
@@ -9413,19 +9417,59 @@ def scheduled_dataset_pipeline_due_at(db: sqlite3.Connection | None = None) -> d
     return candidate
 
 
+def canonical_due_at(requested_at: Any, interval_days: Any, schedule_hour: Any, now: datetime) -> datetime:
+    try:
+        days = max(1, min(365, int(interval_days)))
+    except (ValueError, TypeError):
+        days = 60
+    try:
+        hour = max(0, min(23, int(schedule_hour)))
+    except (ValueError, TypeError):
+        hour = 18
+    if isinstance(requested_at, str):
+        try:
+            requested_at = parse_utc(requested_at)
+        except ValueError:
+            requested_at = None
+    due = now
+    if requested_at is not None:
+        if requested_at.tzinfo is None:
+            requested_at = requested_at.replace(tzinfo=timezone.utc)
+        due = requested_at.astimezone(timezone.utc) + timedelta(days=days)
+    return due.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
+def canonical_refresh_notice(pipeline: dict[str, Any], now: datetime) -> str:
+    root = pipeline["root_inventory"]
+    snapshot = root.get("task_snapshot_id")
+    if not root.get("configured"):
+        return ""
+    if root.get("task_status") == "failed":
+        return f"Inventory failed for {snapshot}. Review the failed task before retrying."
+    for stage in ("metadata_seed", "metadata_fetch", "partition"):
+        if snapshot and root.get(stage + "_snapshot_id") == snapshot and root.get(stage + "_status") == "failed":
+            return f"{stage.replace('_', ' ').capitalize()} failed for {snapshot}. Review the failed task."
+    if not pipeline["canonical_schedule_enabled"]:
+        return ""
+    requested = root.get("task_requested_at")
+    if not requested:
+        return "No inventory request found. Check the scheduler and database connection."
+    due = canonical_due_at(requested, pipeline["canonical_interval_days"], pipeline["canonical_schedule_hour_utc"], now)
+    if now > due + timedelta(minutes=15):
+        return f"Refresh overdue since {due:%Y-%m-%d %H:%M} UTC. Check the inventory worker."
+    if isinstance(requested, datetime) and requested.tzinfo and now - requested > timedelta(hours=8):
+        if root.get("task_active") or any(root.get(k + "_task_active") for k in ("metadata_seed", "metadata_fetch", "partition")):
+            return f"Refresh {snapshot} has been active for over 8 hours. Check progress."
+    return ""
+
+
 def schedule_due_canonical_pipeline_run() -> None:
-    """Queue a staged canonical refresh on cadence; publication remains manual."""
+    """Queue a staged refresh; only verified snapshots can be activated."""
     with get_sqlite_connection() as db:
         if get_setting("canonical_pipeline_schedule_enabled", "0", db) != "1":
             return
-        try:
-            interval_days = max(1, min(365, int(get_setting("canonical_pipeline_interval_days", "60", db) or "60")))
-        except ValueError:
-            interval_days = 60
-        try:
-            schedule_hour = max(0, min(23, int(get_setting("canonical_pipeline_schedule_hour_utc", "18", db) or "18")))
-        except ValueError:
-            schedule_hour = 18
+        interval_days = get_setting("canonical_pipeline_interval_days", "60", db)
+        schedule_hour = get_setting("canonical_pipeline_schedule_hour_utc", "18", db)
     try:
         from dataset_production_store import active_canonical_pipeline_task, latest_inventory_task, queue_inventory_task
         if active_canonical_pipeline_task() is not None:
@@ -9438,17 +9482,7 @@ def schedule_due_canonical_pipeline_run() -> None:
         return
     now = datetime.now(timezone.utc)
     last_requested = latest.get("requested_at") if latest else None
-    if isinstance(last_requested, str):
-        try:
-            last_requested = parse_utc(last_requested)
-        except ValueError:
-            last_requested = None
-    if last_requested is not None:
-        due_at = (last_requested + timedelta(days=interval_days)).replace(
-            hour=schedule_hour, minute=0, second=0, microsecond=0
-        )
-    else:
-        due_at = now.replace(hour=schedule_hour, minute=0, second=0, microsecond=0)
+    due_at = canonical_due_at(last_requested, interval_days, schedule_hour, now)
     if now < due_at:
         return
     try:
@@ -27524,6 +27558,7 @@ def admin_dashboard() -> str:
     )
     return render_template(
         "admin_overview_v2.html",
+        refresh_notice=canonical_refresh_notice(dataset_pipeline, utc_now_dt()),
         admin_summary=admin_summary,
         dataset_pipeline=dataset_pipeline,
         canonical_pipeline_cards=canonical_pipeline_cards,

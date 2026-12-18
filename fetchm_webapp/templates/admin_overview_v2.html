@@ -303,6 +303,9 @@
         <div class="health-card"><strong>{{ dataset_pipeline.root_inventory.run_summary.total_time_label }}</strong><span>Time</span></div>
       </div>
     {% endif %}
+    {% if refresh_notice %}
+      <div class="hint-block top-gap compact" role="alert"><strong>Refresh needs attention</strong><p>{{ refresh_notice }}</p></div>
+    {% endif %}
     <form action="{{ url_for('admin_set_canonical_pipeline_schedule') }}" method="post" class="pipeline-settings top-gap">
       <label><span>Scheduled refresh</span><select name="canonical_pipeline_schedule_enabled"><option value="1" {% if dataset_pipeline.canonical_schedule_enabled %}selected{% endif %}>Enabled</option><option value="0" {% if not dataset_pipeline.canonical_schedule_enabled %}selected{% endif %}>Paused</option></select></label>
       <label><span>Every N days</span><input type="number" name="canonical_pipeline_interval_days" min="1" max="365" value="{{ dataset_pipeline.canonical_interval_days }}" list="canonical-day-options"><datalist id="canonical-day-options"><option value="7"></option><option value="14"></option><option value="30"></option><option value="60"></option></datalist></label>

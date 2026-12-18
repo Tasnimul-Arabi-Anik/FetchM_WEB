@@ -16,6 +16,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tools.canonical_retry import retry_delay
 from dataset_production_store import (
     BACTERIA_TAXON_ID,
     fail_inventory_snapshot,
@@ -53,10 +54,16 @@ def fetch_page(args: argparse.Namespace, page_token: str | None, *, client: requ
                 response.raise_for_status()
                 return response.json()
         except (requests.RequestException, OSError, TimeoutError, json.JSONDecodeError) as exc:
-            last_error = f"REST page request attempt {attempt}/{args.max_attempts} failed: {exc}"
+            response = getattr(exc, "response", None)
+            status = response.status_code if response is not None else None
+            after = response.headers.get("Retry-After") if response is not None else None
+            delay = retry_delay(attempt, args.retry_sleep, status, after)
+            last_error = f"REST page request attempt {attempt}/{args.max_attempts} failed: {status or type(exc).__name__}"
             print(last_error, file=sys.stderr, flush=True)
+            if delay is None:
+                break
             if attempt < max(1, args.max_attempts):
-                time.sleep(max(0.0, args.retry_sleep))
+                time.sleep(delay)
     raise RuntimeError(last_error or "NCBI REST page request failed")
 
 
@@ -82,37 +89,49 @@ def main() -> int:
     checkpoint = latest_inventory_page_checkpoint(snapshot_id)
     page_number = int(checkpoint["page_number"] if checkpoint else 0)
     page_token = checkpoint["next_page_token"] if checkpoint else None
-    if checkpoint and not page_token:
-        progress = inventory_page_progress(snapshot_id)
-        summary = finish_inventory_snapshot(snapshot_id, progress["raw_records"], progress["noncanonical_records"], progress["duplicate_records"])
-        print(json.dumps({"snapshot_id": snapshot_id, **summary, **progress, "inventory_mode": "rest_page_checkpoints"}, sort_keys=True))
-        return 0 if summary.get("status") == "completed" else 1
+    expected_total = int((checkpoint or {}).get("expected_total") or 0)
+    page_open = False
     try:
         with requests.Session() as client:
-            while True:
+            while page_number == 0 or page_token:
                 page_number += 1
-                start_inventory_page(snapshot_id, page_number, page_token)
+                attempts = start_inventory_page(snapshot_id, page_number, page_token)
+                page_open = True
+                if attempts > 3:
+                    raise RuntimeError("Repeated inventory timeouts on the same page. Manual review required.")
                 payload = fetch_page(args, page_token, client=client)
-                reports = [report for report in payload.get("reports", []) if isinstance(report, dict)]
-                expected_total = int(payload.get("total_count") or 0)
-                written, invalid, duplicates = insert_inventory_batch(snapshot_id, reports) if reports else (0, 0, 0)
+                reports = payload.get("reports")
+                total = int(payload.get("total_count") or 0)
+                if total <= 0 or (expected_total and expected_total != total):
+                    raise RuntimeError("Missing or inconsistent inventory total. Publication blocked.")
+                expected_total = total
+                if not isinstance(reports, list) or not reports or not all(isinstance(r, dict) for r in reports):
+                    raise RuntimeError("Empty or malformed inventory page.")
                 next_token = str(payload.get("next_page_token") or "") or None
+                if next_token and next_token == page_token:
+                    raise RuntimeError("Inventory page token did not advance.")
+                written, invalid, duplicates = insert_inventory_batch(snapshot_id, reports)
                 finish_inventory_page(
                     snapshot_id, page_number, "completed", next_page_token=next_token, expected_total=expected_total,
                     raw_records=len(reports), canonical_records=written, noncanonical_records=invalid, duplicate_records=duplicates,
                 )
+                page_open = False
                 if args.max_pages and page_number >= args.max_pages:
                     raise RuntimeError("Validation max-pages limit reached; snapshot intentionally not complete.")
                 if not next_token:
                     break
                 page_token = next_token
         progress = inventory_page_progress(snapshot_id)
-        summary = finish_inventory_snapshot(snapshot_id, progress["raw_records"], progress["noncanonical_records"], progress["duplicate_records"])
+        if not expected_total or progress["raw_records"] != expected_total or progress.get("page_failed"):
+            raise RuntimeError("Incomplete inventory. Publication blocked.")
+        summary = finish_inventory_snapshot(snapshot_id, progress["raw_records"], progress["noncanonical_records"], progress["duplicate_records"], expected_total=expected_total)
         summary.update(progress)
         summary["inventory_mode"] = "rest_page_checkpoints"
         print(json.dumps({"snapshot_id": snapshot_id, **summary}, sort_keys=True))
         return 0 if summary.get("status") == "completed" else 1
     except Exception as exc:
+        if page_open:
+            finish_inventory_page(snapshot_id, page_number, "failed", error=str(exc))
         fail_inventory_snapshot(snapshot_id, str(exc))
         raise
 
