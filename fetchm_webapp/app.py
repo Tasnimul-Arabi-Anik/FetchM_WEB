@@ -46,6 +46,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from controlled_lookup import (
+    HOST_ONLY_SAMPLE_TYPE_TERMS, LOOKUP_POLICY, STANDARDIZATION_SPELLING_CORRECTIONS,
+    category_key, category_value, checked_categories, rule_groups, sample_type_rule_is_host_only,
+)
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
     QUALITY_PROFILES,
@@ -1890,7 +1894,7 @@ def metadata_standardization_input_fingerprint(row: Mapping[str, Any]) -> str:
             continue
         payload[column] = normalize_json_scalar(value)
     return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        json.dumps([LOOKUP_POLICY, payload], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     ).hexdigest()
 
 
@@ -2744,23 +2748,6 @@ CONTROLLED_CATEGORY_ONTOLOGY_IDS = {
     "environmental sample": "ENVO:00010483",
 }
 
-STANDARDIZATION_SPELLING_CORRECTIONS = {
-    "homo sapines": "homo sapiens",
-    "homo sapien": "homo sapiens",
-    "homosapien": "homo sapiens",
-    "homosapiens": "homo sapiens",
-    "homo-sapiens": "homo sapiens",
-    "sus scofa": "sus scrofa",
-    "sus scofa domesticus": "sus scrofa domesticus",
-    "e coli": "escherichia coli",
-    "e. coli": "escherichia coli",
-    "faeces": "feces",
-    "faecal": "fecal",
-    "waste water": "wastewater",
-    "sea water": "seawater",
-    "fresh water": "freshwater",
-}
-
 STANDARDIZATION_MISSING_TOKENS = {
     "absent",
     "unknown",
@@ -3558,40 +3545,10 @@ STANDARDIZATION_BROAD_CATEGORIES.update(
     }
 )
 
-HOST_ONLY_SAMPLE_TYPE_TERMS = {
-    "human",
-    "patient",
-    "people",
-    "animal",
-    "mammal",
-    "bird",
-    "poultry",
-    "cattle",
-    "cow",
-    "pig",
-    "swine",
-    "chicken",
-    "fish",
-    "plant",
-    "bacteria",
-    "organism",
-    "host",
-    "whole organism",
-}
-
 NON_COUNTRY_OUTPUT_TERMS = {
     "central arctic ocean/eurasian basin",
     "suburb of beijing",
 }
-
-SAMPLE_TYPE_MATERIAL_PATTERN = re.compile(
-    r"\b("
-    r"blood|feces|faeces|fecal|faecal|stool|urine|sputum|swab|tissue|milk|meat|gut|saliva|"
-    r"biopsy|lavage|fluid|pus|abscess|wound|skin|nasal|rectal|oral|vaginal|manure|carcass|"
-    r"cecal|caecal|intestine|intestinal|lung|liver|kidney|spleen|brain|placenta"
-    r")\b",
-    re.IGNORECASE,
-)
 
 ANATOMICAL_SITE_SYNONYMS = {
     "rectum": "rectum/perianal region",
@@ -3973,14 +3930,6 @@ def normalized_isolation_source_context(
         if canonical_anatomical_site(isolation_source):
             return "clinical/host-associated material", "anatomy_source_router"
     return isolation_source, ""
-
-
-def sample_type_rule_is_host_only(synonym: Any, proposed_value: Any) -> bool:
-    proposed = normalize_standardization_lookup(proposed_value)
-    source = normalize_standardization_lookup(synonym)
-    if proposed not in HOST_ONLY_SAMPLE_TYPE_TERMS:
-        return False
-    return not SAMPLE_TYPE_MATERIAL_PATTERN.search(source)
 
 
 def sanitize_sample_type_standardization(value: Any) -> str:
@@ -4518,6 +4467,7 @@ def apply_core_standardization_overrides() -> None:
         {
             "food": "food/food product",
             "foods": "food/food product",
+            "food isolate": "food/food product",
             "food product": "food/food product",
             "sausage": "meat product",
             "salad": "plant/produce food product",
@@ -4606,37 +4556,53 @@ def load_external_standardization_rules() -> None:
         elif decision in {"non_host_source", "non host source", "source"}:
             NON_HOST_SOURCE_HINTS.add(synonym)
 
-    for row in load_standardization_csv(STANDARDIZATION_DIR / "controlled_categories.csv"):
-        synonym = normalize_standardization_lookup(row.get("synonym") or row.get("original_value") or row.get("normalized_value"))
-        category = (row.get("category") or row.get("proposed_value") or "").strip()
-        destination = (row.get("destination") or "").strip()
-        ontology_id = (row.get("ontology_id") or "").strip()
-        status = normalize_standardization_lookup(row.get("status") or "approved")
-        if status and status not in {"approved", "active"}:
-            continue
-        if not synonym or not category:
-            continue
-        if ontology_id:
-            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = ontology_id
-        if destination == "Environment_Medium_SD":
-            ENVIRONMENT_MEDIUM_SYNONYMS[synonym] = category
-        elif destination == "Environment_Broad_Scale_SD":
-            ENVIRONMENT_BROAD_SYNONYMS[synonym] = category
-        elif destination == "Environment_Local_Scale_SD":
-            ENVIRONMENT_LOCAL_SYNONYMS[synonym] = category
-        elif destination == "Isolation_Site_SD":
-            ISOLATION_SITE_SYNONYMS[synonym] = category
-        elif destination == "Host_Disease_SD":
-            HOST_DISEASE_SYNONYMS[synonym] = category
-        elif destination == "Host_Health_State_SD":
-            HOST_HEALTH_STATE_SYNONYMS[synonym] = category
-        elif destination == "Sample_Type_SD":
-            if sample_type_rule_is_host_only(synonym, category):
-                continue
-            SAMPLE_TYPE_SYNONYMS[synonym] = category
-        elif destination == "Isolation_Source_SD":
-            ISOLATION_SOURCE_SYNONYMS[synonym] = category
+    rows = load_standardization_csv(STANDARDIZATION_DIR / "controlled_categories.csv")
+    categories = checked_categories(rows)
+    # Host rejection has always used unqualified source labels. Keep that
+    # vocabulary separate; a new exact category must not change host taxonomy.
     apply_core_standardization_overrides()
+    for destination in SOURCE_DICTIONARIES:
+        HOST_SOURCE_KEYS.update(k for k, v in CONTROLLED_DICTIONARIES[destination].items() if v)
+    groups = rule_groups(rows)
+    for (destination, key), entries in groups.items():
+        if destination in SOURCE_DICTIONARIES:
+            for _, row in entries:
+                host_key = normalize_standardization_lookup(row.get("synonym") or key)
+                if destination != "Sample_Type_SD" or host_key not in HOST_ONLY_SAMPLE_TYPE_TERMS:
+                    HOST_SOURCE_KEYS.add(host_key)
+    for (destination, synonym), category in categories.items():
+        CONTROLLED_DICTIONARIES[destination][synonym] = category
+    # Keep existing public IDs for these categories until their mixed alias
+    # annotations are reviewed. Do not choose ontology IDs by CSV row order.
+    ids = defaultdict(set)
+    for entries in groups.values():
+        for _, row in entries:
+            category = category_value(row)
+            if row.get("ontology_id"):
+                ids[category].add(row["ontology_id"])
+    for category, choices in ids.items():
+        if len(choices) == 1:
+            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = choices.pop()
+        elif choices == {"ENVO:00002006", CONTROLLED_WATER_ALIASES.get(category)}:
+            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = "ENVO:00002006"
+        else:
+            raise ValueError(f"Conflicting ontology IDs for {category}: {sorted(choices)}")
+    apply_core_standardization_overrides()
+
+
+CONTROLLED_DICTIONARIES = {
+    "Environment_Medium_SD": ENVIRONMENT_MEDIUM_SYNONYMS,
+    "Environment_Broad_Scale_SD": ENVIRONMENT_BROAD_SYNONYMS,
+    "Environment_Local_Scale_SD": ENVIRONMENT_LOCAL_SYNONYMS,
+    "Isolation_Site_SD": ISOLATION_SITE_SYNONYMS,
+    "Host_Disease_SD": HOST_DISEASE_SYNONYMS,
+    "Host_Health_State_SD": HOST_HEALTH_STATE_SYNONYMS,
+    "Sample_Type_SD": SAMPLE_TYPE_SYNONYMS,
+    "Isolation_Source_SD": ISOLATION_SOURCE_SYNONYMS,
+}
+SOURCE_DICTIONARIES = {"Sample_Type_SD", "Environment_Medium_SD", "Isolation_Site_SD", "Isolation_Source_SD"}
+CONTROLLED_WATER_ALIASES = {"seawater": "ENVO:00002149", "freshwater": "ENVO:00002011", "groundwater": "ENVO:01001004"}
+HOST_SOURCE_KEYS = {"air sac", "air sac franklin s gull", "air dried beef", "bovine air"}
 
 
 load_external_standardization_rules()
@@ -4652,7 +4618,10 @@ def apply_approved_standardization_rule_to_memory(rule: Mapping[str, Any]) -> No
     ontology_id = str(rule.get("ontology_id") or "").strip()
     method = str(rule.get("method") or "").strip().lower()
     confidence = str(rule.get("confidence") or "").strip().lower()
-    normalized_value = normalize_standardization_lookup(rule.get("normalized_value") or rule.get("original_value"))
+    if destination in CONTROLLED_DICTIONARIES:
+        normalized_value = category_key(rule.get("original_value") or rule.get("normalized_value"))
+    else:
+        normalized_value = normalize_standardization_lookup(rule.get("normalized_value") or rule.get("original_value"))
     if not normalized_value or not destination:
         return
 
@@ -4680,25 +4649,12 @@ def apply_approved_standardization_rule_to_memory(rule: Mapping[str, Any]) -> No
 
     if ontology_id:
         CONTROLLED_CATEGORY_ONTOLOGY_IDS[proposed_value] = ontology_id
-    if destination == "Environment_Medium_SD":
-        ENVIRONMENT_MEDIUM_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Environment_Broad_Scale_SD":
-        ENVIRONMENT_BROAD_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Environment_Local_Scale_SD":
-        ENVIRONMENT_LOCAL_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Isolation_Site_SD":
-        ISOLATION_SITE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Host_Disease_SD":
-        HOST_DISEASE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Host_Health_State_SD":
-        HOST_HEALTH_STATE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Sample_Type_SD":
-        if sample_type_rule_is_host_only(normalized_value, proposed_value):
-            clear_standardization_runtime_caches()
-            return
-        SAMPLE_TYPE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Isolation_Source_SD":
-        ISOLATION_SOURCE_SYNONYMS[normalized_value] = proposed_value
+    if destination == "Sample_Type_SD" and sample_type_rule_is_host_only(normalized_value, proposed_value):
+        return
+    if destination in CONTROLLED_DICTIONARIES:
+        CONTROLLED_DICTIONARIES[destination][normalized_value] = proposed_value
+        if destination in SOURCE_DICTIONARIES and proposed_value:
+            HOST_SOURCE_KEYS.add(normalize_standardization_lookup(rule.get("original_value") or normalized_value))
     clear_standardization_runtime_caches()
 
 
@@ -4713,6 +4669,12 @@ def load_approved_standardization_rules_into_memory(db: sqlite3.Connection) -> N
         ).fetchall()
     except sqlite3.OperationalError:
         return
+    # Admin approvals are an explicit override layer. Detect collisions within it
+    # before changing any dictionary; its category column is not the target.
+    checked_categories(
+        dict(row, category=row["proposed_value"]) for row in rows
+        if row["destination"] in CONTROLLED_DICTIONARIES
+    )
     for row in rows:
         apply_approved_standardization_rule_to_memory(dict(row))
     apply_core_standardization_overrides()
@@ -5094,8 +5056,7 @@ def standardize_host_metadata(value: Any) -> dict[str, str]:
                 "Host_SD_Method": "broad_dictionary",
                 "Host_SD_Confidence": "medium",
             }
-    source_category = source_standardization_synonyms().get(cleaned)
-    if source_category:
+    if cleaned in HOST_SOURCE_KEYS:
         return {
             "Host_SD": "",
             "Host_TaxID": "",
@@ -5251,17 +5212,30 @@ def source_standardization_synonyms() -> dict[str, str]:
     return combined
 
 
+NON_AMBIENT_AIR = re.compile(
+    r"\b(?:air sacs?|air dried|bovine air|surface swab .*air conditioner|air conditioner surface)\b"
+)
+AIR_LABELS = {"air", "air/built environment"}
+GENERIC_ENVIRONMENT = re.compile(r"\b(?:environment|environmental|enviroment|enviromental)\b")
+
+
 def standardize_metadata_concept(value: Any, synonyms: dict[str, str]) -> tuple[str, str, str]:
     original = "" if value is None else str(value).strip()
     if metadata_value_is_missing(original):
         return "", "missing", ""
-    cleaned = clean_metadata_concept_text(original)
-    for candidate in standardization_lookup_variants(original):
+    key = category_key(original)
+    if key.startswith("bacterial wilt") and (synonyms is SAMPLE_TYPE_SYNONYMS or synonyms is source_standardization_synonyms()):
+        return original, "original", ""
+    reject_air = "air" in key and NON_AMBIENT_AIR.search(key)
+    for candidate in standardization_lookup_variants(key):
         if candidate in synonyms:
             standardized = synonyms[candidate]
+            if reject_air and standardized in AIR_LABELS:
+                continue
             return standardized, "dictionary", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(standardized, "")
+    cleaned = clean_metadata_concept_text(original)
     for pattern, standardized, ontology_id in metadata_synonym_context_items(synonyms):
-        if pattern.search(cleaned):
+        if pattern.search(cleaned) and not (reject_air and standardized in AIR_LABELS):
             return standardized, "context_dictionary", ontology_id
     return original, "original", ""
 
@@ -5273,11 +5247,20 @@ def first_standardized_concept(
     *,
     allow_original: bool = False,
 ) -> tuple[str, str, str]:
+    generic_medium = None
     for value in values:
         if metadata_value_is_missing(value):
             continue
         standardized, method, ontology_id = standardize_metadata_concept(value, synonyms)
         if method != "original":
+            if (
+                synonyms is ENVIRONMENT_MEDIUM_SYNONYMS
+                and standardized in {"environmental sample", "environmental material"}
+                and GENERIC_ENVIRONMENT.search(category_key(value))
+            ):
+                # A broad setting is weaker evidence than a specific submitted medium.
+                generic_medium = generic_medium or (standardized, method, ontology_id)
+                continue
             return standardized, method, ontology_id
         if fallback_standardizer is not None:
             fallback = fallback_standardizer(str(value).strip())
@@ -5285,7 +5268,7 @@ def first_standardized_concept(
                 return fallback, "standardizer", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(fallback, "")
         if allow_original:
             return standardized, "original", ""
-    return "", "missing", ""
+    return generic_medium or ("", "missing", "")
 
 
 HOST_ONLY_ISOLATION_SOURCE_VALUES = {
@@ -5518,6 +5501,9 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
 def isolation_source_material_context(value: Any) -> str:
     if metadata_value_is_missing(value):
         return ""
+    key = category_key(value)
+    if NON_AMBIENT_AIR.search(key) and "air conditioner" not in key:
+        return str(value).strip() if "air dried" in key else ""
     raw_lower = str(value).strip().lower()
     cleaned = clean_metadata_concept_text(value)
     if not cleaned:
@@ -5992,6 +5978,21 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         environment_medium=environment_medium,
         isolation_site=isolation_site,
     )
+    # A swab or sponge does not make an environmental sample clinical.
+    environmental_specimen = (
+        routed_source_method == "sample_context_router"
+        and isolation_source == "clinical/host-associated material"
+        and (sample_type == "environmental swab" or re.search(
+            r"\b(?:environment(?:al)?|envronmental|drain|sink)\b", raw_isolation_source
+        ))
+    )
+    raw_fallback = not routed_source_method and isolation_method == "standardizer" and any(
+        GENERIC_ENVIRONMENT.search(category_key(row.get(field)))
+        for field in ("Environment Medium", "Environment (Local Scale)", "Environment (Broad Scale)",
+                      "Isolation Source", "Sample Type")
+    )
+    if environment_medium in {"environmental sample", "environmental material"} and (environmental_specimen or raw_fallback):
+        isolation_source, routed_source_method = "environmental material", "environment_context_router"
     if routed_source_method:
         isolation_method = routed_source_method
         isolation_ontology_id = CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(isolation_source, "")
@@ -15553,7 +15554,8 @@ def save_approved_standardization_rule(
     note: str,
     approved_by: str,
 ) -> None:
-    normalized_value = normalize_standardization_lookup(original_value)
+    normalize = category_key if destination in CONTROLLED_DICTIONARIES else normalize_standardization_lookup
+    normalized_value = normalize(original_value)
     method = method.strip()
     empty_host_rule = (
         destination == "Host_SD"
@@ -15563,6 +15565,18 @@ def save_approved_standardization_rule(
     if not source_column or not normalized_value or not destination or (not proposed_value and not empty_host_rule):
         raise ValueError("source column, original value, destination, and proposed value are required")
     db = get_db()
+    if destination in CONTROLLED_DICTIONARIES:
+        for source, raw, stored, target in db.execute(
+            "SELECT source_column, original_value, normalized_value, proposed_value "
+            "FROM standardization_rules WHERE status = 'approved' AND destination = ?",
+            (destination,),
+        ):
+            key = category_key(raw or stored)
+            if source == source_column and stored == normalized_value:
+                if key != normalized_value:
+                    raise ValueError("Existing rule uses a legacy key. Review it before replacing it.")
+            elif key == normalized_value and target != proposed_value:
+                raise ValueError(f"Conflicting approved mapping for {destination}: {normalized_value}")
     approved_at = utc_now()
     db.execute(
         """
