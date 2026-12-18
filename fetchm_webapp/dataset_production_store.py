@@ -2265,7 +2265,9 @@ def claim_inventory_task(worker_name: str) -> dict[str, Any] | None:
         row = connection.execute(
             """
             SELECT id, snapshot_id, continue_after FROM canonical_inventory_task
-            WHERE status = 'pending' ORDER BY requested_at ASC
+            WHERE status = 'pending'
+               OR (status = 'running' AND claimed_at < NOW() - INTERVAL '40 minutes')
+            ORDER BY requested_at ASC
             FOR UPDATE SKIP LOCKED LIMIT 1
             """
         ).fetchone()
@@ -2524,7 +2526,9 @@ def claim_metadata_fetch_task(worker_name: str) -> dict[str, Any] | None:
         row = connection.execute(
             """
             SELECT id, snapshot_id, continue_after, refetch_all FROM canonical_metadata_fetch_task
-            WHERE status = 'pending' ORDER BY requested_at ASC
+            WHERE status = 'pending'
+               OR (status = 'running' AND NOT refetch_all AND claimed_at < NOW() - INTERVAL '250 minutes')
+            ORDER BY requested_at ASC
             FOR UPDATE SKIP LOCKED LIMIT 1
             """
         ).fetchone()
@@ -2742,9 +2746,9 @@ def inventory_chunk_progress(snapshot_id: str) -> dict[str, int]:
         ).fetchone()
     return {'chunk_total': int(row[0] or 0), 'chunk_completed': int(row[1] or 0), 'chunk_failed': int(row[2] or 0), 'raw_records': int(row[3] or 0), 'noncanonical_records': int(row[4] or 0), 'duplicate_records': int(row[5] or 0)}
 
-def start_inventory_page(snapshot_id: str, page_number: int, input_page_token: str | None) -> None:
+def start_inventory_page(snapshot_id: str, page_number: int, input_page_token: str | None) -> int:
     with connect() as connection:
-        connection.execute(
+        row = connection.execute(
             """
             INSERT INTO canonical_inventory_page (
                 snapshot_id, page_number, input_page_token, status, attempt_count, started_at
@@ -2753,10 +2757,12 @@ def start_inventory_page(snapshot_id: str, page_number: int, input_page_token: s
                 status = 'running', attempt_count = canonical_inventory_page.attempt_count + 1,
                 input_page_token = EXCLUDED.input_page_token, started_at = EXCLUDED.started_at,
                 completed_at = NULL, error = NULL
+            RETURNING attempt_count
             """,
             (snapshot_id, page_number, input_page_token, utc_now()),
-        )
+        ).fetchone()
         connection.commit()
+        return int(row[0])
 
 def latest_inventory_page_checkpoint(snapshot_id: str) -> dict[str, Any] | None:
     with connect() as connection:
@@ -2920,10 +2926,11 @@ def insert_inventory_batch(snapshot_id: str, records: Iterable[dict[str, Any]]) 
         connection.commit()
     return canonical, noncanonical, valid_records - canonical
 
-def finish_inventory_snapshot(snapshot_id: str, raw_records: int, noncanonical: int, duplicates: int) -> dict[str, Any]:
+def finish_inventory_snapshot(snapshot_id: str, raw_records: int, noncanonical: int, duplicates: int, *, expected_total: int | None = None) -> dict[str, Any]:
     with connect() as connection:
         root_total = int(connection.execute('SELECT COUNT(*) FROM bacterial_inventory_membership WHERE snapshot_id = %s', (snapshot_id,)).fetchone()[0])
-        status = 'completed' if root_total > 0 and noncanonical == 0 else 'failed'
+        complete = root_total > 0 and noncanonical == 0 and (expected_total is None or root_total == expected_total)
+        status = 'completed' if complete else 'failed'
         summary = {
             'source_database': CANONICAL_SOURCE_DATABASE, 'canonical_accession_namespace': CANONICAL_ACCESSION_NAMESPACE,
             'taxon_id': BACTERIA_TAXON_ID, 'root_unique_assemblies': root_total,
