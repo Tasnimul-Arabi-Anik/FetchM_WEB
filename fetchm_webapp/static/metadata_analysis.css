@@ -1,0 +1,101 @@
+.metadata-analysis > *,
+.metadata-analysis .detail-head > *,
+.metadata-analysis .plot-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.metadata-analysis .status-box {
+  overflow-wrap: anywhere;
+}
+
+.country-filter {
+  margin-top: 1.25rem;
+  max-width: 36rem;
+}
+
+.country-controls,
+.figure-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+
+.country-controls {
+  margin: .5rem 0 .85rem;
+}
+
+.country-controls input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.country-controls a {
+  color: var(--accent-strong);
+  text-underline-offset: .22em;
+}
+
+#country-counts {
+  display: grid;
+  gap: .25rem;
+  padding-left: .85rem;
+  border-left: 3px solid var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+#country-counts span,
+.figure-tools {
+  font-size: .93rem;
+  color: var(--ink-soft);
+}
+
+.figure-tools {
+  padding: .65rem 1rem;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(110deg, #f1f8f6, var(--paper-strong));
+}
+
+.figure-tools span {
+  flex: 1 1 10rem;
+}
+
+.figure-tools button {
+  background: var(--paper-strong);
+  color: var(--accent-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  min-height: 40px;
+  padding: .45rem .85rem;
+  box-shadow: none;
+}
+
+.figure-tools button:hover {
+  background: var(--accent-soft);
+}
+
+@media (max-width: 760px) {
+  .metadata-analysis .metadata-tabbar {
+    top: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: .5rem;
+    gap: .25rem;
+  }
+
+  .metadata-analysis .plot-shell {
+    overflow-x: auto;
+  }
+
+  .metadata-analysis .plot-shell:not([data-figure="geography_map"], [data-figure="country_bar"]) > div:first-child {
+    min-width: 430px;
+  }
+
+  .figure-tools {
+    position: sticky;
+    left: 0;
+    gap: .4rem;
+    padding: .5rem;
+  }
+}

@@ -2,24 +2,37 @@
 {% block content %}
 <main class="layout">
   <section class="panel canonical-loading-panel">
+    {% if no_matches %}
+    <h1>No matching genomes</h1>
+    <p>No records for {{ target.name }} have the country "{{ target.country }}" in this snapshot.</p>
+    <a class="button-like ghost" href="{{ target.status_url }}">View all countries</a>
+    {% else %}
     <div class="canonical-loader" aria-hidden="true">
       <span></span>
       <span></span>
     </div>
     <p class="eyebrow">Metadata Analysis</p>
-    <h1>Preparing {{ target.name }}</h1>
+    <h1>Preparing {{ target.name }}{% if target.country %} / {{ target.country }}{% endif %}</h1>
+    {% if task.status == "failed" %}
+    <p class="dashboard-inline-warning">Report generation failed. Retry or contact support if the issue persists.</p>
+    {% elif target.country and not task.country %}
+    <p class="lede">Preparing the species metadata before filtering by country.</p>
+    {% else %}
     <p class="lede">Generating a cached {{ target.rank_label|lower }} report for {{ target.row_count }} genomes.</p>
+    {% endif %}
     <div class="canonical-loading-meta">
       <span class="status running">{{ task.status if task else "queued" }}</span>
       <span>Snapshot {{ target.snapshot_id }}</span>
     </div>
-    {% if task and task.error %}<p class="dashboard-inline-warning">{{ task.error }}</p>{% endif %}
-    <a class="button-like ghost" href="{{ target.status_url }}">Refresh now</a>
+    <a class="button-like ghost" href="{{ target.status_url }}">{{ "Retry" if task.status == "failed" else "Refresh now" }}</a>
+    {% endif %}
   </section>
 </main>
+{% if not no_matches and task.status != "failed" %}
 <script>
-  window.setTimeout(() => {
-    if (!document.hidden) window.location.reload();
-  }, 6000);
+  const pendingUrl = new URL(window.location.href);
+  pendingUrl.searchParams.delete("retry");
+  window.setTimeout(() => window.location.replace(pendingUrl), 6000);
 </script>
+{% endif %}
 {% endblock %}

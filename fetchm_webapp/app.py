@@ -1345,6 +1345,10 @@ def init_db() -> None:
     columns = {row["name"] for row in db.execute("PRAGMA table_info(standardization_refresh_tasks)").fetchall()}
     if "force_standardization" not in columns:
         db.execute("ALTER TABLE standardization_refresh_tasks ADD COLUMN force_standardization INTEGER NOT NULL DEFAULT 0")
+    # Serialize schema initialization across gunicorn and the reporting worker.
+    db.execute("BEGIN IMMEDIATE")
+    if not any(row["name"] == "country" for row in db.execute("PRAGMA table_info(canonical_metadata_report_tasks)")):
+        db.execute("ALTER TABLE canonical_metadata_report_tasks ADD COLUMN country TEXT NOT NULL DEFAULT ''")
     db.commit()
     ensure_job_columns(db)
     ensure_species_columns(db)
@@ -18079,7 +18083,7 @@ def format_numeric_value(value: float | None, *, unit: str = "", sequence_length
 
 
 def emphasize_summary_text(text: str) -> str:
-    emphasized = text
+    emphasized = html.escape(text, quote=False)
     replacements = [
         ("FetchM Web", "<strong>FetchM Web</strong>"),
         ("High quality", "<strong>High quality</strong>"),
@@ -19094,12 +19098,12 @@ def build_summary_paragraphs(
     top_sample_types = analysis.get("top_standardized_sample_types") or []
     top_environment_media = analysis.get("top_standardized_environment_media") or []
     species_diversity = analysis.get("species_diversity") or {}
-    if top_countries:
+    if analysis.get("country"):
+        paragraphs.append(f"This report includes only genomes with Country = {analysis['country']}. "
+                          "These counts reflect submissions, not population prevalence.")
+    elif top_countries:
         rendered = ", ".join(f"{name} ({count})" for name, count in top_countries[:3])
-        paragraphs.append(
-            f"Moreover, geographic representation is presently led by {rendered}, indicating that sampling density is concentrated "
-            f"in a limited set of dominant locations rather than being evenly distributed across the catalog."
-        )
+        paragraphs.append(f"The most represented countries in the submitted records are {rendered}.")
     if top_continents:
         rendered = ", ".join(f"{name} ({count})" for name, count in top_continents[:3])
         paragraphs.append(
@@ -19196,13 +19200,14 @@ def style_figure(figure: Any) -> Any:
     figure.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(255,255,255,0.88)",
-        font={"family": "Georgia, Times New Roman, serif", "size": 14, "color": "#1f2a1f"},
-        title={"font": {"size": 20, "family": "Georgia, Times New Roman, serif"}},
-        margin={"l": 24, "r": 24, "t": 72, "b": 28},
+        font={"family": "Georgia, Times New Roman, serif", "size": 14, "color": "#153b36"},
+        title={"font": {"size": 18, "family": "Georgia, Times New Roman, serif"}, "y": 0.96, "yanchor": "top"},
+        legend={"orientation": "h", "yanchor": "top", "y": -0.25},
+        margin={"l": 32, "r": 56, "t": 98 if figure.layout.annotations else 66, "b": 40},
         coloraxis_colorbar={"title": "", "len": 0.8},
     )
-    figure.update_xaxes(showgrid=True, gridcolor="rgba(31,42,31,0.08)", zeroline=False)
-    figure.update_yaxes(showgrid=False, zeroline=False)
+    figure.update_xaxes(automargin=True, showgrid=True, gridcolor="rgba(31,42,31,0.12)", zeroline=False)
+    figure.update_yaxes(automargin=True, showgrid=False, zeroline=False)
     return figure
 
 
@@ -19237,15 +19242,15 @@ def add_temporal_overlay(figure: Any, frame: pd.DataFrame, *, x_field: str, y_fi
         xref="paper",
         yref="paper",
         x=0.99,
-        y=1.12,
+        y=0.99,
         xanchor="right",
-        yanchor="bottom",
+        yanchor="top",
         showarrow=False,
         text=(
             f"Pearson r={pearson.statistic:.2f} (p={pearson.pvalue:.2g})"
             f"<br>Spearman ρ={spearman.statistic:.2f} (p={spearman.pvalue:.2g})"
         ),
-        font={"size": 19, "color": "#36504a"},
+        font={"size": 13, "color": "#36504a"},
         bgcolor="rgba(255,250,242,0.9)",
         bordercolor="rgba(31,42,31,0.08)",
         borderwidth=1,
@@ -19259,6 +19264,11 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
 
     def add_plot(key: str, figure: Any) -> None:
         styled = style_figure(figure)
+        if len(frame) < 10:
+            if styled.layout.xaxis.title.text == "Genomes":
+                styled.update_xaxes(dtick=1)
+            if styled.layout.yaxis.title.text == "Genomes":
+                styled.update_yaxes(dtick=1)
         plots[key] = {
             "html": make_plot_html(styled, include_js=False),
             "figure": styled,
@@ -19334,7 +19344,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                 orientation="h",
                 title=title,
                 text="Genomes",
-                color_discrete_map={"Raw field": "#b8844d", "Standardized field": "#165c4e"},
+                color_discrete_map={"Raw field": "#a75a16", "Standardized field": "#11635c"},
                 labels={"label": "Metadata field"},
             ).update_traces(textposition="outside", cliponaxis=False).update_layout(
                 yaxis={"categoryorder": "total ascending"},
@@ -19405,12 +19415,13 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                     country_counts,
                     x="Country",
                     y="Genomes",
-                    title="Top countries represented",
+                    title="Top countries represented" if len(country_counts) > 1 else "Genomes by country",
                     color="Genomes",
                     color_continuous_scale="Tealgrn",
                     text="Genomes",
                 ).update_traces(textposition="outside", cliponaxis=False).update_layout(
                     xaxis={"categoryorder": "total descending", "tickangle": -55},
+                    coloraxis_showscale=len(country_counts) > 1,
                     margin={"l": 20, "r": 20, "t": 60, "b": 110},
                 ),
             )
@@ -19442,7 +19453,8 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                     showocean=True,
                     oceancolor="#e8f0ed",
                 )
-                .update_layout(height=520, margin={"l": 0, "r": 0, "t": 60, "b": 0}),
+                .update_layout(height=520, coloraxis_showscale=len(country_counts) > 1,
+                               margin={"l": 0, "r": 0, "t": 60, "b": 0}),
             )
 
     for key, field, title, scale in [
@@ -19711,16 +19723,7 @@ def build_analysis_bundle(species: SpeciesRecord, analysis: dict[str, Any]) -> b
     return bundle.getvalue()
 
 
-def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
-    rows, fieldnames, frame = load_taxon_metadata_dataset(species)
-    species_diversity = build_species_diversity_summary(frame)
-    taxonomic_diversity = build_taxonomic_diversity_summary(frame, species.taxon_rank)
-    genome_lengths = [float(row["Assembly Stats Total Sequence Length"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Total Sequence Length")).replace(".", "", 1).isdigit()]
-    completeness_values = [float(row["CheckM completeness"]) for row in rows if normalize_metadata_value(row.get("CheckM completeness")).replace(".", "", 1).isdigit()]
-    contamination_values = [float(row["CheckM contamination"]) for row in rows if normalize_metadata_value(row.get("CheckM contamination")).replace(".", "", 1).isdigit()]
-    contig_values = [float(row["Assembly Stats Number of Contigs"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Number of Contigs")).replace(".", "", 1).isdigit()]
-    scaffold_values = [float(row["Assembly Stats Number of Scaffolds"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Number of Scaffolds")).replace(".", "", 1).isdigit()]
-
+def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -> dict[str, Any]:
     core_coverage_fields = [
         "Host",
         "Host_SD",
@@ -19746,11 +19749,46 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
         "Assembly Level",
         "Assembly Stats Number of Contigs",
     ]
+    # Keep the complete header for Explore, but do not retain wide rows or provenance blobs.
+    fields = set(core_coverage_fields) | set(TAXONOMY_DIVERSITY_COLUMNS.values()) | {
+        "Organism Name", "Assembly Status", "Assembly Stats GC Percent", "CheckM completeness",
+        "CheckM contamination", "Assembly Stats Total Sequence Length", "Assembly Stats Number of Scaffolds",
+        "Annotation Count Gene Total", "Annotation Count Gene Protein-coding", "Annotation Count Gene Pseudogene",
+        "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
+        "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
+        "Host Health State", "Isolation Site",
+    }
+    path = Path(species.metadata_clean_path or "")
+    with path.open(encoding="utf-8", newline="") as handle:
+        fieldnames = next(csv.reader(handle))
+    frame = pd.read_csv(path, dtype=str, na_filter=False, usecols=lambda field: field in fields)
+    for field in frame:
+        frame[field] = frame[field].map(normalize_metadata_value)
+    if "Country" in frame:
+        # Keep unknown distinct from absent without treating other placeholders as countries.
+        frame["Country"] = frame["Country"].map(
+            lambda value: "unknown" if value.casefold() == "unknown" else report_country(value)
+        )
+
+    def values(field):
+        return frame[field] if field in frame else ()
+
+    def top(field):
+        return Counter(v for v in values(field) if is_meaningful_metadata_value(v)).most_common(8)
+
+    def numeric(field):
+        return numeric_summary([float(v) for v in values(field) if v.replace(".", "", 1).isdigit()])
+
+    species_diversity = build_species_diversity_summary(frame)
+    taxonomic_diversity = build_taxonomic_diversity_summary(frame, species.taxon_rank)
+    length = numeric("Assembly Stats Total Sequence Length")
+    completeness = numeric("CheckM completeness")
+    contamination = numeric("CheckM contamination")
     coverage = []
-    total_rows = len(rows)
+    total_rows = len(frame)
     completeness_rows: list[dict[str, Any]] = []
     for field in core_coverage_fields:
-        present = sum(1 for row in rows if is_meaningful_metadata_value(row.get(field)))
+        present = sum(is_meaningful_metadata_value(v) for v in values(field))
         completeness_row = metadata_present_unknown_absent(frame, field)
         completeness_rows.append(completeness_row)
         coverage.append(
@@ -19762,23 +19800,25 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
             }
         )
 
-    year_start, year_end = summarize_year_span(rows)
+    years = [int(m[0]) for v in values("Collection Date") if (m := re.search(r"\b(19|20)\d{2}\b", v))]
+    year_start, year_end = min(years, default=None), max(years, default=None)
     summary_paragraphs = build_summary_paragraphs(species, {
+        "country": country,
         "row_total": total_rows,
         "column_total": len(fieldnames),
         "year_start": year_start,
         "year_end": year_end,
-        "top_countries": summarize_top_values(rows, "Country"),
+        "top_countries": top("Country"),
         "top_continents": metadata_value_counts(frame, "Continent"),
-        "top_hosts": summarize_top_values(rows, metadata_analysis_field(frame, "Host_SD", "Host")),
-        "top_sources": summarize_top_values(rows, metadata_analysis_field(frame, "Isolation_Source_SD", "Isolation Source")),
+        "top_hosts": top(metadata_analysis_field(frame, "Host_SD", "Host")),
+        "top_sources": top(metadata_analysis_field(frame, "Isolation_Source_SD", "Isolation Source")),
         "top_standardized_hosts": metadata_value_counts(frame, "Host_SD"),
         "top_standardized_sources": metadata_value_counts(frame, "Isolation_Source_SD"),
         "top_standardized_sample_types": metadata_value_counts(frame, "Sample_Type_SD"),
         "top_standardized_environment_media": metadata_value_counts(frame, "Environment_Medium_SD"),
-        "genome_length": numeric_summary(genome_lengths),
-        "completeness": numeric_summary(completeness_values),
-        "contamination": numeric_summary(contamination_values),
+        "genome_length": length,
+        "completeness": completeness,
+        "contamination": contamination,
         "quality_bands": build_quality_bands(frame),
         "species_diversity": species_diversity,
     })
@@ -19794,34 +19834,34 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
         "distinct_continent_count": metadata_distinct_count(frame, "Continent"),
         "distinct_species_count": species_diversity["distinct_species_total"],
         "distinct_genus_count": taxonomic_diversity["genus_diversity"]["distinct_total"],
-        "genome_length": numeric_summary(genome_lengths),
-        "completeness": numeric_summary(completeness_values),
-        "contamination": numeric_summary(contamination_values),
-        "contigs": numeric_summary(contig_values),
-        "scaffolds": numeric_summary(scaffold_values),
-        "genome_length_display": format_sequence_length(numeric_summary(genome_lengths)["mean"]) if numeric_summary(genome_lengths) else "N/A",
-        "top_hosts": summarize_top_values(rows, "Host"),
+        "genome_length": length,
+        "completeness": completeness,
+        "contamination": contamination,
+        "contigs": numeric("Assembly Stats Number of Contigs"),
+        "scaffolds": numeric("Assembly Stats Number of Scaffolds"),
+        "genome_length_display": format_sequence_length(length["mean"]) if length else "N/A",
+        "top_hosts": top("Host"),
         "top_standardized_hosts": metadata_value_counts(frame, "Host_SD"),
         "top_host_ranks": metadata_value_counts(frame, "Host_Rank"),
         "top_host_classes": metadata_value_counts(frame, "Host_Class"),
         "top_host_orders": metadata_value_counts(frame, "Host_Order"),
         "host_methods": metadata_value_counts(frame, "Host_SD_Method"),
         "host_confidences": metadata_value_counts(frame, "Host_SD_Confidence"),
-        "top_countries": summarize_top_values(rows, "Country"),
+        "top_countries": top("Country"),
         "top_continents": metadata_value_counts(frame, "Continent"),
-        "top_sources": summarize_top_values(rows, "Isolation Source"),
+        "top_sources": top("Isolation Source"),
         "top_standardized_sources": metadata_value_counts(frame, "Isolation_Source_SD"),
-        "top_sample_types": summarize_top_values(rows, "Sample Type"),
+        "top_sample_types": top("Sample Type"),
         "top_standardized_sample_types": metadata_value_counts(frame, "Sample_Type_SD"),
-        "top_environments": summarize_top_values(rows, "Environment (Broad Scale)"),
+        "top_environments": top("Environment (Broad Scale)"),
         "top_standardized_environment_broad": metadata_value_counts(frame, "Environment_Broad_Scale_SD"),
         "top_standardized_environment_local": metadata_value_counts(frame, "Environment_Local_Scale_SD"),
         "top_standardized_environment_media": metadata_value_counts(frame, "Environment_Medium_SD"),
         "top_standardized_isolation_sites": metadata_value_counts(frame, "Isolation_Site_SD"),
         "top_standardized_host_diseases": metadata_value_counts(frame, "Host_Disease_SD"),
         "top_standardized_host_health_states": metadata_value_counts(frame, "Host_Health_State_SD"),
-        "assembly_levels": summarize_top_values(rows, "Assembly Level"),
-        "assembly_statuses": summarize_top_values(rows, "Assembly Status"),
+        "assembly_levels": top("Assembly Level"),
+        "assembly_statuses": top("Assembly Status"),
         "top_subcontinents": metadata_value_counts(frame, "Subcontinent"),
         "top_host_diseases": metadata_value_counts(frame, "Host Disease"),
         "standardized_coverage": [
@@ -19865,15 +19905,17 @@ def canonical_rank_column(rank: str) -> str:
     return str(config["column"])
 
 
-def canonical_taxon_url(rank: str, name: str, section: str | None = None) -> str:
+def canonical_taxon_url(rank: str, name: str, section: str | None = None, *, country: str = "") -> str:
     endpoint = "canonical_metadata_analysis_section" if section else "canonical_metadata_analysis"
     kwargs = {"rank": rank, "name": name}
+    if country:
+        kwargs["country"] = country
     if section:
         kwargs["section"] = section
     return url_for(endpoint, **kwargs)
 
 
-def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True) -> str:
+def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True, *, country: str = "") -> str:
     payload = json.dumps(
         {
             "snapshot_id": snapshot_id,
@@ -19881,6 +19923,7 @@ def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: st
             "rank": rank,
             "name": normalize_species_name(name),
             "include_provisional": bool(include_provisional),
+            **({"country": country.casefold()} if country else {}),
         },
         sort_keys=True,
     )
@@ -20054,32 +20097,25 @@ def canonical_report_task_row(cache_key: str) -> sqlite3.Row | None:
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE cache_key = ?", (cache_key,)).fetchone()
 
 
-def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: str, row_count: int, *, include_provisional: bool = True) -> sqlite3.Row:
+def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: str, row_count: int, *, include_provisional: bool = True, country: str = "") -> sqlite3.Row:
     now = utc_now()
     rule_fingerprint = str(snapshot.get("rule_fingerprint") or "unknown")
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, include_provisional)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, include_provisional, country=country)
     output_dir = canonical_report_output_dir(cache_key)
     with get_sqlite_connection() as db:
         db.execute(
             """
             INSERT INTO canonical_metadata_report_tasks (
                 cache_key, snapshot_id, rule_fingerprint, taxon_rank, taxon_name, slug,
-                include_provisional, status, row_count, requested_at, output_dir
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                include_provisional, status, row_count, requested_at, output_dir, country
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
             ON CONFLICT(cache_key) DO UPDATE SET
                 row_count = excluded.row_count,
-                requested_at = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN excluded.requested_at
-                    ELSE canonical_metadata_report_tasks.requested_at
-                END,
-                status = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN 'pending'
-                    ELSE canonical_metadata_report_tasks.status
-                END,
-                error = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN NULL
-                    ELSE canonical_metadata_report_tasks.error
-                END
+                requested_at = excluded.requested_at, status = 'pending',
+                completed_at = NULL, error = NULL
+            WHERE canonical_metadata_report_tasks.status = 'failed'
+               OR (canonical_metadata_report_tasks.status = 'completed'
+                   AND canonical_metadata_report_tasks.row_count <> excluded.row_count)
             """,
             (
                 cache_key,
@@ -20092,26 +20128,27 @@ def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: s
                 int(row_count or 0),
                 now,
                 str(output_dir),
+                country,
             ),
         )
         db.commit()
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE cache_key = ?", (cache_key,)).fetchone()
 
 
-def claim_next_canonical_metadata_report_task(worker_name: str) -> sqlite3.Row | None:
+def claim_next_canonical_metadata_report_task(worker_name: str, task_id: int | None = None) -> sqlite3.Row | None:
     now = utc_now()
     with get_sqlite_connection() as db:
         row = db.execute(
             """
             SELECT * FROM canonical_metadata_report_tasks
-            WHERE status = 'pending'
+            WHERE status = 'pending' AND (? IS NULL OR id = ?)
             ORDER BY requested_at ASC
             LIMIT 1
-            """
+            """, (task_id, task_id),
         ).fetchone()
         if row is None:
             return None
-        db.execute(
+        claimed = db.execute(
             """
             UPDATE canonical_metadata_report_tasks
             SET status = 'running', claimed_by = ?, claimed_at = ?, error = NULL
@@ -20120,6 +20157,8 @@ def claim_next_canonical_metadata_report_task(worker_name: str) -> sqlite3.Row |
             (worker_name, now, row["id"]),
         )
         db.commit()
+        if claimed.rowcount != 1:
+            return None
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE id = ?", (row["id"],)).fetchone()
 
 
@@ -20240,28 +20279,80 @@ def write_canonical_metadata_csv(snapshot_id: str, rank: str, name: str, output_
 def serializable_metadata_analysis(analysis: dict[str, Any]) -> dict[str, Any]:
     cleaned = dict(analysis)
     cleaned["plots"] = {key: {"html": value.get("html", "")} for key, value in (analysis.get("plots") or {}).items()}
-    return json.loads(json.dumps(cleaned, default=str))
+    return cleaned
+
+
+def report_country(value: str) -> str:
+    value = normalize_metadata_value(value)
+    return "" if value.casefold() in MISSING_VALUE_TOKENS else value
+
+
+@lru_cache(maxsize=128)
+def country_counts(path: Path, modified_ns: int) -> dict[str, int]:
+    # Key by immutable report path and mtime so existing CSVs need no rebuild.
+    counts: Counter[str] = Counter()
+    labels = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.reader(handle)
+        index = next(reader).index("Country")
+        for row in reader:
+            label = report_country(row[index])
+            if label:
+                counts[labels.setdefault(label.casefold(), label)] += 1
+    return dict(sorted(counts.items()))
+
+
+def write_country_csv(source: Path, output: Path, country: str, expected: int) -> int:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_suffix(".tmp")
+    total = 0
+    try:
+        with source.open(encoding="utf-8", newline="") as src, temp.open("w", encoding="utf-8", newline="") as dst:
+            reader, writer = csv.reader(src), csv.writer(dst)
+            header = next(reader)
+            index = header.index("Country")
+            writer.writerow(header)
+            for row in reader:
+                if report_country(row[index]).casefold() == country.casefold():
+                    writer.writerow(row)
+                    total += 1
+        if not total or total != expected:
+            raise ValueError("Country subset count changed. Reload the species report.")
+        temp.replace(output)
+    finally:
+        temp.unlink(missing_ok=True)
+    return total
 
 
 def generate_canonical_metadata_report(task: Mapping[str, Any]) -> dict[str, Any]:
     output_dir = Path(str(task["output_dir"] or canonical_report_output_dir(str(task["cache_key"]))))
     paths = canonical_report_paths(output_dir)
-    row_count = write_canonical_metadata_csv(str(task["snapshot_id"]), str(task["taxon_rank"]), str(task["taxon_name"]), paths["metadata_csv"])
+    country = mapping_value(task, "country", "")
+    if country:
+        if task["taxon_rank"] != "species":
+            raise ValueError("Country filtering requires a species.")
+        base_key = canonical_report_cache_key(task["snapshot_id"], task["rule_fingerprint"], "species", task["taxon_name"], bool(task["include_provisional"]))
+        base_csv = canonical_report_paths(canonical_report_output_dir(base_key))["metadata_csv"]
+        row_count = write_country_csv(base_csv, paths["metadata_csv"], country, task["row_count"])
+    else:
+        row_count = write_canonical_metadata_csv(str(task["snapshot_id"]), str(task["taxon_rank"]), str(task["taxon_name"]), paths["metadata_csv"])
     target = canonical_target_species_record(task, metadata_clean_path=str(paths["metadata_csv"]))
     target.genome_count = row_count
-    analysis = serializable_metadata_analysis(load_taxon_metadata_analysis(target))
+    analysis = serializable_metadata_analysis(load_taxon_metadata_analysis(target, country=country))
     summary = {
         "cache_key": str(task["cache_key"]),
         "snapshot_id": str(task["snapshot_id"]),
         "rule_fingerprint": str(task["rule_fingerprint"]),
         "taxon_rank": str(task["taxon_rank"]),
         "taxon_name": str(task["taxon_name"]),
+        "country": country,
         "row_count": row_count,
         "generated_at": utc_now(),
         "metadata_csv": paths["metadata_csv"].name,
         "analysis_json": paths["analysis_json"].name,
     }
-    paths["analysis_json"].write_text(json.dumps(analysis, ensure_ascii=False), encoding="utf-8")
+    with paths["analysis_json"].open("w", encoding="utf-8") as handle:
+        json.dump(analysis, handle, ensure_ascii=False, default=str)
     paths["summary_json"].write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     with get_sqlite_connection() as db:
         db.execute(
@@ -29419,11 +29510,48 @@ def job_detail(job_id: str) -> str:
     )
 
 
+def requested_report_country(rank: str) -> str:
+    values = request.args.getlist("country")
+    value = values[0].strip() if values else ""
+    if len(values) > 1 or len(value) > 120 or (value and rank != "species"):
+        abort(400, "Choose one country for a species report.")
+    return value
+
+
+def prepare_canonical_report(
+    snapshot: dict[str, Any], rank: str, name: str, row_count: int, country: str = "", *, allow_sync: bool = True,
+) -> sqlite3.Row:
+    key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"),
+                                     rank, name, country=country)
+    task = canonical_report_task_row(key)
+    if task is not None and task["status"] == "completed":
+        paths = canonical_report_paths(Path(task["output_dir"]))
+        if not paths["metadata_csv"].is_file() or not paths["analysis_json"].is_file():
+            with get_sqlite_connection() as db:
+                db.execute("UPDATE canonical_metadata_report_tasks SET status='failed' WHERE id=? AND status='completed'", (task["id"],))
+            task = None
+    if task is None or int(task["row_count"]) != row_count or (task["status"] == "failed" and request.args.get("retry") == "1"):
+        task = queue_canonical_metadata_report(snapshot, rank, name, row_count, country=country)
+    if allow_sync and row_count <= CANONICAL_METADATA_SYNC_ROW_LIMIT and task["status"] == "pending":
+        claimed = claim_next_canonical_metadata_report_task("web-request", task["id"])
+        if claimed is not None:
+            try:
+                generate_canonical_metadata_report(claimed)
+            except Exception as exc:
+                logging.exception("Could not generate canonical report %s", key)
+                finish_canonical_metadata_report_task(claimed["id"], "failed", error=str(exc)[:4000])
+            else:
+                finish_canonical_metadata_report_task(claimed["id"], "completed")
+        task = canonical_report_task_row(key)
+    return task
+
+
 def render_canonical_metadata_section(rank: str, name: str, section: str) -> str:
     rank = normalize_species_name(rank).lower()
     name = normalize_species_name(unquote(name))
-    if rank not in CANONICAL_METADATA_RANKS or not name:
+    if rank not in CANONICAL_METADATA_RANKS or not name or section not in metadata_sections_for_rank(rank):
         abort(404)
+    country = requested_report_country(rank)
     snapshot = latest_canonical_snapshot()
     if not snapshot:
         flash("Canonical metadata inventory is not ready yet.", "error")
@@ -29432,31 +29560,22 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
     if row_count <= 0:
         abort(404)
     rule_fingerprint = str(snapshot.get("rule_fingerprint") or "unknown")
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, True)
-    task = canonical_report_task_row(cache_key)
-    if task is None:
-        task = queue_canonical_metadata_report(snapshot, rank, name, row_count)
-    elif int(task["row_count"] or 0) != row_count:
-        task = queue_canonical_metadata_report(snapshot, rank, name, row_count)
-
-    analysis = load_canonical_report_analysis(task)
-    if analysis is None and row_count <= CANONICAL_METADATA_SYNC_ROW_LIMIT and str(task["status"]) in {"pending", "failed"}:
-        with get_sqlite_connection() as db:
-            db.execute(
-                "UPDATE canonical_metadata_report_tasks SET status = 'running', claimed_by = ?, claimed_at = ?, error = NULL WHERE id = ?",
-                ("web-request", utc_now(), task["id"]),
-            )
-            db.commit()
-            task = db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE id = ?", (task["id"],)).fetchone()
-        try:
-            generate_canonical_metadata_report(task)
-            finish_canonical_metadata_report_task(int(task["id"]), "completed")
-        except Exception as exc:
-            finish_canonical_metadata_report_task(int(task["id"]), "failed", error=str(exc)[:4000])
-            raise
-        task = canonical_report_task_row(cache_key)
-        analysis = load_canonical_report_analysis(task) if task is not None else None
-
+    total = row_count
+    task = prepare_canonical_report(snapshot, rank, name, total)
+    countries = {}
+    if rank == "species" and task["status"] == "completed":
+        csv_path = canonical_report_paths(Path(task["output_dir"]))["metadata_csv"]
+        countries = country_counts(csv_path, csv_path.stat().st_mtime_ns)
+        if country:
+            match = next((key for key in countries if key.casefold() == country.casefold()), None)
+            if not match:
+                return render_template("canonical_metadata_pending.html", no_matches=True,
+                                       target={"name": name, "country": country, "status_url": request.path}), 404
+            country = match
+            row_count = countries[country]
+            task = prepare_canonical_report(snapshot, rank, name, row_count, country,
+                                            allow_sync=total <= CANONICAL_METADATA_SYNC_ROW_LIMIT)
+    analysis = load_canonical_report_analysis(task) if task["status"] == "completed" else None
     if analysis is None:
         return render_template(
             "canonical_metadata_pending.html",
@@ -29468,13 +29587,13 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
                 "row_count": row_count,
                 "snapshot_id": snapshot["snapshot_id"],
                 "release_state": snapshot["release_state"],
-                "status_url": canonical_taxon_url(rank, name),
+                "status_url": url_for("canonical_metadata_analysis_section", rank=rank, name=name, section=section,
+                                      country=country or None, retry=1 if task["status"] == "failed" else None),
+                "country": country,
             },
         )
 
-    if section not in metadata_sections_for_rank(rank):
-        abort(404)
-    output_dir = Path(str(task["output_dir"] or canonical_report_output_dir(cache_key)))
+    output_dir = Path(task["output_dir"])
     target_species = canonical_target_species_record(task, metadata_clean_path=str(canonical_report_paths(output_dir)["metadata_csv"]))
     target_context = SimpleNamespace(
         name=name,
@@ -29484,15 +29603,19 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
         snapshot_id=snapshot["snapshot_id"],
         rule_fingerprint=rule_fingerprint,
         release_state=snapshot["release_state"],
-        metadata_url=canonical_taxon_url(rank, name),
-        download_url=url_for("download_canonical_metadata", rank=rank, name=name),
+        country=country,
+        countries=countries,
+        total=total,
+        known_country=sum(countries.values()),
+        metadata_url=canonical_taxon_url(rank, name, country=country),
+        download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None),
         sequence_url=url_for("canonical_taxon_sequences", rank=rank, name=name),
     )
     record_audit_event(
         "metadata.view",
         target_type="canonical_taxon",
         target_id=f"{rank}:{name}",
-        metadata={"section": section, "rank": rank, "snapshot_id": snapshot["snapshot_id"], "authenticated": bool(g.current_user)},
+        metadata={"section": section, "rank": rank, "snapshot_id": snapshot["snapshot_id"], "country": country, "authenticated": bool(g.current_user)},
     )
     return render_template(
         "taxon_metadata.html",
@@ -29522,15 +29645,17 @@ def canonical_metadata_report_status(rank: str, name: str) -> Any:
     snapshot = latest_canonical_snapshot()
     if not snapshot or rank not in CANONICAL_METADATA_RANKS:
         abort(404)
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, True)
+    country = requested_report_country(rank)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, country=country)
     task = canonical_report_task_row(cache_key)
     return app.response_class(
         json.dumps(
             {
                 "status": str(task["status"] if task else "missing"),
                 "row_count": int(task["row_count"] or 0) if task else 0,
-                "error": str(task["error"] or "") if task else "",
-                "metadata_url": canonical_taxon_url(rank, name),
+                "error": "Report generation failed." if task and task["status"] == "failed" else "",
+                "metadata_url": canonical_taxon_url(rank, name, country=country),
+                "country": country,
             }
         ),
         mimetype="application/json",
@@ -29544,7 +29669,8 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     snapshot = latest_canonical_snapshot()
     if not snapshot or rank not in CANONICAL_METADATA_RANKS:
         abort(404)
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, True)
+    country = requested_report_country(rank)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, country=country)
     task = canonical_report_task_row(cache_key)
     if task is None or str(task["status"]) != "completed":
         abort(404)
@@ -29552,8 +29678,9 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     csv_path = canonical_report_paths(output_dir)["metadata_csv"]
     if not csv_path.exists():
         abort(404)
-    record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}")
-    return send_from_directory(output_dir, csv_path.name, as_attachment=True)
+    record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}", metadata={"country": task["country"]})
+    filename = secure_filename(f"{name}_{task['country']}_{snapshot['snapshot_id']}.csv") if country else csv_path.name
+    return send_from_directory(output_dir, csv_path.name, as_attachment=True, download_name=filename)
 
 
 
