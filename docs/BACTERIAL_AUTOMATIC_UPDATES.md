@@ -49,11 +49,70 @@ nonempty-field merge policy and first membership fingerprint.
 
 Missing full metadata reports are requested in batches of up to 100, with
 the response page size explicitly matching the requested batch. This avoids
-the API's smaller default report page. Existing cache reuse, request-worker
-limits, retry handling and release gates are unchanged.
+the API's smaller default report page. Missing reports share the original
+batch's retry budget rather than starting recursive requests.
 
 An isolated 1,000-record PostgreSQL benchmark measured 0.162 seconds for the
 old writer and 0.037 seconds for the batch writer. These numbers describe
 database persistence only; end-to-end inventory time also depends on NCBI
 response latency. A read-only live check retrieved all 100 requested full
 metadata reports in 2.116 seconds.
+
+## Operations check: 2026-12-18
+
+Public web and 37 workers: `2b678dafda4df9a66dae920ead8bd52d376a342e`.
+Inventory scheduler only: `06b9b37eac1f59041177713da3b1cf23793f71f9`,
+retaining the existing private scheduler functions. The web image does not
+include those functions. Both builds are on maintenance branches, not main.
+Keep the separate pinned builds, mounts and commit overrides on redeployment.
+The database and proxy containers were not replaced.
+
+- Polling connections close on normal exit, rollback and setup failure.
+  Before rollout one job worker held 744 descriptors; Insights held 691.
+  At 06:47 UTC all 38 workers held 7-8 descriptors, with zero restarts
+  since replacement. This is a baseline, not a 48-hour stability result.
+- Both REST clients use at most five attempts by default, exponential delays
+  and Retry-After (stop if over five minutes). Inventory resumes completed
+  pages; a fourth start of the same page stops for investigation. Interrupted
+  inventory and incremental fetch claims can be reclaimed after 40 and 250
+  minutes respectively, beyond the corresponding 30/240 minute process limits.
+  Inconsistent totals, truncated inventories or incomplete coverage block
+  automatic advancement. Admin flags failed stages, long-running updates
+  and overdue schedules. Inspect failures before manually retrying.
+- Public tests: 175 passed in isolated discovery, two PostgreSQL tests
+  passed separately. Scheduler: 228 plus two respectively. Focused tests
+  included 1,500 SQLite polling cycles. Disposable PostgreSQL checks confirmed
+  active claims were not stolen, expired claims recovered once and incomplete
+  membership failed. Compilation and whitespace checks passed.
+- Public HTTPS checks using curl: health, taxon search (20 results), Insights
+  and manifest passed. A separate Python urllib health request received 403.
+  No user download job was started. Active snapshot
+  `20261207T180035Z_genbank_bacteria_root` reconciled 3,704,577 assemblies,
+  zero unaccounted or missing standardized records. Public Insights
+  `20261207T205236Z_global_insights` matched. No canonical refresh was run.
+
+Storage was reviewed only. Root was 92% occupied (145 GiB available).
+Secondary storage was a separate writable ext4 mount with 1.5 TiB available;
+no migration or cleanup was performed. Approximate job file usage by age
+of the associated job record:
+
+| Terminal job status | Age in days | Jobs | GiB |
+| --- | ---: | ---: | ---: |
+| Cancelled | over 90 | 9 | 37.65 |
+| Completed | over 90 | 63 | 111.15 |
+| Completed | 30-90 | 1 | 0.59 |
+
+All 73 jobs had folders. Three unlinked entries occupied negligible space.
+Two 5.15 GiB job files had identical SHA-256 checksums; these are included
+in the figures, not additional savings. Older artifact candidates by top-level
+mtime include 27.75 GiB of reports over 14 days old and 18.15 GiB of Insights
+over 30 days old. Age does not establish that a file is disposable. Preserve
+published snapshots, backups, history and user downloads pending review.
+
+Pending checks (Bangladesh time): transient user timers sample workers at
+six-hour intervals, check stability December 20 at 12:50, and verify the
+December 22 midnight refresh at 08:00. Results append to
+`fetchm-verify-20261218.log` in the local deployment workspace. Timers
+require a running user manager and do not survive reboot. Check the log
+for sustained descriptor growth, errors, restarts and the new public snapshot
+before declaring the observation period complete.
