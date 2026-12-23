@@ -9720,7 +9720,7 @@ def latest_global_insight_task(db: sqlite3.Connection | None = None) -> dict[str
 def global_insight_generation_blockers(db: sqlite3.Connection | None = None) -> list[str]:
     connection = db or get_db()
     blockers: list[str] = []
-    canonical_snapshot = latest_canonical_snapshot()
+    canonical_snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
     canonical_root_active = bool(canonical_snapshot and canonical_snapshot.get("release_state") == "active")
     insight_active = connection.execute(
         """
@@ -9893,7 +9893,8 @@ def claim_next_global_insight_task(worker_name: str) -> sqlite3.Row | None:
 
 def canonical_global_insights_taxa() -> tuple[list[dict[str, Any]] | None, dict[str, Any] | None]:
     """Return a single non-redundant canonical root metadata source when activated."""
-    snapshot = latest_canonical_snapshot()
+    # The fingerprint names the export file, so a remembered value could reuse one made with older rules.
+    snapshot = latest_canonical_snapshot(fresh=True)
     if not snapshot or snapshot.get("release_state") != "active":
         return None, None
     snapshot_id = str(snapshot["snapshot_id"])
@@ -14391,17 +14392,6 @@ def build_public_home_metrics() -> dict[str, Any]:
         FROM species
         """
     ).fetchone()
-    unique_assembly_counts = db.execute(
-        """
-        SELECT COUNT(DISTINCT am.assembly_accession) AS unique_assemblies
-        FROM assembly_metadata am
-        JOIN species s ON s.id = am.species_id
-        WHERE s.is_live = 1
-          AND s.live_metadata_clean_path IS NOT NULL
-          AND am.assembly_accession IS NOT NULL
-          AND TRIM(am.assembly_accession) != ''
-        """
-    ).fetchone()
     report_counts = db.execute(
         """
         SELECT
@@ -14420,7 +14410,6 @@ def build_public_home_metrics() -> dict[str, Any]:
     species_total = int(counts["species_total"] or 0)
     genus_ready = int(counts["genus_ready"] or 0)
     genus_total = int(counts["genus_total"] or 0)
-    genome_total = int(unique_assembly_counts["unique_assemblies"] or 0) if unique_assembly_counts is not None else 0
     metrics_source = "legacy_catalog"
 
     latest_summary, _snapshot_dir = load_latest_global_insights_summary()
@@ -14437,6 +14426,20 @@ def build_public_home_metrics() -> dict[str, Any]:
         genus_ready = genus_total
         genome_total = canonical_genome_total
         metrics_source = "global_insights_canonical_root"
+    else:
+        # This count reads the whole legacy catalog, so run it only when it is shown.
+        unique_assembly_counts = db.execute(
+            """
+            SELECT COUNT(DISTINCT am.assembly_accession) AS unique_assemblies
+            FROM assembly_metadata am
+            JOIN species s ON s.id = am.species_id
+            WHERE s.is_live = 1
+              AND s.live_metadata_clean_path IS NOT NULL
+              AND am.assembly_accession IS NOT NULL
+              AND TRIM(am.assembly_accession) != ''
+            """
+        ).fetchone()
+        genome_total = int(unique_assembly_counts["unique_assemblies"] or 0) if unique_assembly_counts is not None else 0
 
     metadata_genome_total = genome_total
     return {
@@ -19934,7 +19937,70 @@ def canonical_report_output_dir(cache_key: str) -> Path:
     return CANONICAL_METADATA_REPORTS_DIR / cache_key
 
 
-def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True) -> dict[str, Any] | None:
+# Counting rule versions reads every genome in the snapshot (about 4 s), and the answer changes only when
+# metadata is re-standardized. A remembered value is served at once and re-checked in the background.
+CANONICAL_RULE_FINGERPRINT_TTL_SECONDS = 300.0
+CANONICAL_RULE_FINGERPRINT_MAX_AGE_SECONDS = 86400.0
+_canonical_rule_fingerprints: dict[str, tuple[float, str]] = {}
+_canonical_rule_fingerprint_lock = threading.Lock()
+_canonical_rule_fingerprint_refreshing: set[str] = set()
+
+
+def query_canonical_rule_fingerprint(snapshot_id: str) -> str:
+    from dataset_production_store import connect as connect_dataset_store
+    with connect_dataset_store() as connection:
+        row = connection.execute(
+            """
+            SELECT s.rule_fingerprint, COUNT(*) AS rows
+            FROM bacterial_inventory_membership i
+            JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
+            WHERE i.snapshot_id = %s
+            GROUP BY s.rule_fingerprint
+            ORDER BY rows DESC
+            LIMIT 1
+            """,
+            (snapshot_id,),
+        ).fetchone()
+    return str(row[0] if row else "unknown")
+
+
+def _load_canonical_rule_fingerprint(snapshot_id: str) -> str:
+    value = query_canonical_rule_fingerprint(snapshot_id)
+    if value != "unknown":
+        _canonical_rule_fingerprints[snapshot_id] = (time.monotonic(), value)
+    return value
+
+
+def _refresh_canonical_rule_fingerprint(snapshot_id: str) -> None:
+    try:
+        _load_canonical_rule_fingerprint(snapshot_id)
+    except Exception as exc:
+        logging.warning("Canonical rule fingerprint refresh failed: %s", exc)
+    finally:
+        _canonical_rule_fingerprint_refreshing.discard(snapshot_id)
+
+
+def canonical_rule_fingerprint(snapshot_id: str, *, fresh: bool = False) -> str:
+    if fresh:
+        return _load_canonical_rule_fingerprint(snapshot_id)
+    cached = _canonical_rule_fingerprints.get(snapshot_id)
+    if cached is None or time.monotonic() - cached[0] >= CANONICAL_RULE_FINGERPRINT_MAX_AGE_SECONDS:
+        # Requests that arrive together wait for one query instead of each running it.
+        with _canonical_rule_fingerprint_lock:
+            latest = _canonical_rule_fingerprints.get(snapshot_id)
+            if latest is not None and latest is not cached:
+                return latest[1]
+            return _load_canonical_rule_fingerprint(snapshot_id)
+    if time.monotonic() - cached[0] >= CANONICAL_RULE_FINGERPRINT_TTL_SECONDS:
+        with _canonical_rule_fingerprint_lock:
+            start = snapshot_id not in _canonical_rule_fingerprint_refreshing
+            _canonical_rule_fingerprint_refreshing.add(snapshot_id)
+        if start:
+            threading.Thread(target=_refresh_canonical_rule_fingerprint, args=(snapshot_id,), daemon=True).start()
+    return cached[1]
+
+
+def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True, fresh: bool = False) -> dict[str, Any] | None:
     if not os.environ.get("FETCHM_WEBAPP_DATASET_DATABASE_URL", "").strip():
         return None
     try:
@@ -19972,26 +20038,13 @@ def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True) -> dict[
             if not row:
                 return None
             snapshot_id = str(row[0])
-            rule_row = None
-            if include_rule_fingerprint:
-                rule_row = connection.execute(
-                    """
-                    SELECT s.rule_fingerprint, COUNT(*) AS rows
-                    FROM bacterial_inventory_membership i
-                    JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
-                    WHERE i.snapshot_id = %s
-                    GROUP BY s.rule_fingerprint
-                    ORDER BY rows DESC
-                    LIMIT 1
-                    """,
-                    (snapshot_id,),
-                ).fetchone()
+            rule_fingerprint = canonical_rule_fingerprint(snapshot_id, fresh=fresh) if include_rule_fingerprint else "unknown"
             return {
                 "snapshot_id": snapshot_id,
                 "generated_at": str(row[1] or ""),
                 "completed_at": str(row[3] or ""),
                 "summary": row[2] or {},
-                "rule_fingerprint": str(rule_row[0] if rule_row else "unknown"),
+                "rule_fingerprint": rule_fingerprint,
                 "release_state": release_state,
             }
     except Exception as exc:
@@ -29860,7 +29913,7 @@ def download_canonical_sequence_metadata_subset(rank: str, name: str) -> Any:
         "download.sequence_metadata_subset",
         target_type="canonical_taxon",
         target_id=f"{rank}:{name}",
-        metadata={"rows": int(len(filtered_frame)), "snapshot_id": latest_canonical_snapshot()["snapshot_id"]},
+        metadata={"rows": int(len(filtered_frame)), "snapshot_id": latest_canonical_snapshot(include_rule_fingerprint=False)["snapshot_id"]},
     )
     return app.response_class(
         filtered_frame.to_csv(index=False),
