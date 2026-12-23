@@ -29,6 +29,7 @@ from dataset_production_store import (
 from global_insights.generator import standardization_rule_manifest
 from tools.host_standardization_monitoring import generate_host_monitoring
 from tools.canonical_retry import retry_delay
+from tools.label_archive import ArchiveError, prune_archives, save_archive
 
 API_BASE = "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession"
 ATTRIBUTE_COLUMNS = {
@@ -139,6 +140,14 @@ def main() -> int:
     fingerprint = str(standardization_rule_manifest().get("version") or "not available")
     fetched = standardized = batches = 0
     last_accession = ""
+    archive = None
+    if args.refetch_all and not args.max_batches:
+        # A full refetch overwrites every label; the usual refresh only adds genomes that have none.
+        try:
+            archive = save_archive(snapshot_id=args.snapshot_id, reason=f"before a full refetch with {fingerprint}", for_run=True)
+        except ArchiveError as exc:
+            print(f"Full refetch stopped before any change: {exc}", file=sys.stderr)
+            return 1
     standardization_executor = ProcessPoolExecutor(max_workers=standardization_workers) if standardization_workers > 1 else None
     try:
         with ThreadPoolExecutor(max_workers=request_workers) as request_executor:
@@ -208,6 +217,10 @@ def main() -> int:
     }
     if not summary["missing_standardized_assemblies"]:
         summary["host_standardization_monitoring"] = generate_host_monitoring(args.snapshot_id)
+    if archive:
+        summary["previous_labels"] = archive["name"]
+        if not summary["missing_standardized_assemblies"]:
+            summary["deleted_older_labels"] = prune_archives()
     print(json.dumps(summary, sort_keys=True))
     if not args.max_batches and summary["missing_standardized_assemblies"]:
         print("Incomplete metadata coverage. Publication blocked.", file=sys.stderr)

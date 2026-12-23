@@ -207,6 +207,23 @@ git revert <commit-sha>
 
 Prefer small commits for UI, security, rule, and audit changes so rollback remains precise.
 
+### Standardized labels
+
+Labels are stored once per genome and shared by all canonical snapshots, so
+activating an earlier snapshot does not bring earlier labels back. A full
+re-standardization or full refetch saves all current labels to
+`fetchm_webapp/data/label_archives/` first and stops if that fails. After a
+successful run one previous version is kept and older ones are deleted.
+
+```bash
+python tools/label_archive.py list
+python tools/label_archive.py restore NAME --yes
+python tools/label_archive.py keep NAME   # never deleted automatically
+```
+
+Restoring also saves the labels it replaces. Rebuild report caches and Global
+Insights afterwards. Record every label change in `CHANGELOG.md`.
+
 ## Deferred Enhancements
 
 - Multi-factor authentication.

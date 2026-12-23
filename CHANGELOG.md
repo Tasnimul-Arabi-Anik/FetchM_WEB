@@ -1,0 +1,53 @@
+# FetchM Web change list
+
+What changed for people who use the data. Newest first. Every release that changes
+labels gets an entry here with its rule version, so a paper can say which labels it used.
+Dates are Bangladesh time. Earlier detailed notes: `docs/releases/`.
+
+## Prepared, not live
+
+**Isolation-source labels**
+- New broad level, `Source_Category_SD` (12 groups), with `Source_Category_SD_Method` saying what it rests on. See `docs/ISOLATION_SOURCE_CATEGORIES.md`.
+- Human sources are split into clinical, non-clinical and clinical status not stated. Environmental material is split into marine, freshwater, soil, wastewater, groundwater and geothermal.
+- Stomach samples are labelled gastric tissue. Wrong labels found across species are corrected, for example foods and places that were called clinical.
+- About 2.25 million of 3.83 million genomes change in at least one field, mostly to a new label name. Saved filters that use "clinical/host-associated material" or "environmental material" will return fewer genomes.
+
+**Keeping the previous labels**
+- A full re-standardization or full refetch first saves every current label to a file. It stops before any change if that fails.
+- One previous version is kept and older ones are deleted after a successful run. `tools/label_archive.py` lists, checks, restores or permanently keeps a saved version.
+
+## 2026-12-24
+- Metadata report pages and the home page open faster (report pages about 4 s to 0.3 s). No label or number changed.
+
+## 2026-12-22
+- Data refresh: 3,832,506 genomes (`20261221T180038Z_genbank_bacteria_root`).
+
+## 2026-12-18
+- Species metadata reports can be filtered by country, and their figures can be exported.
+- Refresh workers recover interrupted scans, limit retries and show failures.
+
+## 2026-12-08
+- Data refresh: 3,704,577 genomes (`20261207T180035Z_genbank_bacteria_root`).
+
+## 2026-11-24
+- Data refresh: 3,547,035 genomes (`20261123T180036Z_genbank_bacteria_root`).
+
+## 2026-11-10
+- Data refresh: 3,497,378 genomes (`20261109T180044Z_genbank_bacteria_root`). The refresh due on 27 October failed, so there is no snapshot for that date.
+
+## 2026-10-13
+- Automatic refresh every two weeks begins. It adds new genomes and does not re-read ones already present.
+- Data refresh: 3,388,828 genomes (`20261012T194443Z_genbank_bacteria_root`).
+
+## 2026-06-16 to 2026-07-07
+- Rule version `sha256:d91804be7cc05c8b`, in use since 16 June.
+- Two later corrections changed stored labels without changing that rule version: source and environment fields (24 to 25 June) and five semantic rules (7 July). Labels exported between 16 June and 7 July can therefore differ from later ones under the same rule version.
+
+## 2026-06-10
+- All genomes re-standardized (rule version `sha256:c8e0c22f61cab63e`).
+
+## 2026-05-25 to 2026-06-02
+- The whole of GenBank Bacteria becomes one dated snapshot, replacing separate files per genus and species: 3,126,169 genomes on 25 May, 3,131,699 on 2 June.
+
+## 2026-05-09 and 2026-05-05
+- `2026.05-genus-v1.1` and `2026.05-genus-v1`. See `docs/releases/`.

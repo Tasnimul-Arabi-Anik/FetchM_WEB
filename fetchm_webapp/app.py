@@ -9168,12 +9168,13 @@ def build_canonical_pipeline_cards(
                 f"Last full restart: {restandardization_status if restandardization_status != 'not generated' else 'not run'}",
                 f"Time taken: {format_elapsed_brief(stage_durations.get('metadata_restandardization'))}",
                 "No NCBI refetch.",
+                previous_labels_note(),
             ],
             "endpoint": "admin_restart_canonical_standardization",
             "button": "Restart full standardization",
             "disabled": (not root_inventory.get("available")) or standardized_total == 0 or canonical_pipeline_active,
             "continue_control": True,
-            "confirm": "Restart canonical standardization for all currently standardized assemblies? Live users remain on the active snapshot.",
+            "confirm": "Re-standardize every assembly with the current rules? The current labels are saved first and one previous version is kept. New reports use the new labels as soon as they are written.",
         },
         {
             "index": 5,
@@ -25188,6 +25189,15 @@ def process_canonical_metadata_fetch_task(worker_name: str) -> bool:
     return True
 
 
+def previous_labels_note() -> str:
+    from tools.label_archive import list_archives
+
+    saved = [item for item in list_archives() if not item.get("keep")]
+    if not saved:
+        return "Previous labels: none saved yet. A full restart saves them first."
+    return f"Previous labels: {saved[0]['rows']:,} records saved {saved[0]['created_at'][:16].replace('T', ' ')} UTC."
+
+
 def process_canonical_metadata_restandardization_task(worker_name: str) -> bool:
     if not os.environ.get("FETCHM_WEBAPP_DATASET_DATABASE_URL", "").strip():
         return False
@@ -28593,7 +28603,7 @@ def admin_refetch_all_canonical_metadata() -> Any:
             target_id=snapshot_id,
             metadata={"full_refetch": True},
         )
-        flash(f"Canonical full metadata refetch queued for {snapshot_id}. Public users stay on the active snapshot until activation.", "success")
+        flash(f"Canonical full metadata refetch queued for {snapshot_id}. The current labels are saved first; new reports use the refetched metadata as it is written.", "success")
     return redirect(url_for("admin_dashboard"))
 
 
@@ -28623,7 +28633,7 @@ def admin_restart_canonical_standardization() -> Any:
             metadata={"rule_fingerprint": rule_fingerprint},
         )
         flash(
-            f"Canonical full re-standardization queued for {snapshot_id}. Existing metadata will be reprocessed with the current rules; public users stay on the active snapshot until activation.",
+            f"Canonical full re-standardization queued for {snapshot_id}. The current labels are saved first, then all metadata is reprocessed with the current rules.",
             "success",
         )
     return redirect(url_for("admin_dashboard"))

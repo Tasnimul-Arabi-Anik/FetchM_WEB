@@ -357,7 +357,7 @@
         <span><strong>Rollback:</strong> one previous active version is retained.</span>
       </div>
       <div class="pipeline-controls top-gap">
-        <form action="{{ url_for('admin_refetch_all_canonical_metadata') }}" method="post" onsubmit="return confirm('Refetch metadata for every canonical bacterial assembly from NCBI? This is expensive but does not change public data until activation.')">
+        <form action="{{ url_for('admin_refetch_all_canonical_metadata') }}" method="post" onsubmit="return confirm('Refetch metadata for every canonical bacterial assembly from NCBI? This is expensive. The current labels are saved first; new reports use the refetched metadata as it is written.')">
           <button type="submit" class="ghost" {% if not dataset_pipeline.root_inventory.available or canonical_pipeline_cards[0].disabled %}disabled{% endif %}>Refetch all metadata</button>
           <label class="pipeline-check compact"><input type="checkbox" name="continue_after" value="1" checked>Continue</label>
         </form>

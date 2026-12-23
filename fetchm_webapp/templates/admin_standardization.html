@@ -85,7 +85,7 @@
       </div>
       <details class="top-gap">
         <summary>Full re-standardization</summary>
-        <p class="muted top-gap">Use after changing rules. Public users remain on the active canonical snapshot until the staged result is verified and promoted.</p>
+        <p class="muted top-gap">Use after changing rules. The current labels are saved first and one previous version is kept. New reports use the new labels as soon as they are written.</p>
         <form action="{{ url_for('admin_restart_canonical_standardization') }}" method="post" class="top-gap"><input type="hidden" name="continue_after" value="0"><button type="submit" class="ghost">Re-standardize canonical metadata</button></form>
       </details>
     </section>

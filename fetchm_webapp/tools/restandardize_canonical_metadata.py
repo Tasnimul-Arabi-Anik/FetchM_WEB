@@ -17,6 +17,7 @@ from app import apply_managed_semantic_completion, normalize_managed_metadata_ro
 from dataset_production_store import connect, seed_standardized_metadata_batch, standardized_metadata_coverage
 from global_insights.generator import standardization_rule_manifest
 from tools.host_standardization_monitoring import generate_host_monitoring
+from tools.label_archive import ArchiveError, prune_archives, save_archive
 
 
 def current_rule_fingerprint(default: str | None = None) -> str:
@@ -83,6 +84,14 @@ def main() -> int:
     rule_fingerprint = current_rule_fingerprint(args.rule_fingerprint or None)
     processed = updated = batches = 0
     last_accession = ""
+    archive = None
+    if not args.max_batches:
+        # The run overwrites every label, so it does not start unless the current ones are saved.
+        try:
+            archive = save_archive(snapshot_id=args.snapshot_id, reason=f"before re-standardizing with {rule_fingerprint}", for_run=True)
+        except ArchiveError as exc:
+            print(f"Re-standardization stopped before any change: {exc}", file=sys.stderr)
+            return 1
     executor = ProcessPoolExecutor(max_workers=workers) if workers > 1 else None
     try:
         while True:
@@ -123,6 +132,9 @@ def main() -> int:
         **standardized_metadata_coverage(args.snapshot_id),
     }
     summary["host_standardization_monitoring"] = generate_host_monitoring(args.snapshot_id)
+    if archive:
+        summary["previous_labels"] = archive["name"]
+        summary["deleted_older_labels"] = prune_archives()
     print(json.dumps(summary, sort_keys=True))
     return 0
 
