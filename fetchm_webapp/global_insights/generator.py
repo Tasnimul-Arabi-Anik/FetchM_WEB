@@ -910,6 +910,7 @@ def standardization_rule_manifest() -> dict[str, Any]:
         root / "host_microbial_allowlist.csv",
         root / "controlled_categories.csv",
         root / "approved_broad_categories.csv",
+        root / "isolation_source_reviewed_values.csv",
         root / "geography_reviewed_rules.csv",
         root / "collection_date_reviewed_rules.csv",
     ]

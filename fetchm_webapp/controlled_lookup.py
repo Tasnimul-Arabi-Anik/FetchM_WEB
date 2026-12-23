@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from typing import Any, Iterable, Mapping
 
-LOOKUP_POLICY = "controlled-qualifiers-v1"
+LOOKUP_POLICY = "controlled-qualifiers-v3"
 
 STANDARDIZATION_SPELLING_CORRECTIONS = {
     "homo sapines": "homo sapiens",
@@ -38,6 +38,7 @@ HOST_ONLY_SAMPLE_TYPE_TERMS = {
     "pig",
     "swine",
     "chicken",
+    "broiler",
     "fish",
     "plant",
     "bacteria",

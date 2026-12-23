@@ -95,7 +95,7 @@ class ControlledLookupTests(unittest.TestCase):
         self.assertEqual(result["Sample_Type_SD"], "")
         for value, expected in [
             ("intensive care unit and environment", "healthcare-associated environment"),
-            ("food processing environment", "food/food product"),
+            ("food processing environment", "food processing environment"),
             ("food isolate", "food/food product"),
         ]:
             self.assertEqual(app.standardize_secondary_metadata({"Isolation Source": value}, {})["Isolation_Source_SD"], expected)

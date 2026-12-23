@@ -1888,7 +1888,8 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             result = standardized(source)
             self.assertEqual(result["Host_Context_SD"], context, source)
             self.assertEqual(result["Sample_Type_SD"], "feces/stool", source)
-            self.assertEqual(result["Isolation_Source_SD"], "", source)
+            # Same source as plain "feces" from the same host; it used to be left blank.
+            self.assertEqual(result["Isolation_Source_SD"], "host-associated material", source)
 
         cow_milk = standardized("cow milk")
         self.assertEqual(cow_milk["Host_Context_SD"], "livestock/cattle")
@@ -2227,8 +2228,9 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertTrue(environmental["Environment_Medium_SD"])
 
         ontology_code = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "ENVO_00005801"})
-        self.assertEqual(ontology_code["Isolation_Source_SD"], "ENVO_00005801")
-        self.assertEqual(ontology_code["Isolation_Source_SD_Method"], "standardizer")
+        self.assertEqual(ontology_code["Isolation Source"], "ENVO_00005801")
+        self.assertEqual(ontology_code["Isolation_Source_SD"], "plant-associated material")  # rhizosphere
+        self.assertEqual(ontology_code["Isolation_Source_SD_Method"], "reviewed_value")
 
         culture = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "soil enrichment culture"})
         self.assertEqual(culture["Environment_Medium_SD"], "soil")

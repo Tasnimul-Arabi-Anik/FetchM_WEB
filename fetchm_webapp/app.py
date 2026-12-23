@@ -50,6 +50,11 @@ from controlled_lookup import (
     HOST_ONLY_SAMPLE_TYPE_TERMS, LOOKUP_POLICY, STANDARDIZATION_SPELLING_CORRECTIONS,
     category_key, category_value, checked_categories, rule_groups, sample_type_rule_is_host_only,
 )
+from phrase_context import (
+    drop_negated, food_facility_specimen, is_body_site_phrase, is_food_facility, is_not_a_source,
+    resolve_phrases, without_animal_habitat,
+)
+from source_review import finalize_isolation_source
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
     QUALITY_PROFILES,
@@ -1917,13 +1922,19 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
     from tools.source_environment_semantic_completion import apply_standardization_semantic_completion
     from tools.semantic_closure_phase1_dry_run import apply_rules_to_payload, norm
 
-    completed = apply_standardization_semantic_completion(row)
-    grouped = managed_bucket_a_rules()
-    if any(norm(completed.get(field)) == value for field, value in grouped):
-        return apply_rules_to_payload(
-            completed, grouped, method="semantic_closure_phase1_bucket_a_apply"
-        )["after"]
-    return completed
+    def complete(payload: dict[str, Any]) -> dict[str, Any]:
+        completed = apply_standardization_semantic_completion(payload)
+        grouped = managed_bucket_a_rules()
+        if any(norm(completed.get(field)) == value for field, value in grouped):
+            return apply_rules_to_payload(
+                completed, grouped, method="semantic_closure_phase1_bucket_a_apply"
+            )["after"]
+        return completed
+
+    # Semantic rules can be keyed on the submitted text, so review comes after them.
+    completed = complete(row)
+    filled = finalize_isolation_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
+    return complete(completed) if filled else completed
 
 
 def normalize_managed_metadata_row(
@@ -2595,6 +2606,7 @@ ENVIRONMENT_BROAD_SYNONYMS = {
     "food": "food-associated environment",
     "food product": "food-associated environment",
     "dairy": "food-associated environment",
+    "dairy farm": "agricultural environment",
     "meat": "food-associated environment",
     "seafood": "food-associated environment",
     "clinical": "clinical/host-associated material",
@@ -3278,6 +3290,7 @@ STANDARDIZATION_BROAD_CATEGORIES = {
     "chicken": "host-associated context",
 }
 
+STANDARDIZATION_BROAD_CATEGORIES.update({"host-associated material": "host-associated material", "animal feed": "animal feed"})
 STANDARDIZATION_BROAD_CATEGORIES.update(
     {
         "healthcare facility": "healthcare-associated environment",
@@ -3312,6 +3325,7 @@ STANDARDIZATION_BROAD_CATEGORIES.update(
         "aspirate": "clinical fluid/material",
         "gastric biopsy": "gut content",
         "stomach": "gut content",
+        "gastric tissue": "clinical/host-associated material",
         "rumen": "gut content",
         "brain": "clinical/host-associated material",
         "kidney": "clinical/host-associated material",
@@ -3710,6 +3724,7 @@ def food_cut_sample_type(value: Any) -> str:
 
 
 def canonical_anatomical_site(value: Any) -> str:
+    value = drop_negated(value)
     if food_cut_sample_type(value) or is_animal_commodity_anatomy(value):
         return ""
     for candidate in standardization_lookup_variants(value):
@@ -4217,7 +4232,17 @@ def apply_core_standardization_overrides() -> None:
             "cloacae": "cloacal sample",
             "intestinal tract": "gut content",
             "gastrointestinal tract": "gut content",
-            "stomach": "gut content",
+            "stomach": "gastric tissue",
+            "stomach mucosa": "gastric tissue",
+            "stomach tissue": "gastric tissue",
+            "stomach biopsy": "gastric biopsy",
+            "gastric tissue biopsy": "gastric biopsy",
+            "gastric mucosa": "gastric tissue",
+            "gastric tissue": "gastric tissue",
+            "stomach content": "gut content",
+            "stomach contents": "gut content",
+            "gastric content": "gut content",
+            "gastric contents": "gut content",
             "gastric biopsy": "gastric biopsy",
             "rumen": "gut content",
             "root": "root",
@@ -4299,7 +4324,6 @@ def apply_core_standardization_overrides() -> None:
             "surface": "surface",
             "heart": "heart",
             "ascites": "ascites",
-            "broiler": "broiler",
             "enviromental": "environmental sample",
             "environmental": "environmental sample",
             "endovascular": "endovascular",
@@ -5233,7 +5257,16 @@ def standardize_metadata_concept(value: Any, synonyms: dict[str, str]) -> tuple[
             if reject_air and standardized in AIR_LABELS:
                 continue
             return standardized, "dictionary", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(standardized, "")
-    cleaned = clean_metadata_concept_text(original)
+    # Exact rules win. Loose word matching only sees text with its phrases resolved.
+    resolved = resolve_phrases(original)
+    if synonyms is ENVIRONMENT_MEDIUM_SYNONYMS or synonyms is source_standardization_synonyms():
+        resolved = without_animal_habitat(resolved)
+    if resolved != original:
+        for candidate in standardization_lookup_variants(category_key(resolved)):
+            if candidate in synonyms and not (reject_air and synonyms[candidate] in AIR_LABELS):
+                standardized = synonyms[candidate]
+                return standardized, "context_dictionary", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(standardized, "")
+    cleaned = clean_metadata_concept_text(resolved)
     for pattern, standardized, ontology_id in metadata_synonym_context_items(synonyms):
         if pattern.search(cleaned) and not (reject_air and standardized in AIR_LABELS):
             return standardized, "context_dictionary", ontology_id
@@ -5271,6 +5304,8 @@ def first_standardized_concept(
     return generic_medium or ("", "missing", "")
 
 
+COUNTRY_NAMES = frozenset(name.lower() for name in COUNTRY_MAPPING)
+
 HOST_ONLY_ISOLATION_SOURCE_VALUES = {
     "human",
     "patient",
@@ -5290,6 +5325,9 @@ HOST_ONLY_ISOLATION_SOURCE_VALUES = {
     "goat",
     "duck",
     "avian",
+    "broiler",
+    "broilers",
+    "broiler chicken",
     "fly",
     "mosquito",
     "fish",
@@ -5364,7 +5402,17 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
     "lymph node": "lymph node",
     "skin": "skin",
     "wound": "wound",
-    "stomach": "gut content",
+    "stomach": "gastric tissue",
+    "stomach mucosa": "gastric tissue",
+    "stomach tissue": "gastric tissue",
+    "stomach biopsy": "gastric biopsy",
+    "gastric tissue biopsy": "gastric biopsy",
+    "gastric mucosa": "gastric tissue",
+    "gastric tissue": "gastric tissue",
+    "stomach content": "gut content",
+    "stomach contents": "gut content",
+    "gastric content": "gut content",
+    "gastric contents": "gut content",
     "gastric biopsy": "gastric biopsy",
     "rumen": "gut content",
     "root": "root",
@@ -5446,7 +5494,6 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
     "surface": "surface",
     "heart": "heart",
     "ascites": "ascites",
-    "broiler": "broiler",
     "enviromental": "environmental sample",
     "environmental": "environmental sample",
     "endovascular": "endovascular",
@@ -5504,8 +5551,11 @@ def isolation_source_material_context(value: Any) -> str:
     key = category_key(value)
     if NON_AMBIENT_AIR.search(key) and "air conditioner" not in key:
         return str(value).strip() if "air dried" in key else ""
-    raw_lower = str(value).strip().lower()
-    cleaned = clean_metadata_concept_text(value)
+    if is_food_facility(value):
+        return "food processing environment"
+    resolved = resolve_phrases(str(value).strip())
+    raw_lower = resolved.lower()
+    cleaned = clean_metadata_concept_text(resolved)
     if not cleaned:
         return ""
 
@@ -5522,8 +5572,10 @@ def isolation_source_material_context(value: Any) -> str:
         return "host-associated context"
     if cleaned in DISEASE_SAMPLE_SPLIT_SOURCE_TERMS:
         return ""
-    if cleaned in STANDALONE_AQUATIC_FOOD_ANIMAL_TERMS:
+    if cleaned in STANDALONE_AQUATIC_FOOD_ANIMAL_TERMS or cleaned == "freshwater fish":
         return ""
+    if re.search(r"\bmilk\b.*\bdairy farm\b", cleaned):
+        return "milk"
     if cleaned in {"egg", "farm", "market"}:
         return ""
     if cleaned in STANDALONE_PRODUCE_TERMS:
@@ -5564,6 +5616,8 @@ def isolation_source_material_context(value: Any) -> str:
         return str(value).strip()
     if cleaned in ISOLATION_SOURCE_CONTEXT_OVERRIDES:
         return ISOLATION_SOURCE_CONTEXT_OVERRIDES[cleaned]
+    if re.search(r"\b(csf|cerebrospinal fluid)\b", cleaned):
+        return "cerebrospinal fluid"
     for key, standardized in sorted(ISOLATION_SOURCE_CONTEXT_OVERRIDES.items(), key=lambda item: len(item[0]), reverse=True):
         if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
             return standardized
@@ -5572,13 +5626,11 @@ def isolation_source_material_context(value: Any) -> str:
         return ""
     if re.search(r"\b(caecal|cecal|caecum|cecum|intestin|gastrointestinal|gut)\b", raw_lower) or re.search(r"\b(caecal|cecal|caecum|cecum|intestin|gastrointestinal|gut)\b", cleaned):
         return "gut content"
-    if re.search(r"\b(csf|cerebrospinal fluid)\b", cleaned):
-        return "cerebrospinal fluid"
     if re.search(r"\b(np swab|nasopharyngeal swab)\b", cleaned):
         return "nasopharyngeal swab"
     if re.search(r"\b(nasal swab|nose swab)\b", cleaned):
         return "nasal swab"
-    if re.search(r"\b(chicken|poultry)\b", cleaned) and re.search(r"\b(carcass|meat|breast|comminuted|product|raw|nonintact|intact|rinse|post chill|pre evisceration)\b", cleaned):
+    if re.search(r"\b(chicken|poultry|broiler)\b", cleaned) and re.search(r"\b(carcass|carcasses|meat|breast|comminuted|product|raw|nonintact|intact|rinse|post chill|pre evisceration)\b", cleaned):
         return "chicken meat"
     if re.search(r"\bturkey\b", cleaned) and re.search(r"\b(meat|ground|comminuted|product|raw|nonintact|intact)\b", cleaned):
         return "turkey meat"
@@ -5602,7 +5654,9 @@ def isolation_source_material_context(value: Any) -> str:
         return ""
     if re.search(r"\banimal (swine|cattle|chicken|turkey)\b", cleaned):
         return ""
-    if re.search(r"\b(human|patient|listeriosis|pig|swine|cattle|cow|steer|heifer|chicken|turkey|poultry)\b", cleaned):
+    if re.search(r"\b(human|patient|listeriosis|pig|swine|cattle|cow|steer|heifer|chicken|turkey|poultry)\b", cleaned) or (
+        "broiler" in cleaned and "environment" not in cleaned
+    ):
         food_like = re.search(r"\b(carcass|meat|breast|ground|comminuted|product|raw|nonintact|pork|beef)\b", cleaned)
         if not food_like:
             return ""
@@ -5757,6 +5811,10 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         ],
         ENVIRONMENT_MEDIUM_SYNONYMS,
     )
+    if is_food_facility(row.get("Isolation Source")) and environment_broad in {"", "environmental sample", "built environment"}:
+        environment_broad, environment_broad_method, environment_broad_ontology_id = (
+            "food-associated environment", "context_dictionary", ""
+        )
     raw_isolation_source = normalize_standardization_lookup(row.get("Isolation Source"))
     source_dominant_environment = bool(
         HOST_CONTEXT_SOURCE_DOMINANT_PATTERN.search(raw_isolation_source)
@@ -5794,7 +5852,14 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
             environment_method = "missing"
             environment_ontology_id = ""
     sample_type, sample_type_method, sample_type_ontology_id = first_standardized_concept(
-        [row.get("Sample Type"), isolation_source_material, row.get("Isolation Source"), host_as_context, *host_disease_context],
+        [
+            row.get("Sample Type"),
+            food_facility_specimen(row.get("Isolation Source")) if is_food_facility(row.get("Isolation Source")) else "",
+            isolation_source_material,
+            row.get("Isolation Source"),
+            host_as_context,
+            *host_disease_context,
+        ],
         SAMPLE_TYPE_SYNONYMS,
     )
     host_sample_type, host_sample_method, host_sample_ontology_id = host_context_sample_type(host_standardization, host_value)
@@ -5993,6 +6058,12 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
     )
     if environment_medium in {"environmental sample", "environmental material"} and (environmental_specimen or raw_fallback):
         isolation_source, routed_source_method = "environmental material", "environment_context_router"
+    if not routed_source_method and isolation_method in {"standardizer", "original"} and is_not_a_source(
+        isolation_source, COUNTRY_NAMES
+    ):
+        isolation_source, isolation_method, isolation_ontology_id = "", "not_a_source", ""
+    if not routed_source_method and isolation_method == "standardizer" and is_body_site_phrase(row.get("Isolation Source")):
+        isolation_source, routed_source_method = "clinical/host-associated material", "anatomy_source_router"
     if routed_source_method:
         isolation_method = routed_source_method
         isolation_ontology_id = CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(isolation_source, "")
@@ -6019,6 +6090,13 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         host_health_state = ""
         host_health_state_method = "missing"
         host_health_state_ontology_id = ""
+    # Semantic completion records a drain or sink itself, so leave the field open for it.
+    if (
+        is_food_facility(row.get("Isolation Source"))
+        and not environment_local
+        and normalize_standardization_lookup(sample_type) not in {"drain", "sink"}
+    ):
+        environment_local, environment_local_method = "food processing facility", "context_dictionary"
     if host_disease and not host_health_state and host_disease != "healthy/no disease reported":
         host_health_state = "diseased"
         host_health_state_method = "disease_inference"
