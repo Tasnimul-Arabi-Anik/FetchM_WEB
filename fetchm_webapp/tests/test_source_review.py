@@ -3,7 +3,8 @@
 import unittest
 
 import app
-from source_review import COMBINED, HOST_ASSOCIATED, review_unrecognised, reviewed_values, split_clinical
+from source_category import ANIMAL, ANIMAL_CLINICAL, HUMAN_CLINICAL, HUMAN_NOT_STATED
+from source_review import COMBINED, review_unrecognised, reviewed_values, split_clinical
 
 
 def standardize(host="", **fields):
@@ -45,19 +46,20 @@ class ReviewedValueTests(unittest.TestCase):
                 self.assertEqual(standardize("Homo sapiens", Isolation_Source=raw)["Sample_Type_SD"], expected)
 
     def test_second_review_corrections(self):
-        for raw, expected in (("kelp gull", ""), ("subcutaneous reservoir", COMBINED), ("Mov Reservoir", "environmental material"),
+        for raw, expected in (("kelp gull", ""), ("subcutaneous reservoir", COMBINED), ("Mov Reservoir", "freshwater/inland water"),
                               ("organic kelp meal", "food/food product")):
             self.assertEqual(standardize(Isolation_Source=raw)["Isolation_Source_SD"], expected)
 
     def test_blank_sources_with_informative_text_are_filled(self):
         for host, raw, expected in (
-            ("", "marine metagenome", "environmental material"),
-            ("Homo sapiens", "human gut metagenome", COMBINED),
-            ("Mus musculus", "mouse gut metagenome", "host-associated material"),
-            ("Homo sapiens", "pathogen.cl", ""),
+            ("", "marine metagenome", "marine/coastal environment"),
+            ("Homo sapiens", "human gut metagenome", HUMAN_NOT_STATED),
+            ("Mus musculus", "mouse gut metagenome", ANIMAL),
+            ("Homo sapiens", "pathogen.cl", HUMAN_CLINICAL),
+            ("", "pathogen.cl", ""),
             ("", "Chicken Wings", "poultry meat/product"),
-            ("Bos taurus", "cattle fecal samples", "host-associated material"),
-            ("Sus scrofa", "Animal-Swine-Market Swine", "host-associated material"),
+            ("Bos taurus", "cattle fecal samples", ANIMAL),
+            ("Sus scrofa", "Animal-Swine-Market Swine", ANIMAL),
             ("Homo sapiens", "human", ""),
             ("", "chicken", ""),
             ("", "metagenome", ""),
@@ -71,7 +73,7 @@ class ReviewedValueTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.assertNotEqual(standardize(Isolation_Source=raw, Sample_Type="cell culture")["Isolation_Source_SD"], COMBINED)
         self.assertEqual(standardize(Isolation_Source="blood", Sample_Type="cell culture")["Isolation_Source_SD"], COMBINED)
-        self.assertEqual(standardize(Isolation_Source="G_DNA_Tongue dorsum")["Isolation_Source_SD"], COMBINED)
+        self.assertEqual(standardize(Isolation_Source="G_DNA_Tongue dorsum")["Isolation_Source_SD"], HUMAN_NOT_STATED)
 
     def test_only_exact_values_match(self):
         self.assertEqual(review_unrecognised("metal")[1], "reviewed_not_a_source")
@@ -79,12 +81,12 @@ class ReviewedValueTests(unittest.TestCase):
 
     def test_semantic_rules_still_see_the_submitted_text(self):
         result = standardize(Isolation_Source="Saanich Inlet, British Columbia, Canada")
-        self.assertEqual(result["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(result["Isolation_Source_SD"], "marine/coastal environment")
         self.assertEqual(result["Environment_Medium_SD"], "water")
 
     def test_specimen_is_not_left_as_the_source(self):
         result = standardize("Homo sapiens", Isolation_Site="Stool")
-        self.assertEqual((result["Isolation_Source_SD"], result["Sample_Type_SD"]), (COMBINED, "feces/stool"))
+        self.assertEqual((result["Isolation_Source_SD"], result["Sample_Type_SD"]), (HUMAN_NOT_STATED, "feces/stool"))
 
     def test_cf_in_a_species_name_is_not_a_disease(self):
         self.assertEqual(standardize(Isolation_Source="Sponge: Neoschrammeniella cf bowerbankii")["Host_Disease_SD"], "")
@@ -110,27 +112,27 @@ class ReviewedValueTests(unittest.TestCase):
 class ClinicalSplitTests(unittest.TestCase):
     def test_animal_samples_need_evidence(self):
         for host, raw, expected in (
-            ("Ovis aries", "high altitude fresh fecal sample", HOST_ASSOCIATED),
-            ("Macropodidae", "Faecal sample from Red kangaroo, Osphranter rufus", HOST_ASSOCIATED),
-            ("Canis lupus familiaris", "infected wound", COMBINED),
-            ("Bos taurus", "skin lesion swab", COMBINED),
-            ("Canis lupus familiaris", "nasal cavity of a clinically healthy dog", HOST_ASSOCIATED),
-            ("Homo sapiens", "stool", COMBINED),
+            ("Ovis aries", "high altitude fresh fecal sample", ANIMAL),
+            ("Macropodidae", "Faecal sample from Red kangaroo, Osphranter rufus", ANIMAL),
+            ("Canis lupus familiaris", "infected wound", ANIMAL_CLINICAL),
+            ("Bos taurus", "skin lesion swab", ANIMAL_CLINICAL),
+            ("Canis lupus familiaris", "nasal cavity of a clinically healthy dog", ANIMAL),
+            ("Homo sapiens", "stool", HUMAN_NOT_STATED),
             ("", "stool", COMBINED),
         ):
             with self.subTest(host=host, raw=raw):
                 self.assertEqual(standardize(host, Isolation_Source=raw)["Isolation_Source_SD"], expected)
 
     def test_unlisted_disease_names_still_count(self):
-        for disease, expected in (("Fowl Cholera", COMBINED), ("land animals:meat:pork", HOST_ASSOCIATED), ("Healthy", HOST_ASSOCIATED)):
+        for disease, expected in (("Fowl Cholera", ANIMAL_CLINICAL), ("land animals:meat:pork", ANIMAL), ("Healthy", ANIMAL)):
             self.assertEqual(standardize("Gallus gallus", Isolation_Source="cloacal swab", Host_Disease=disease)["Isolation_Source_SD"], expected)
 
     def test_plant_hosts_are_plant_associated(self):
         self.assertEqual(split_clinical(COMBINED, host="Oryza sativa", phylum="Streptophyta", disease="", health="", sample_type="", evidence=["rice leaves"]), "plant-associated material")
 
     def test_disease_field_and_negation(self):
-        self.assertEqual(standardize("Sus scrofa", Isolation_Source="rectal swab", Host_Disease="diarrhea")["Isolation_Source_SD"], COMBINED)
-        self.assertEqual(standardize("Sus scrofa", Isolation_Source="rectal swab of non-diseased pig")["Isolation_Source_SD"], HOST_ASSOCIATED)
+        self.assertEqual(standardize("Sus scrofa", Isolation_Source="rectal swab", Host_Disease="diarrhea")["Isolation_Source_SD"], ANIMAL_CLINICAL)
+        self.assertEqual(standardize("Sus scrofa", Isolation_Source="rectal swab of non-diseased pig")["Isolation_Source_SD"], ANIMAL)
 
 
 if __name__ == "__main__":

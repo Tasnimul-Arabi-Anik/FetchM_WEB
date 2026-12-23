@@ -127,6 +127,17 @@ def finalize_isolation_source(row: dict[str, Any], *, broad: Any, ontology_ids: 
     raw = str(row.get("Isolation Source") or "").strip()
     raw_text = re.sub(r"[_\s]+", " ", raw.lower())
     sample_type = str(row.get("Sample_Type_SD") or "").strip()
+    submitted = {category_key(row.get(column)) for column in ("Isolation Source", "Isolation Site", "Host") if row.get(column)}
+    method = str(row.get("Isolation_Source_SD_Method") or "")
+    if source and method in _ECHO_METHODS and category_key(source) in submitted and source not in {COMBINED, HOST_ASSOCIATED}:
+        labels, method = review_unrecognised(source)
+        _set(row, "Isolation_Source_SD", labels.get("Isolation_Source_SD", ""), method, broad, ontology_ids)
+        for column in FILL_COLUMNS[1:]:
+            # Fill a field only when nothing else submitted has set it.
+            if labels.get(column) and not str(row.get(column) or "").strip():
+                _set(row, column, labels[column], method, broad, ontology_ids)
+                filled = True
+        source = str(row.get("Isolation_Source_SD") or "")
     if (
         source == COMBINED
         and row.get("Isolation_Source_SD_Method") == "sample_context_router"
@@ -145,24 +156,14 @@ def finalize_isolation_source(row: dict[str, Any], *, broad: Any, ontology_ids: 
         else:
             if row.get("Isolation_Source_SD_Method") == "laboratory_form_is_not_a_source" and _LABORATORY_WORDS.sub("", raw_text):
                 row["Isolation_Source_SD_Method"] = "needs_review"
-            return False
+            return filled
         source = labels["Isolation_Source_SD"]
         _set(row, "Isolation_Source_SD", source, method, broad, ontology_ids)
         for column in FILL_COLUMNS[1:]:
             if labels.get(column) and not str(row.get(column) or "").strip():
                 _set(row, column, labels[column], method, broad, ontology_ids)
                 filled = True
-    submitted = {category_key(row.get(column)) for column in ("Isolation Source", "Isolation Site", "Host") if row.get(column)}
-    method = str(row.get("Isolation_Source_SD_Method") or "")
-    if method in _ECHO_METHODS and category_key(source) in submitted and source not in {COMBINED, HOST_ASSOCIATED}:
-        labels, method = review_unrecognised(source)
-        _set(row, "Isolation_Source_SD", labels.get("Isolation_Source_SD", ""), method, broad, ontology_ids)
-        for column in FILL_COLUMNS[1:]:
-            # Fill a field only when nothing else submitted has set it.
-            if labels.get(column) and not str(row.get(column) or "").strip():
-                _set(row, column, labels[column], method, broad, ontology_ids)
-                filled = True
-    elif source in _SPECIMENS:
+    if source in _SPECIMENS:
         # A specimen name belongs in Sample_Type_SD; its source is the host.
         if not str(row.get("Sample_Type_SD") or "").strip():
             _set(row, "Sample_Type_SD", source, "specimen_router", broad, ontology_ids)

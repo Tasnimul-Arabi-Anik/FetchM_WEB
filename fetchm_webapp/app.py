@@ -54,6 +54,7 @@ from phrase_context import (
     drop_negated, food_facility_specimen, is_body_site_phrase, is_food_facility, is_not_a_source,
     resolve_phrases, without_animal_habitat,
 )
+from source_category import categorize_source
 from source_review import finalize_isolation_source
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
@@ -329,6 +330,7 @@ SEQUENCE_FILTER_FIELDS = {
     "host_disease_sd": {"label": "Host disease (standardized)", "column": "Host_Disease_SD", "group": "Host"},
     "host_disease": {"label": "Host disease (raw)", "column": "Host Disease", "group": "Host"},
     "host_health_state_sd": {"label": "Host health state", "column": "Host_Health_State_SD", "group": "Host"},
+    "source_category_sd": {"label": "Source category", "column": "Source_Category_SD", "group": "Isolation and Environment"},
     "isolation_source_sd": {
         "label": "Isolation source (standardized)",
         "column": "Isolation_Source_SD",
@@ -405,6 +407,7 @@ SEQUENCE_FILTER_GROUPS = [
         "key": "isolation_environment",
         "label": "Isolation and Environment",
         "fields": [
+            "source_category_sd",
             "isolation_source_sd",
             "isolation_source",
             "sample_type_sd",
@@ -431,6 +434,7 @@ SEQUENCE_PREVIEW_COLUMNS = [
     "Country",
     "Host_SD",
     "Host",
+    "Source_Category_SD",
     "Isolation_Source_SD",
     "Isolation Source",
     "Sample_Type_SD",
@@ -601,6 +605,8 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Host_Study_Group_SD",
     "Isolation Source",
     "Isolation_Source_SD",
+    "Source_Category_SD",
+    "Source_Category_SD_Method",
     "Sample Type",
     "Sample_Type_SD",
     "Isolation Site",
@@ -1823,6 +1829,8 @@ SEMANTIC_AXIS_STANDARDIZATION_COLUMNS = [
     "Semantic_Axis_Provenance",
 ]
 
+SOURCE_CATEGORY_COLUMNS = ["Source_Category_SD", "Source_Category_SD_Method"]
+
 SECONDARY_STANDARDIZATION_COLUMNS = [
     "Isolation_Source_SD",
     "Isolation_Source_SD_Broad",
@@ -1877,6 +1885,7 @@ METADATA_STANDARDIZATION_OUTPUT_COLUMNS = (
     set(HOST_STANDARDIZATION_COLUMNS)
     | set(SECONDARY_STANDARDIZATION_COLUMNS)
     | set(SEMANTIC_AXIS_STANDARDIZATION_COLUMNS)
+    | set(SOURCE_CATEGORY_COLUMNS)
     | {
     "Country",
     "Continent",
@@ -1933,8 +1942,13 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
 
     # Semantic rules can be keyed on the submitted text, so review comes after them.
     completed = complete(row)
+    before = completed.get("Isolation_Source_SD")
     filled = finalize_isolation_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
-    return complete(completed) if filled else completed
+    if filled:
+        completed = complete(completed)
+    categorize_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
+    # The new label can complete other fields; doing it now keeps a second run identical.
+    return complete(completed) if completed.get("Isolation_Source_SD") != before else completed
 
 
 def normalize_managed_metadata_row(
@@ -3290,7 +3304,7 @@ STANDARDIZATION_BROAD_CATEGORIES = {
     "chicken": "host-associated context",
 }
 
-STANDARDIZATION_BROAD_CATEGORIES.update({"host-associated material": "host-associated material", "animal feed": "animal feed"})
+STANDARDIZATION_BROAD_CATEGORIES.update({"host-associated material": "clinical/host-associated material", "animal feed": "agricultural environment"})
 STANDARDIZATION_BROAD_CATEGORIES.update(
     {
         "healthcare facility": "healthcare-associated environment",
@@ -19089,6 +19103,7 @@ def build_taxon_sequence_dashboard(species: SpeciesRecord, source: Any | None = 
         "subcontinent",
         "country",
         "host_sd",
+        "source_category_sd",
         "isolation_source_sd",
         "sample_type_sd",
         "environment_local_sd",
@@ -19599,6 +19614,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
     add_categorical_bar("host_method_bar", "Host_SD_Method", "Host standardization method", "Mint", label="Method")
 
     for key, standardized_field, raw_field, title, scale, label in [
+        ("source_category_bar", "Source_Category_SD", "Source_Category_SD", "Genomes by broad source category", "Mint", "Source category"),
         ("source_bar", "Isolation_Source_SD", "Isolation Source", "Top standardized isolation sources", "Mint", "Isolation source"),
         ("environment_bar", "Environment_Broad_Scale_SD", "Environment (Broad Scale)", "Standardized broad environmental contexts", "Teal", "Broad environment"),
         ("sample_type_bar", "Sample_Type_SD", "Sample Type", "Standardized sample type distribution", "Burg", "Sample type"),

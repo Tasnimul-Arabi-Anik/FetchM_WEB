@@ -13,7 +13,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import normalize_managed_metadata_row, standardize_secondary_metadata
+from app import apply_managed_semantic_completion, normalize_managed_metadata_row, standardize_secondary_metadata
 from dataset_production_store import connect, seed_standardized_metadata_batch, standardized_metadata_coverage
 from global_insights.generator import standardization_rule_manifest
 from tools.host_standardization_monitoring import generate_host_monitoring
@@ -59,7 +59,8 @@ def restandardize_secondary_row(row: dict[str, Any]) -> dict[str, Any]:
     }
     normalized = dict(row)
     normalized.update(standardize_secondary_metadata(row, host_standardization))
-    return normalized
+    # Without this step the row would keep the generic labels that the full path replaces.
+    return apply_managed_semantic_completion(normalized)
 
 
 def main() -> int:

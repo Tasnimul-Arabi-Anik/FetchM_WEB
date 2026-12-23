@@ -52,6 +52,8 @@ They must not be interpreted as biological prevalence.
 
 ## Source, sample, and environment production checkpoint
 
+The broad source groups and their rules are in [ISOLATION_SOURCE_CATEGORIES.md](ISOLATION_SOURCE_CATEGORIES.md).
+
 Source, sample, environment, anatomical site, disease, and health-state
 standardization runs on the canonical bacterial dataset. The production QA
 checkpoint audits exact and broad routing without automatically changing

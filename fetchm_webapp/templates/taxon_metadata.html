@@ -448,6 +448,14 @@
       <p class="figure-caption">Confidence and method distributions document how host values were standardized or retained for review.</p>
     </section>
   {% elif active_section == "environment" %}
+    {% if analysis.plots.source_category_bar %}
+    <section class="panel">
+      <h2>Source Category</h2>
+      <div data-figure="source_category_bar" class="plot-shell">{{ analysis.plots.source_category_bar.html|safe }}</div>
+      <p class="figure-caption">Broad group for each genome. Where no isolation source was submitted, the group comes from the submitted host. Genomes with neither are not shown.</p>
+    </section>
+    {% endif %}
+
     <section class="panel">
       <h2>Isolation Source Distribution (Standardized)</h2>
       {% if analysis.plots.source_bar %}
