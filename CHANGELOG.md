@@ -4,9 +4,9 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live yet: `2026.12-ontology-and-sample-types-v3`
+## 2026-12-24, night: `2026.12-ontology-and-sample-types-v3`
 
-Rule version `sha256:1e075a1e2acabf21`. Tested read-only on all 3,832,506 genomes of snapshot `20261221T180038Z_genbank_bacteria_root`. It would replace v2 below.
+Rule version `sha256:1e075a1e2acabf21`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 22:47. It replaces v2 below. All 3,832,506 genomes were rewritten.
 
 **Every label has an official term**
 - Isolation source, sample type, environment medium and host disease labels carry an ontology number (ENVO, UBERON, FOODON, PO, OBI, GENEPIO, MONDO, NCIt). Only 17 rare diseases have none. `label_ontology_terms.csv` says whether the term is exact, close or broader. Wrong earlier numbers, such as "liquid water" for groundwater, are corrected.
