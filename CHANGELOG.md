@@ -4,6 +4,39 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live: `2026.12-full-records-v2`
+
+Rule version `sha256:a59e04803e2a52ee`, made for snapshot `20261221T180038Z_genbank_bacteria_root`. Numbers are from a full read-only run over all 3,832,506 genomes.
+
+**Details of the wrong sample removed**
+- About 47,000 genomes carried the host, place, date or disease of another sample. Older lookups read Japanese and European sample numbers (SAMD, SAMEA) as the American number with the same digits. Every genome now has the details of its own sample.
+
+**Nothing submitted is dropped any more**
+- The full NCBI sample record of every genome was read again. About 30 fields are kept, including many that were never stored: metagenome source, food category, source type, sample package, host age and sex, reason for sampling.
+- New columns: `Location_Detail_SD` (state, city or site, 1,369,967 genomes), `Collection_Date_SD` with `Collection_Date_Precision` (day, month or year, 3,233,332 genomes), `Source_Text_Field`, and the submitted location and date as written.
+- `Fields From Earlier Record` lists values that NCBI showed earlier for the same sample and no longer shows.
+
+**Labels**
+
+| | Before | After |
+|---|---|---|
+| Source category | 3,005,284 (78.4%) | 3,629,397 (94.7%) |
+| Isolation source label | 2,497,966 | 2,766,047 |
+| Host | 1,989,544 (51.9%) | 2,585,965 (67.5%) |
+| Host disease | 92,207 | 375,695 |
+| Host health state | 87,680 | 412,312 |
+| Country | 3,296,447 | 3,429,006 |
+| Broad environment | 1,450,272 | 1,709,208 |
+
+- When the isolation source is empty, the other submitted fields are used. The method columns say which field a label rests on, so weaker evidence can be filtered out.
+- 57 host names pointed to the wrong species number, for example wombat to dugong and squid to flying squirrel.
+- "Whole organism", "pure culture" and "single cell" are no longer read as a specimen. This removes about 40,000 general isolation-source labels; the category stays when the host is known.
+- "No disease" and "no sepsis" no longer count as a disease.
+
+**Pages**
+- Browse lists all 27,261 named species and genera of the current genome set, with pages. It had shown 100 taxa from May 2026. Links to the old May reports lead to the current report of the same taxon.
+- Charts in large reports send counts instead of every genome: the Salmonella enterica charts shrink from 78 MB to 0.5 MB. Every genome is still counted. In charts over time, genomes of the same year with a similar value share one square when a taxon has more than 3,000 dated genomes.
+
 ## 2026-12-24, later the same day: `2026.12-source-categories-v1.1`
 
 Rule version `sha256:56198aa2ada49be4`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`. It replaces v1 below, which was live for a few hours.
