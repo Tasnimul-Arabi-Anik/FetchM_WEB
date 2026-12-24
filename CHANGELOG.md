@@ -4,9 +4,9 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared 2026-12-25, not live: clearer pages
+## 2026-12-25, night: clearer pages
 
-The labels do not change: rule version `sha256:1e075a1e2acabf21`, as in v3 below. Only the website changes.
+Code `b6cb828`, live since 01:54. The labels do not change: rule version `sha256:1e075a1e2acabf21`, as in v3 below. Only the website changes.
 
 **Reports**
 - Charts show the standardized labels first. A switch on each chart shows the text as submitted.
