@@ -46,6 +46,16 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from controlled_lookup import (
+    HOST_ONLY_SAMPLE_TYPE_TERMS, LOOKUP_POLICY, STANDARDIZATION_SPELLING_CORRECTIONS,
+    category_key, category_value, checked_categories, rule_groups, sample_type_rule_is_host_only,
+)
+from phrase_context import (
+    drop_negated, food_facility_specimen, is_body_site_phrase, is_food_facility, is_not_a_source,
+    resolve_phrases, without_animal_habitat,
+)
+from source_category import categorize_source
+from source_review import finalize_isolation_source
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
     QUALITY_PROFILES,
@@ -320,6 +330,7 @@ SEQUENCE_FILTER_FIELDS = {
     "host_disease_sd": {"label": "Host disease (standardized)", "column": "Host_Disease_SD", "group": "Host"},
     "host_disease": {"label": "Host disease (raw)", "column": "Host Disease", "group": "Host"},
     "host_health_state_sd": {"label": "Host health state", "column": "Host_Health_State_SD", "group": "Host"},
+    "source_category_sd": {"label": "Source category", "column": "Source_Category_SD", "group": "Isolation and Environment"},
     "isolation_source_sd": {
         "label": "Isolation source (standardized)",
         "column": "Isolation_Source_SD",
@@ -396,6 +407,7 @@ SEQUENCE_FILTER_GROUPS = [
         "key": "isolation_environment",
         "label": "Isolation and Environment",
         "fields": [
+            "source_category_sd",
             "isolation_source_sd",
             "isolation_source",
             "sample_type_sd",
@@ -422,6 +434,7 @@ SEQUENCE_PREVIEW_COLUMNS = [
     "Country",
     "Host_SD",
     "Host",
+    "Source_Category_SD",
     "Isolation_Source_SD",
     "Isolation Source",
     "Sample_Type_SD",
@@ -751,6 +764,8 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Host_Study_Group_SD",
     "Isolation Source",
     "Isolation_Source_SD",
+    "Source_Category_SD",
+    "Source_Category_SD_Method",
     "Sample Type",
     "Sample_Type_SD",
     "Isolation Site",
@@ -1504,6 +1519,10 @@ def init_db() -> None:
     columns = {row["name"] for row in db.execute("PRAGMA table_info(standardization_refresh_tasks)").fetchall()}
     if "force_standardization" not in columns:
         db.execute("ALTER TABLE standardization_refresh_tasks ADD COLUMN force_standardization INTEGER NOT NULL DEFAULT 0")
+    # Serialize schema initialization across gunicorn and the reporting worker.
+    db.execute("BEGIN IMMEDIATE")
+    if not any(row["name"] == "country" for row in db.execute("PRAGMA table_info(canonical_metadata_report_tasks)")):
+        db.execute("ALTER TABLE canonical_metadata_report_tasks ADD COLUMN country TEXT NOT NULL DEFAULT ''")
     db.commit()
     ensure_job_columns(db)
     ensure_species_columns(db)
@@ -1969,6 +1988,8 @@ SEMANTIC_AXIS_STANDARDIZATION_COLUMNS = [
     "Semantic_Axis_Provenance",
 ]
 
+SOURCE_CATEGORY_COLUMNS = ["Source_Category_SD", "Source_Category_SD_Method"]
+
 SECONDARY_STANDARDIZATION_COLUMNS = [
     "Isolation_Source_SD",
     "Isolation_Source_SD_Broad",
@@ -2023,6 +2044,7 @@ METADATA_STANDARDIZATION_OUTPUT_COLUMNS = (
     set(HOST_STANDARDIZATION_COLUMNS)
     | set(SECONDARY_STANDARDIZATION_COLUMNS)
     | set(SEMANTIC_AXIS_STANDARDIZATION_COLUMNS)
+    | set(SOURCE_CATEGORY_COLUMNS)
     | {
     "Country",
     "Continent",
@@ -2045,7 +2067,7 @@ def metadata_standardization_input_fingerprint(row: Mapping[str, Any]) -> str:
             continue
         payload[column] = normalize_json_scalar(value)
     return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        json.dumps([LOOKUP_POLICY, payload], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     ).hexdigest()
 
 
@@ -2068,13 +2090,24 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
     from tools.source_environment_semantic_completion import apply_standardization_semantic_completion
     from tools.semantic_closure_phase1_dry_run import apply_rules_to_payload, norm
 
-    completed = apply_standardization_semantic_completion(row)
-    grouped = managed_bucket_a_rules()
-    if any(norm(completed.get(field)) == value for field, value in grouped):
-        return apply_rules_to_payload(
-            completed, grouped, method="semantic_closure_phase1_bucket_a_apply"
-        )["after"]
-    return completed
+    def complete(payload: dict[str, Any]) -> dict[str, Any]:
+        completed = apply_standardization_semantic_completion(payload)
+        grouped = managed_bucket_a_rules()
+        if any(norm(completed.get(field)) == value for field, value in grouped):
+            return apply_rules_to_payload(
+                completed, grouped, method="semantic_closure_phase1_bucket_a_apply"
+            )["after"]
+        return completed
+
+    # Semantic rules can be keyed on the submitted text, so review comes after them.
+    completed = complete(row)
+    before = completed.get("Isolation_Source_SD")
+    filled = finalize_isolation_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
+    if filled:
+        completed = complete(completed)
+    categorize_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
+    # The new label can complete other fields; doing it now keeps a second run identical.
+    return complete(completed) if completed.get("Isolation_Source_SD") != before else completed
 
 
 def normalize_managed_metadata_row(
@@ -2746,6 +2779,7 @@ ENVIRONMENT_BROAD_SYNONYMS = {
     "food": "food-associated environment",
     "food product": "food-associated environment",
     "dairy": "food-associated environment",
+    "dairy farm": "agricultural environment",
     "meat": "food-associated environment",
     "seafood": "food-associated environment",
     "clinical": "clinical/host-associated material",
@@ -2897,23 +2931,6 @@ CONTROLLED_CATEGORY_ONTOLOGY_IDS = {
     "seawater": "ENVO:00002149",
     "freshwater": "ENVO:00002011",
     "environmental sample": "ENVO:00010483",
-}
-
-STANDARDIZATION_SPELLING_CORRECTIONS = {
-    "homo sapines": "homo sapiens",
-    "homo sapien": "homo sapiens",
-    "homosapien": "homo sapiens",
-    "homosapiens": "homo sapiens",
-    "homo-sapiens": "homo sapiens",
-    "sus scofa": "sus scrofa",
-    "sus scofa domesticus": "sus scrofa domesticus",
-    "e coli": "escherichia coli",
-    "e. coli": "escherichia coli",
-    "faeces": "feces",
-    "faecal": "fecal",
-    "waste water": "wastewater",
-    "sea water": "seawater",
-    "fresh water": "freshwater",
 }
 
 STANDARDIZATION_MISSING_TOKENS = {
@@ -3446,6 +3463,7 @@ STANDARDIZATION_BROAD_CATEGORIES = {
     "chicken": "host-associated context",
 }
 
+STANDARDIZATION_BROAD_CATEGORIES.update({"host-associated material": "clinical/host-associated material", "animal feed": "agricultural environment"})
 STANDARDIZATION_BROAD_CATEGORIES.update(
     {
         "healthcare facility": "healthcare-associated environment",
@@ -3480,6 +3498,7 @@ STANDARDIZATION_BROAD_CATEGORIES.update(
         "aspirate": "clinical fluid/material",
         "gastric biopsy": "gut content",
         "stomach": "gut content",
+        "gastric tissue": "clinical/host-associated material",
         "rumen": "gut content",
         "brain": "clinical/host-associated material",
         "kidney": "clinical/host-associated material",
@@ -3713,40 +3732,10 @@ STANDARDIZATION_BROAD_CATEGORIES.update(
     }
 )
 
-HOST_ONLY_SAMPLE_TYPE_TERMS = {
-    "human",
-    "patient",
-    "people",
-    "animal",
-    "mammal",
-    "bird",
-    "poultry",
-    "cattle",
-    "cow",
-    "pig",
-    "swine",
-    "chicken",
-    "fish",
-    "plant",
-    "bacteria",
-    "organism",
-    "host",
-    "whole organism",
-}
-
 NON_COUNTRY_OUTPUT_TERMS = {
     "central arctic ocean/eurasian basin",
     "suburb of beijing",
 }
-
-SAMPLE_TYPE_MATERIAL_PATTERN = re.compile(
-    r"\b("
-    r"blood|feces|faeces|fecal|faecal|stool|urine|sputum|swab|tissue|milk|meat|gut|saliva|"
-    r"biopsy|lavage|fluid|pus|abscess|wound|skin|nasal|rectal|oral|vaginal|manure|carcass|"
-    r"cecal|caecal|intestine|intestinal|lung|liver|kidney|spleen|brain|placenta"
-    r")\b",
-    re.IGNORECASE,
-)
 
 ANATOMICAL_SITE_SYNONYMS = {
     "rectum": "rectum/perianal region",
@@ -3908,6 +3897,7 @@ def food_cut_sample_type(value: Any) -> str:
 
 
 def canonical_anatomical_site(value: Any) -> str:
+    value = drop_negated(value)
     if food_cut_sample_type(value) or is_animal_commodity_anatomy(value):
         return ""
     for candidate in standardization_lookup_variants(value):
@@ -4128,14 +4118,6 @@ def normalized_isolation_source_context(
         if canonical_anatomical_site(isolation_source):
             return "clinical/host-associated material", "anatomy_source_router"
     return isolation_source, ""
-
-
-def sample_type_rule_is_host_only(synonym: Any, proposed_value: Any) -> bool:
-    proposed = normalize_standardization_lookup(proposed_value)
-    source = normalize_standardization_lookup(synonym)
-    if proposed not in HOST_ONLY_SAMPLE_TYPE_TERMS:
-        return False
-    return not SAMPLE_TYPE_MATERIAL_PATTERN.search(source)
 
 
 def sanitize_sample_type_standardization(value: Any) -> str:
@@ -4423,7 +4405,17 @@ def apply_core_standardization_overrides() -> None:
             "cloacae": "cloacal sample",
             "intestinal tract": "gut content",
             "gastrointestinal tract": "gut content",
-            "stomach": "gut content",
+            "stomach": "gastric tissue",
+            "stomach mucosa": "gastric tissue",
+            "stomach tissue": "gastric tissue",
+            "stomach biopsy": "gastric biopsy",
+            "gastric tissue biopsy": "gastric biopsy",
+            "gastric mucosa": "gastric tissue",
+            "gastric tissue": "gastric tissue",
+            "stomach content": "gut content",
+            "stomach contents": "gut content",
+            "gastric content": "gut content",
+            "gastric contents": "gut content",
             "gastric biopsy": "gastric biopsy",
             "rumen": "gut content",
             "root": "root",
@@ -4505,7 +4497,6 @@ def apply_core_standardization_overrides() -> None:
             "surface": "surface",
             "heart": "heart",
             "ascites": "ascites",
-            "broiler": "broiler",
             "enviromental": "environmental sample",
             "environmental": "environmental sample",
             "endovascular": "endovascular",
@@ -4673,6 +4664,7 @@ def apply_core_standardization_overrides() -> None:
         {
             "food": "food/food product",
             "foods": "food/food product",
+            "food isolate": "food/food product",
             "food product": "food/food product",
             "sausage": "meat product",
             "salad": "plant/produce food product",
@@ -4761,37 +4753,53 @@ def load_external_standardization_rules() -> None:
         elif decision in {"non_host_source", "non host source", "source"}:
             NON_HOST_SOURCE_HINTS.add(synonym)
 
-    for row in load_standardization_csv(STANDARDIZATION_DIR / "controlled_categories.csv"):
-        synonym = normalize_standardization_lookup(row.get("synonym") or row.get("original_value") or row.get("normalized_value"))
-        category = (row.get("category") or row.get("proposed_value") or "").strip()
-        destination = (row.get("destination") or "").strip()
-        ontology_id = (row.get("ontology_id") or "").strip()
-        status = normalize_standardization_lookup(row.get("status") or "approved")
-        if status and status not in {"approved", "active"}:
-            continue
-        if not synonym or not category:
-            continue
-        if ontology_id:
-            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = ontology_id
-        if destination == "Environment_Medium_SD":
-            ENVIRONMENT_MEDIUM_SYNONYMS[synonym] = category
-        elif destination == "Environment_Broad_Scale_SD":
-            ENVIRONMENT_BROAD_SYNONYMS[synonym] = category
-        elif destination == "Environment_Local_Scale_SD":
-            ENVIRONMENT_LOCAL_SYNONYMS[synonym] = category
-        elif destination == "Isolation_Site_SD":
-            ISOLATION_SITE_SYNONYMS[synonym] = category
-        elif destination == "Host_Disease_SD":
-            HOST_DISEASE_SYNONYMS[synonym] = category
-        elif destination == "Host_Health_State_SD":
-            HOST_HEALTH_STATE_SYNONYMS[synonym] = category
-        elif destination == "Sample_Type_SD":
-            if sample_type_rule_is_host_only(synonym, category):
-                continue
-            SAMPLE_TYPE_SYNONYMS[synonym] = category
-        elif destination == "Isolation_Source_SD":
-            ISOLATION_SOURCE_SYNONYMS[synonym] = category
+    rows = load_standardization_csv(STANDARDIZATION_DIR / "controlled_categories.csv")
+    categories = checked_categories(rows)
+    # Host rejection has always used unqualified source labels. Keep that
+    # vocabulary separate; a new exact category must not change host taxonomy.
     apply_core_standardization_overrides()
+    for destination in SOURCE_DICTIONARIES:
+        HOST_SOURCE_KEYS.update(k for k, v in CONTROLLED_DICTIONARIES[destination].items() if v)
+    groups = rule_groups(rows)
+    for (destination, key), entries in groups.items():
+        if destination in SOURCE_DICTIONARIES:
+            for _, row in entries:
+                host_key = normalize_standardization_lookup(row.get("synonym") or key)
+                if destination != "Sample_Type_SD" or host_key not in HOST_ONLY_SAMPLE_TYPE_TERMS:
+                    HOST_SOURCE_KEYS.add(host_key)
+    for (destination, synonym), category in categories.items():
+        CONTROLLED_DICTIONARIES[destination][synonym] = category
+    # Keep existing public IDs for these categories until their mixed alias
+    # annotations are reviewed. Do not choose ontology IDs by CSV row order.
+    ids = defaultdict(set)
+    for entries in groups.values():
+        for _, row in entries:
+            category = category_value(row)
+            if row.get("ontology_id"):
+                ids[category].add(row["ontology_id"])
+    for category, choices in ids.items():
+        if len(choices) == 1:
+            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = choices.pop()
+        elif choices == {"ENVO:00002006", CONTROLLED_WATER_ALIASES.get(category)}:
+            CONTROLLED_CATEGORY_ONTOLOGY_IDS[category] = "ENVO:00002006"
+        else:
+            raise ValueError(f"Conflicting ontology IDs for {category}: {sorted(choices)}")
+    apply_core_standardization_overrides()
+
+
+CONTROLLED_DICTIONARIES = {
+    "Environment_Medium_SD": ENVIRONMENT_MEDIUM_SYNONYMS,
+    "Environment_Broad_Scale_SD": ENVIRONMENT_BROAD_SYNONYMS,
+    "Environment_Local_Scale_SD": ENVIRONMENT_LOCAL_SYNONYMS,
+    "Isolation_Site_SD": ISOLATION_SITE_SYNONYMS,
+    "Host_Disease_SD": HOST_DISEASE_SYNONYMS,
+    "Host_Health_State_SD": HOST_HEALTH_STATE_SYNONYMS,
+    "Sample_Type_SD": SAMPLE_TYPE_SYNONYMS,
+    "Isolation_Source_SD": ISOLATION_SOURCE_SYNONYMS,
+}
+SOURCE_DICTIONARIES = {"Sample_Type_SD", "Environment_Medium_SD", "Isolation_Site_SD", "Isolation_Source_SD"}
+CONTROLLED_WATER_ALIASES = {"seawater": "ENVO:00002149", "freshwater": "ENVO:00002011", "groundwater": "ENVO:01001004"}
+HOST_SOURCE_KEYS = {"air sac", "air sac franklin s gull", "air dried beef", "bovine air"}
 
 
 load_external_standardization_rules()
@@ -4807,7 +4815,10 @@ def apply_approved_standardization_rule_to_memory(rule: Mapping[str, Any]) -> No
     ontology_id = str(rule.get("ontology_id") or "").strip()
     method = str(rule.get("method") or "").strip().lower()
     confidence = str(rule.get("confidence") or "").strip().lower()
-    normalized_value = normalize_standardization_lookup(rule.get("normalized_value") or rule.get("original_value"))
+    if destination in CONTROLLED_DICTIONARIES:
+        normalized_value = category_key(rule.get("original_value") or rule.get("normalized_value"))
+    else:
+        normalized_value = normalize_standardization_lookup(rule.get("normalized_value") or rule.get("original_value"))
     if not normalized_value or not destination:
         return
 
@@ -4835,25 +4846,12 @@ def apply_approved_standardization_rule_to_memory(rule: Mapping[str, Any]) -> No
 
     if ontology_id:
         CONTROLLED_CATEGORY_ONTOLOGY_IDS[proposed_value] = ontology_id
-    if destination == "Environment_Medium_SD":
-        ENVIRONMENT_MEDIUM_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Environment_Broad_Scale_SD":
-        ENVIRONMENT_BROAD_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Environment_Local_Scale_SD":
-        ENVIRONMENT_LOCAL_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Isolation_Site_SD":
-        ISOLATION_SITE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Host_Disease_SD":
-        HOST_DISEASE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Host_Health_State_SD":
-        HOST_HEALTH_STATE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Sample_Type_SD":
-        if sample_type_rule_is_host_only(normalized_value, proposed_value):
-            clear_standardization_runtime_caches()
-            return
-        SAMPLE_TYPE_SYNONYMS[normalized_value] = proposed_value
-    elif destination == "Isolation_Source_SD":
-        ISOLATION_SOURCE_SYNONYMS[normalized_value] = proposed_value
+    if destination == "Sample_Type_SD" and sample_type_rule_is_host_only(normalized_value, proposed_value):
+        return
+    if destination in CONTROLLED_DICTIONARIES:
+        CONTROLLED_DICTIONARIES[destination][normalized_value] = proposed_value
+        if destination in SOURCE_DICTIONARIES and proposed_value:
+            HOST_SOURCE_KEYS.add(normalize_standardization_lookup(rule.get("original_value") or normalized_value))
     clear_standardization_runtime_caches()
 
 
@@ -4868,6 +4866,12 @@ def load_approved_standardization_rules_into_memory(db: sqlite3.Connection) -> N
         ).fetchall()
     except sqlite3.OperationalError:
         return
+    # Admin approvals are an explicit override layer. Detect collisions within it
+    # before changing any dictionary; its category column is not the target.
+    checked_categories(
+        dict(row, category=row["proposed_value"]) for row in rows
+        if row["destination"] in CONTROLLED_DICTIONARIES
+    )
     for row in rows:
         apply_approved_standardization_rule_to_memory(dict(row))
     apply_core_standardization_overrides()
@@ -5249,8 +5253,7 @@ def standardize_host_metadata(value: Any) -> dict[str, str]:
                 "Host_SD_Method": "broad_dictionary",
                 "Host_SD_Confidence": "medium",
             }
-    source_category = source_standardization_synonyms().get(cleaned)
-    if source_category:
+    if cleaned in HOST_SOURCE_KEYS:
         return {
             "Host_SD": "",
             "Host_TaxID": "",
@@ -5406,17 +5409,39 @@ def source_standardization_synonyms() -> dict[str, str]:
     return combined
 
 
+NON_AMBIENT_AIR = re.compile(
+    r"\b(?:air sacs?|air dried|bovine air|surface swab .*air conditioner|air conditioner surface)\b"
+)
+AIR_LABELS = {"air", "air/built environment"}
+GENERIC_ENVIRONMENT = re.compile(r"\b(?:environment|environmental|enviroment|enviromental)\b")
+
+
 def standardize_metadata_concept(value: Any, synonyms: dict[str, str]) -> tuple[str, str, str]:
     original = "" if value is None else str(value).strip()
     if metadata_value_is_missing(original):
         return "", "missing", ""
-    cleaned = clean_metadata_concept_text(original)
-    for candidate in standardization_lookup_variants(original):
+    key = category_key(original)
+    if key.startswith("bacterial wilt") and (synonyms is SAMPLE_TYPE_SYNONYMS or synonyms is source_standardization_synonyms()):
+        return original, "original", ""
+    reject_air = "air" in key and NON_AMBIENT_AIR.search(key)
+    for candidate in standardization_lookup_variants(key):
         if candidate in synonyms:
             standardized = synonyms[candidate]
+            if reject_air and standardized in AIR_LABELS:
+                continue
             return standardized, "dictionary", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(standardized, "")
+    # Exact rules win. Loose word matching only sees text with its phrases resolved.
+    resolved = resolve_phrases(original)
+    if synonyms is ENVIRONMENT_MEDIUM_SYNONYMS or synonyms is source_standardization_synonyms():
+        resolved = without_animal_habitat(resolved)
+    if resolved != original:
+        for candidate in standardization_lookup_variants(category_key(resolved)):
+            if candidate in synonyms and not (reject_air and synonyms[candidate] in AIR_LABELS):
+                standardized = synonyms[candidate]
+                return standardized, "context_dictionary", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(standardized, "")
+    cleaned = clean_metadata_concept_text(resolved)
     for pattern, standardized, ontology_id in metadata_synonym_context_items(synonyms):
-        if pattern.search(cleaned):
+        if pattern.search(cleaned) and not (reject_air and standardized in AIR_LABELS):
             return standardized, "context_dictionary", ontology_id
     return original, "original", ""
 
@@ -5428,11 +5453,20 @@ def first_standardized_concept(
     *,
     allow_original: bool = False,
 ) -> tuple[str, str, str]:
+    generic_medium = None
     for value in values:
         if metadata_value_is_missing(value):
             continue
         standardized, method, ontology_id = standardize_metadata_concept(value, synonyms)
         if method != "original":
+            if (
+                synonyms is ENVIRONMENT_MEDIUM_SYNONYMS
+                and standardized in {"environmental sample", "environmental material"}
+                and GENERIC_ENVIRONMENT.search(category_key(value))
+            ):
+                # A broad setting is weaker evidence than a specific submitted medium.
+                generic_medium = generic_medium or (standardized, method, ontology_id)
+                continue
             return standardized, method, ontology_id
         if fallback_standardizer is not None:
             fallback = fallback_standardizer(str(value).strip())
@@ -5440,8 +5474,10 @@ def first_standardized_concept(
                 return fallback, "standardizer", CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(fallback, "")
         if allow_original:
             return standardized, "original", ""
-    return "", "missing", ""
+    return generic_medium or ("", "missing", "")
 
+
+COUNTRY_NAMES = frozenset(name.lower() for name in COUNTRY_MAPPING)
 
 HOST_ONLY_ISOLATION_SOURCE_VALUES = {
     "human",
@@ -5462,6 +5498,9 @@ HOST_ONLY_ISOLATION_SOURCE_VALUES = {
     "goat",
     "duck",
     "avian",
+    "broiler",
+    "broilers",
+    "broiler chicken",
     "fly",
     "mosquito",
     "fish",
@@ -5536,7 +5575,17 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
     "lymph node": "lymph node",
     "skin": "skin",
     "wound": "wound",
-    "stomach": "gut content",
+    "stomach": "gastric tissue",
+    "stomach mucosa": "gastric tissue",
+    "stomach tissue": "gastric tissue",
+    "stomach biopsy": "gastric biopsy",
+    "gastric tissue biopsy": "gastric biopsy",
+    "gastric mucosa": "gastric tissue",
+    "gastric tissue": "gastric tissue",
+    "stomach content": "gut content",
+    "stomach contents": "gut content",
+    "gastric content": "gut content",
+    "gastric contents": "gut content",
     "gastric biopsy": "gastric biopsy",
     "rumen": "gut content",
     "root": "root",
@@ -5618,7 +5667,6 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
     "surface": "surface",
     "heart": "heart",
     "ascites": "ascites",
-    "broiler": "broiler",
     "enviromental": "environmental sample",
     "environmental": "environmental sample",
     "endovascular": "endovascular",
@@ -5673,8 +5721,14 @@ ISOLATION_SOURCE_CONTEXT_OVERRIDES = {
 def isolation_source_material_context(value: Any) -> str:
     if metadata_value_is_missing(value):
         return ""
-    raw_lower = str(value).strip().lower()
-    cleaned = clean_metadata_concept_text(value)
+    key = category_key(value)
+    if NON_AMBIENT_AIR.search(key) and "air conditioner" not in key:
+        return str(value).strip() if "air dried" in key else ""
+    if is_food_facility(value):
+        return "food processing environment"
+    resolved = resolve_phrases(str(value).strip())
+    raw_lower = resolved.lower()
+    cleaned = clean_metadata_concept_text(resolved)
     if not cleaned:
         return ""
 
@@ -5691,8 +5745,10 @@ def isolation_source_material_context(value: Any) -> str:
         return "host-associated context"
     if cleaned in DISEASE_SAMPLE_SPLIT_SOURCE_TERMS:
         return ""
-    if cleaned in STANDALONE_AQUATIC_FOOD_ANIMAL_TERMS:
+    if cleaned in STANDALONE_AQUATIC_FOOD_ANIMAL_TERMS or cleaned == "freshwater fish":
         return ""
+    if re.search(r"\bmilk\b.*\bdairy farm\b", cleaned):
+        return "milk"
     if cleaned in {"egg", "farm", "market"}:
         return ""
     if cleaned in STANDALONE_PRODUCE_TERMS:
@@ -5733,6 +5789,8 @@ def isolation_source_material_context(value: Any) -> str:
         return str(value).strip()
     if cleaned in ISOLATION_SOURCE_CONTEXT_OVERRIDES:
         return ISOLATION_SOURCE_CONTEXT_OVERRIDES[cleaned]
+    if re.search(r"\b(csf|cerebrospinal fluid)\b", cleaned):
+        return "cerebrospinal fluid"
     for key, standardized in sorted(ISOLATION_SOURCE_CONTEXT_OVERRIDES.items(), key=lambda item: len(item[0]), reverse=True):
         if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
             return standardized
@@ -5741,13 +5799,11 @@ def isolation_source_material_context(value: Any) -> str:
         return ""
     if re.search(r"\b(caecal|cecal|caecum|cecum|intestin|gastrointestinal|gut)\b", raw_lower) or re.search(r"\b(caecal|cecal|caecum|cecum|intestin|gastrointestinal|gut)\b", cleaned):
         return "gut content"
-    if re.search(r"\b(csf|cerebrospinal fluid)\b", cleaned):
-        return "cerebrospinal fluid"
     if re.search(r"\b(np swab|nasopharyngeal swab)\b", cleaned):
         return "nasopharyngeal swab"
     if re.search(r"\b(nasal swab|nose swab)\b", cleaned):
         return "nasal swab"
-    if re.search(r"\b(chicken|poultry)\b", cleaned) and re.search(r"\b(carcass|meat|breast|comminuted|product|raw|nonintact|intact|rinse|post chill|pre evisceration)\b", cleaned):
+    if re.search(r"\b(chicken|poultry|broiler)\b", cleaned) and re.search(r"\b(carcass|carcasses|meat|breast|comminuted|product|raw|nonintact|intact|rinse|post chill|pre evisceration)\b", cleaned):
         return "chicken meat"
     if re.search(r"\bturkey\b", cleaned) and re.search(r"\b(meat|ground|comminuted|product|raw|nonintact|intact)\b", cleaned):
         return "turkey meat"
@@ -5771,7 +5827,9 @@ def isolation_source_material_context(value: Any) -> str:
         return ""
     if re.search(r"\banimal (swine|cattle|chicken|turkey)\b", cleaned):
         return ""
-    if re.search(r"\b(human|patient|listeriosis|pig|swine|cattle|cow|steer|heifer|chicken|turkey|poultry)\b", cleaned):
+    if re.search(r"\b(human|patient|listeriosis|pig|swine|cattle|cow|steer|heifer|chicken|turkey|poultry)\b", cleaned) or (
+        "broiler" in cleaned and "environment" not in cleaned
+    ):
         food_like = re.search(r"\b(carcass|meat|breast|ground|comminuted|product|raw|nonintact|pork|beef)\b", cleaned)
         if not food_like:
             return ""
@@ -5926,6 +5984,10 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         ],
         ENVIRONMENT_MEDIUM_SYNONYMS,
     )
+    if is_food_facility(row.get("Isolation Source")) and environment_broad in {"", "environmental sample", "built environment"}:
+        environment_broad, environment_broad_method, environment_broad_ontology_id = (
+            "food-associated environment", "context_dictionary", ""
+        )
     raw_isolation_source = normalize_standardization_lookup(row.get("Isolation Source"))
     source_dominant_environment = bool(
         HOST_CONTEXT_SOURCE_DOMINANT_PATTERN.search(raw_isolation_source)
@@ -5963,7 +6025,14 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
             environment_method = "missing"
             environment_ontology_id = ""
     sample_type, sample_type_method, sample_type_ontology_id = first_standardized_concept(
-        [row.get("Sample Type"), isolation_source_material, row.get("Isolation Source"), host_as_context, *host_disease_context],
+        [
+            row.get("Sample Type"),
+            food_facility_specimen(row.get("Isolation Source")) if is_food_facility(row.get("Isolation Source")) else "",
+            isolation_source_material,
+            row.get("Isolation Source"),
+            host_as_context,
+            *host_disease_context,
+        ],
         SAMPLE_TYPE_SYNONYMS,
     )
     host_sample_type, host_sample_method, host_sample_ontology_id = host_context_sample_type(host_standardization, host_value)
@@ -6147,6 +6216,27 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         environment_medium=environment_medium,
         isolation_site=isolation_site,
     )
+    # A swab or sponge does not make an environmental sample clinical.
+    environmental_specimen = (
+        routed_source_method == "sample_context_router"
+        and isolation_source == "clinical/host-associated material"
+        and (sample_type == "environmental swab" or re.search(
+            r"\b(?:environment(?:al)?|envronmental|drain|sink)\b", raw_isolation_source
+        ))
+    )
+    raw_fallback = not routed_source_method and isolation_method == "standardizer" and any(
+        GENERIC_ENVIRONMENT.search(category_key(row.get(field)))
+        for field in ("Environment Medium", "Environment (Local Scale)", "Environment (Broad Scale)",
+                      "Isolation Source", "Sample Type")
+    )
+    if environment_medium in {"environmental sample", "environmental material"} and (environmental_specimen or raw_fallback):
+        isolation_source, routed_source_method = "environmental material", "environment_context_router"
+    if not routed_source_method and isolation_method in {"standardizer", "original"} and is_not_a_source(
+        isolation_source, COUNTRY_NAMES
+    ):
+        isolation_source, isolation_method, isolation_ontology_id = "", "not_a_source", ""
+    if not routed_source_method and isolation_method == "standardizer" and is_body_site_phrase(row.get("Isolation Source")):
+        isolation_source, routed_source_method = "clinical/host-associated material", "anatomy_source_router"
     if routed_source_method:
         isolation_method = routed_source_method
         isolation_ontology_id = CONTROLLED_CATEGORY_ONTOLOGY_IDS.get(isolation_source, "")
@@ -6173,6 +6263,13 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
         host_health_state = ""
         host_health_state_method = "missing"
         host_health_state_ontology_id = ""
+    # Semantic completion records a drain or sink itself, so leave the field open for it.
+    if (
+        is_food_facility(row.get("Isolation Source"))
+        and not environment_local
+        and normalize_standardization_lookup(sample_type) not in {"drain", "sink"}
+    ):
+        environment_local, environment_local_method = "food processing facility", "context_dictionary"
     if host_disease and not host_health_state and host_disease != "healthy/no disease reported":
         host_health_state = "diseased"
         host_health_state_method = "disease_inference"
@@ -9404,12 +9501,13 @@ def build_canonical_pipeline_cards(
                 f"Last full restart: {restandardization_status if restandardization_status != 'not generated' else 'not run'}",
                 f"Time taken: {format_elapsed_brief(stage_durations.get('metadata_restandardization'))}",
                 "No NCBI refetch.",
+                previous_labels_note(),
             ],
             "endpoint": "admin_restart_canonical_standardization",
             "button": "Restart full standardization",
             "disabled": (not root_inventory.get("available")) or standardized_total == 0 or canonical_pipeline_active,
             "continue_control": True,
-            "confirm": "Restart canonical standardization for all currently standardized assemblies? Live users remain on the active snapshot.",
+            "confirm": "Re-standardize every assembly with the current rules? The current labels are saved first and one previous version is kept. New reports use the new labels as soon as they are written.",
         },
         {
             "index": 5,
@@ -10121,7 +10219,7 @@ def latest_global_insight_task(db: sqlite3.Connection | None = None) -> dict[str
 def global_insight_generation_blockers(db: sqlite3.Connection | None = None) -> list[str]:
     connection = db or get_db()
     blockers: list[str] = []
-    canonical_snapshot = latest_canonical_snapshot()
+    canonical_snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
     canonical_root_active = bool(canonical_snapshot and canonical_snapshot.get("release_state") == "active")
     insight_active = connection.execute(
         """
@@ -10294,7 +10392,8 @@ def claim_next_global_insight_task(worker_name: str) -> sqlite3.Row | None:
 
 def canonical_global_insights_taxa() -> tuple[list[dict[str, Any]] | None, dict[str, Any] | None]:
     """Return a single non-redundant canonical root metadata source when activated."""
-    snapshot = latest_canonical_snapshot()
+    # The fingerprint names the export file, so a remembered value could reuse one made with older rules.
+    snapshot = latest_canonical_snapshot(fresh=True)
     if not snapshot or snapshot.get("release_state") != "active":
         return None, None
     snapshot_id = str(snapshot["snapshot_id"])
@@ -14792,17 +14891,6 @@ def build_public_home_metrics() -> dict[str, Any]:
         FROM species
         """
     ).fetchone()
-    unique_assembly_counts = db.execute(
-        """
-        SELECT COUNT(DISTINCT am.assembly_accession) AS unique_assemblies
-        FROM assembly_metadata am
-        JOIN species s ON s.id = am.species_id
-        WHERE s.is_live = 1
-          AND s.live_metadata_clean_path IS NOT NULL
-          AND am.assembly_accession IS NOT NULL
-          AND TRIM(am.assembly_accession) != ''
-        """
-    ).fetchone()
     report_counts = db.execute(
         """
         SELECT
@@ -14821,7 +14909,6 @@ def build_public_home_metrics() -> dict[str, Any]:
     species_total = int(counts["species_total"] or 0)
     genus_ready = int(counts["genus_ready"] or 0)
     genus_total = int(counts["genus_total"] or 0)
-    genome_total = int(unique_assembly_counts["unique_assemblies"] or 0) if unique_assembly_counts is not None else 0
     metrics_source = "legacy_catalog"
 
     latest_summary, _snapshot_dir = load_latest_global_insights_summary()
@@ -14838,6 +14925,20 @@ def build_public_home_metrics() -> dict[str, Any]:
         genus_ready = genus_total
         genome_total = canonical_genome_total
         metrics_source = "global_insights_canonical_root"
+    else:
+        # This count reads the whole legacy catalog, so run it only when it is shown.
+        unique_assembly_counts = db.execute(
+            """
+            SELECT COUNT(DISTINCT am.assembly_accession) AS unique_assemblies
+            FROM assembly_metadata am
+            JOIN species s ON s.id = am.species_id
+            WHERE s.is_live = 1
+              AND s.live_metadata_clean_path IS NOT NULL
+              AND am.assembly_accession IS NOT NULL
+              AND TRIM(am.assembly_accession) != ''
+            """
+        ).fetchone()
+        genome_total = int(unique_assembly_counts["unique_assemblies"] or 0) if unique_assembly_counts is not None else 0
 
     metadata_genome_total = genome_total
     return {
@@ -15954,7 +16055,8 @@ def save_approved_standardization_rule(
     note: str,
     approved_by: str,
 ) -> None:
-    normalized_value = normalize_standardization_lookup(original_value)
+    normalize = category_key if destination in CONTROLLED_DICTIONARIES else normalize_standardization_lookup
+    normalized_value = normalize(original_value)
     method = method.strip()
     empty_host_rule = (
         destination == "Host_SD"
@@ -15964,6 +16066,18 @@ def save_approved_standardization_rule(
     if not source_column or not normalized_value or not destination or (not proposed_value and not empty_host_rule):
         raise ValueError("source column, original value, destination, and proposed value are required")
     db = get_db()
+    if destination in CONTROLLED_DICTIONARIES:
+        for source, raw, stored, target in db.execute(
+            "SELECT source_column, original_value, normalized_value, proposed_value "
+            "FROM standardization_rules WHERE status = 'approved' AND destination = ?",
+            (destination,),
+        ):
+            key = category_key(raw or stored)
+            if source == source_column and stored == normalized_value:
+                if key != normalized_value:
+                    raise ValueError("Existing rule uses a legacy key. Review it before replacing it.")
+            elif key == normalized_value and target != proposed_value:
+                raise ValueError(f"Conflicting approved mapping for {destination}: {normalized_value}")
     approved_at = utc_now()
     db.execute(
         """
@@ -18484,7 +18598,7 @@ def format_numeric_value(value: float | None, *, unit: str = "", sequence_length
 
 
 def emphasize_summary_text(text: str) -> str:
-    emphasized = text
+    emphasized = html.escape(text, quote=False)
     replacements = [
         ("FetchM Web", "<strong>FetchM Web</strong>"),
         ("High quality", "<strong>High quality</strong>"),
@@ -19398,6 +19512,7 @@ def build_taxon_sequence_dashboard(species: SpeciesRecord, source: Any | None = 
         "subcontinent",
         "country",
         "host_sd",
+        "source_category_sd",
         "isolation_source_sd",
         "sample_type_sd",
         "environment_local_sd",
@@ -19499,12 +19614,12 @@ def build_summary_paragraphs(
     top_sample_types = analysis.get("top_standardized_sample_types") or []
     top_environment_media = analysis.get("top_standardized_environment_media") or []
     species_diversity = analysis.get("species_diversity") or {}
-    if top_countries:
+    if analysis.get("country"):
+        paragraphs.append(f"This report includes only genomes with Country = {analysis['country']}. "
+                          "These counts reflect submissions, not population prevalence.")
+    elif top_countries:
         rendered = ", ".join(f"{name} ({count})" for name, count in top_countries[:3])
-        paragraphs.append(
-            f"Moreover, geographic representation is presently led by {rendered}, indicating that sampling density is concentrated "
-            f"in a limited set of dominant locations rather than being evenly distributed across the catalog."
-        )
+        paragraphs.append(f"The most represented countries in the submitted records are {rendered}.")
     if top_continents:
         rendered = ", ".join(f"{name} ({count})" for name, count in top_continents[:3])
         paragraphs.append(
@@ -19601,13 +19716,14 @@ def style_figure(figure: Any) -> Any:
     figure.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(255,255,255,0.88)",
-        font={"family": "Georgia, Times New Roman, serif", "size": 14, "color": "#1f2a1f"},
-        title={"font": {"size": 20, "family": "Georgia, Times New Roman, serif"}},
-        margin={"l": 24, "r": 24, "t": 72, "b": 28},
+        font={"family": "Georgia, Times New Roman, serif", "size": 14, "color": "#153b36"},
+        title={"font": {"size": 18, "family": "Georgia, Times New Roman, serif"}, "y": 0.96, "yanchor": "top"},
+        legend={"orientation": "h", "yanchor": "top", "y": -0.25},
+        margin={"l": 32, "r": 56, "t": 98 if figure.layout.annotations else 66, "b": 40},
         coloraxis_colorbar={"title": "", "len": 0.8},
     )
-    figure.update_xaxes(showgrid=True, gridcolor="rgba(31,42,31,0.08)", zeroline=False)
-    figure.update_yaxes(showgrid=False, zeroline=False)
+    figure.update_xaxes(automargin=True, showgrid=True, gridcolor="rgba(31,42,31,0.12)", zeroline=False)
+    figure.update_yaxes(automargin=True, showgrid=False, zeroline=False)
     return figure
 
 
@@ -19642,15 +19758,15 @@ def add_temporal_overlay(figure: Any, frame: pd.DataFrame, *, x_field: str, y_fi
         xref="paper",
         yref="paper",
         x=0.99,
-        y=1.12,
+        y=0.99,
         xanchor="right",
-        yanchor="bottom",
+        yanchor="top",
         showarrow=False,
         text=(
             f"Pearson r={pearson.statistic:.2f} (p={pearson.pvalue:.2g})"
             f"<br>Spearman ρ={spearman.statistic:.2f} (p={spearman.pvalue:.2g})"
         ),
-        font={"size": 19, "color": "#36504a"},
+        font={"size": 13, "color": "#36504a"},
         bgcolor="rgba(255,250,242,0.9)",
         bordercolor="rgba(31,42,31,0.08)",
         borderwidth=1,
@@ -19664,6 +19780,11 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
 
     def add_plot(key: str, figure: Any) -> None:
         styled = style_figure(figure)
+        if len(frame) < 10:
+            if styled.layout.xaxis.title.text == "Genomes":
+                styled.update_xaxes(dtick=1)
+            if styled.layout.yaxis.title.text == "Genomes":
+                styled.update_yaxes(dtick=1)
         plots[key] = {
             "html": make_plot_html(styled, include_js=False),
             "figure": styled,
@@ -19739,7 +19860,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                 orientation="h",
                 title=title,
                 text="Genomes",
-                color_discrete_map={"Raw field": "#b8844d", "Standardized field": "#165c4e"},
+                color_discrete_map={"Raw field": "#a75a16", "Standardized field": "#11635c"},
                 labels={"label": "Metadata field"},
             ).update_traces(textposition="outside", cliponaxis=False).update_layout(
                 yaxis={"categoryorder": "total ascending"},
@@ -19810,12 +19931,13 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                     country_counts,
                     x="Country",
                     y="Genomes",
-                    title="Top countries represented",
+                    title="Top countries represented" if len(country_counts) > 1 else "Genomes by country",
                     color="Genomes",
                     color_continuous_scale="Tealgrn",
                     text="Genomes",
                 ).update_traces(textposition="outside", cliponaxis=False).update_layout(
                     xaxis={"categoryorder": "total descending", "tickangle": -55},
+                    coloraxis_showscale=len(country_counts) > 1,
                     margin={"l": 20, "r": 20, "t": 60, "b": 110},
                 ),
             )
@@ -19847,7 +19969,8 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                     showocean=True,
                     oceancolor="#e8f0ed",
                 )
-                .update_layout(height=520, margin={"l": 0, "r": 0, "t": 60, "b": 0}),
+                .update_layout(height=520, coloraxis_showscale=len(country_counts) > 1,
+                               margin={"l": 0, "r": 0, "t": 60, "b": 0}),
             )
 
     for key, field, title, scale in [
@@ -19900,6 +20023,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
     add_categorical_bar("host_method_bar", "Host_SD_Method", "Host standardization method", "Mint", label="Method")
 
     for key, standardized_field, raw_field, title, scale, label in [
+        ("source_category_bar", "Source_Category_SD", "Source_Category_SD", "Genomes by broad source category", "Mint", "Source category"),
         ("source_bar", "Isolation_Source_SD", "Isolation Source", "Top standardized isolation sources", "Mint", "Isolation source"),
         ("environment_bar", "Environment_Broad_Scale_SD", "Environment (Broad Scale)", "Standardized broad environmental contexts", "Teal", "Broad environment"),
         ("sample_type_bar", "Sample_Type_SD", "Sample Type", "Standardized sample type distribution", "Burg", "Sample type"),
@@ -20116,16 +20240,7 @@ def build_analysis_bundle(species: SpeciesRecord, analysis: dict[str, Any]) -> b
     return bundle.getvalue()
 
 
-def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
-    rows, fieldnames, frame = load_taxon_metadata_dataset(species)
-    species_diversity = build_species_diversity_summary(frame)
-    taxonomic_diversity = build_taxonomic_diversity_summary(frame, species.taxon_rank)
-    genome_lengths = [float(row["Assembly Stats Total Sequence Length"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Total Sequence Length")).replace(".", "", 1).isdigit()]
-    completeness_values = [float(row["CheckM completeness"]) for row in rows if normalize_metadata_value(row.get("CheckM completeness")).replace(".", "", 1).isdigit()]
-    contamination_values = [float(row["CheckM contamination"]) for row in rows if normalize_metadata_value(row.get("CheckM contamination")).replace(".", "", 1).isdigit()]
-    contig_values = [float(row["Assembly Stats Number of Contigs"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Number of Contigs")).replace(".", "", 1).isdigit()]
-    scaffold_values = [float(row["Assembly Stats Number of Scaffolds"]) for row in rows if normalize_metadata_value(row.get("Assembly Stats Number of Scaffolds")).replace(".", "", 1).isdigit()]
-
+def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -> dict[str, Any]:
     core_coverage_fields = [
         "Host",
         "Host_SD",
@@ -20151,11 +20266,46 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
         "Assembly Level",
         "Assembly Stats Number of Contigs",
     ]
+    # Keep the complete header for Explore, but do not retain wide rows or provenance blobs.
+    fields = set(core_coverage_fields) | set(TAXONOMY_DIVERSITY_COLUMNS.values()) | {
+        "Organism Name", "Assembly Status", "Assembly Stats GC Percent", "CheckM completeness",
+        "CheckM contamination", "Assembly Stats Total Sequence Length", "Assembly Stats Number of Scaffolds",
+        "Annotation Count Gene Total", "Annotation Count Gene Protein-coding", "Annotation Count Gene Pseudogene",
+        "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
+        "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
+        "Host Health State", "Isolation Site",
+    }
+    path = Path(species.metadata_clean_path or "")
+    with path.open(encoding="utf-8", newline="") as handle:
+        fieldnames = next(csv.reader(handle))
+    frame = pd.read_csv(path, dtype=str, na_filter=False, usecols=lambda field: field in fields)
+    for field in frame:
+        frame[field] = frame[field].map(normalize_metadata_value)
+    if "Country" in frame:
+        # Keep unknown distinct from absent without treating other placeholders as countries.
+        frame["Country"] = frame["Country"].map(
+            lambda value: "unknown" if value.casefold() == "unknown" else report_country(value)
+        )
+
+    def values(field):
+        return frame[field] if field in frame else ()
+
+    def top(field):
+        return Counter(v for v in values(field) if is_meaningful_metadata_value(v)).most_common(8)
+
+    def numeric(field):
+        return numeric_summary([float(v) for v in values(field) if v.replace(".", "", 1).isdigit()])
+
+    species_diversity = build_species_diversity_summary(frame)
+    taxonomic_diversity = build_taxonomic_diversity_summary(frame, species.taxon_rank)
+    length = numeric("Assembly Stats Total Sequence Length")
+    completeness = numeric("CheckM completeness")
+    contamination = numeric("CheckM contamination")
     coverage = []
-    total_rows = len(rows)
+    total_rows = len(frame)
     completeness_rows: list[dict[str, Any]] = []
     for field in core_coverage_fields:
-        present = sum(1 for row in rows if is_meaningful_metadata_value(row.get(field)))
+        present = sum(is_meaningful_metadata_value(v) for v in values(field))
         completeness_row = metadata_present_unknown_absent(frame, field)
         completeness_rows.append(completeness_row)
         coverage.append(
@@ -20167,23 +20317,25 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
             }
         )
 
-    year_start, year_end = summarize_year_span(rows)
+    years = [int(m[0]) for v in values("Collection Date") if (m := re.search(r"\b(19|20)\d{2}\b", v))]
+    year_start, year_end = min(years, default=None), max(years, default=None)
     summary_paragraphs = build_summary_paragraphs(species, {
+        "country": country,
         "row_total": total_rows,
         "column_total": len(fieldnames),
         "year_start": year_start,
         "year_end": year_end,
-        "top_countries": summarize_top_values(rows, "Country"),
+        "top_countries": top("Country"),
         "top_continents": metadata_value_counts(frame, "Continent"),
-        "top_hosts": summarize_top_values(rows, metadata_analysis_field(frame, "Host_SD", "Host")),
-        "top_sources": summarize_top_values(rows, metadata_analysis_field(frame, "Isolation_Source_SD", "Isolation Source")),
+        "top_hosts": top(metadata_analysis_field(frame, "Host_SD", "Host")),
+        "top_sources": top(metadata_analysis_field(frame, "Isolation_Source_SD", "Isolation Source")),
         "top_standardized_hosts": metadata_value_counts(frame, "Host_SD"),
         "top_standardized_sources": metadata_value_counts(frame, "Isolation_Source_SD"),
         "top_standardized_sample_types": metadata_value_counts(frame, "Sample_Type_SD"),
         "top_standardized_environment_media": metadata_value_counts(frame, "Environment_Medium_SD"),
-        "genome_length": numeric_summary(genome_lengths),
-        "completeness": numeric_summary(completeness_values),
-        "contamination": numeric_summary(contamination_values),
+        "genome_length": length,
+        "completeness": completeness,
+        "contamination": contamination,
         "quality_bands": build_quality_bands(frame),
         "species_diversity": species_diversity,
     })
@@ -20199,34 +20351,34 @@ def load_taxon_metadata_analysis(species: SpeciesRecord) -> dict[str, Any]:
         "distinct_continent_count": metadata_distinct_count(frame, "Continent"),
         "distinct_species_count": species_diversity["distinct_species_total"],
         "distinct_genus_count": taxonomic_diversity["genus_diversity"]["distinct_total"],
-        "genome_length": numeric_summary(genome_lengths),
-        "completeness": numeric_summary(completeness_values),
-        "contamination": numeric_summary(contamination_values),
-        "contigs": numeric_summary(contig_values),
-        "scaffolds": numeric_summary(scaffold_values),
-        "genome_length_display": format_sequence_length(numeric_summary(genome_lengths)["mean"]) if numeric_summary(genome_lengths) else "N/A",
-        "top_hosts": summarize_top_values(rows, "Host"),
+        "genome_length": length,
+        "completeness": completeness,
+        "contamination": contamination,
+        "contigs": numeric("Assembly Stats Number of Contigs"),
+        "scaffolds": numeric("Assembly Stats Number of Scaffolds"),
+        "genome_length_display": format_sequence_length(length["mean"]) if length else "N/A",
+        "top_hosts": top("Host"),
         "top_standardized_hosts": metadata_value_counts(frame, "Host_SD"),
         "top_host_ranks": metadata_value_counts(frame, "Host_Rank"),
         "top_host_classes": metadata_value_counts(frame, "Host_Class"),
         "top_host_orders": metadata_value_counts(frame, "Host_Order"),
         "host_methods": metadata_value_counts(frame, "Host_SD_Method"),
         "host_confidences": metadata_value_counts(frame, "Host_SD_Confidence"),
-        "top_countries": summarize_top_values(rows, "Country"),
+        "top_countries": top("Country"),
         "top_continents": metadata_value_counts(frame, "Continent"),
-        "top_sources": summarize_top_values(rows, "Isolation Source"),
+        "top_sources": top("Isolation Source"),
         "top_standardized_sources": metadata_value_counts(frame, "Isolation_Source_SD"),
-        "top_sample_types": summarize_top_values(rows, "Sample Type"),
+        "top_sample_types": top("Sample Type"),
         "top_standardized_sample_types": metadata_value_counts(frame, "Sample_Type_SD"),
-        "top_environments": summarize_top_values(rows, "Environment (Broad Scale)"),
+        "top_environments": top("Environment (Broad Scale)"),
         "top_standardized_environment_broad": metadata_value_counts(frame, "Environment_Broad_Scale_SD"),
         "top_standardized_environment_local": metadata_value_counts(frame, "Environment_Local_Scale_SD"),
         "top_standardized_environment_media": metadata_value_counts(frame, "Environment_Medium_SD"),
         "top_standardized_isolation_sites": metadata_value_counts(frame, "Isolation_Site_SD"),
         "top_standardized_host_diseases": metadata_value_counts(frame, "Host_Disease_SD"),
         "top_standardized_host_health_states": metadata_value_counts(frame, "Host_Health_State_SD"),
-        "assembly_levels": summarize_top_values(rows, "Assembly Level"),
-        "assembly_statuses": summarize_top_values(rows, "Assembly Status"),
+        "assembly_levels": top("Assembly Level"),
+        "assembly_statuses": top("Assembly Status"),
         "top_subcontinents": metadata_value_counts(frame, "Subcontinent"),
         "top_host_diseases": metadata_value_counts(frame, "Host Disease"),
         "standardized_coverage": [
@@ -20270,15 +20422,17 @@ def canonical_rank_column(rank: str) -> str:
     return str(config["column"])
 
 
-def canonical_taxon_url(rank: str, name: str, section: str | None = None) -> str:
+def canonical_taxon_url(rank: str, name: str, section: str | None = None, *, country: str = "") -> str:
     endpoint = "canonical_metadata_analysis_section" if section else "canonical_metadata_analysis"
     kwargs = {"rank": rank, "name": name}
+    if country:
+        kwargs["country"] = country
     if section:
         kwargs["section"] = section
     return url_for(endpoint, **kwargs)
 
 
-def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True) -> str:
+def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True, *, country: str = "") -> str:
     payload = json.dumps(
         {
             "snapshot_id": snapshot_id,
@@ -20286,6 +20440,7 @@ def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: st
             "rank": rank,
             "name": normalize_species_name(name),
             "include_provisional": bool(include_provisional),
+            **({"country": country.casefold()} if country else {}),
         },
         sort_keys=True,
     )
@@ -20296,7 +20451,70 @@ def canonical_report_output_dir(cache_key: str) -> Path:
     return CANONICAL_METADATA_REPORTS_DIR / cache_key
 
 
-def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True) -> dict[str, Any] | None:
+# Counting rule versions reads every genome in the snapshot (about 4 s), and the answer changes only when
+# metadata is re-standardized. A remembered value is served at once and re-checked in the background.
+CANONICAL_RULE_FINGERPRINT_TTL_SECONDS = 300.0
+CANONICAL_RULE_FINGERPRINT_MAX_AGE_SECONDS = 86400.0
+_canonical_rule_fingerprints: dict[str, tuple[float, str]] = {}
+_canonical_rule_fingerprint_lock = threading.Lock()
+_canonical_rule_fingerprint_refreshing: set[str] = set()
+
+
+def query_canonical_rule_fingerprint(snapshot_id: str) -> str:
+    from dataset_production_store import connect as connect_dataset_store
+    with connect_dataset_store() as connection:
+        row = connection.execute(
+            """
+            SELECT s.rule_fingerprint, COUNT(*) AS rows
+            FROM bacterial_inventory_membership i
+            JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
+            WHERE i.snapshot_id = %s
+            GROUP BY s.rule_fingerprint
+            ORDER BY rows DESC
+            LIMIT 1
+            """,
+            (snapshot_id,),
+        ).fetchone()
+    return str(row[0] if row else "unknown")
+
+
+def _load_canonical_rule_fingerprint(snapshot_id: str) -> str:
+    value = query_canonical_rule_fingerprint(snapshot_id)
+    if value != "unknown":
+        _canonical_rule_fingerprints[snapshot_id] = (time.monotonic(), value)
+    return value
+
+
+def _refresh_canonical_rule_fingerprint(snapshot_id: str) -> None:
+    try:
+        _load_canonical_rule_fingerprint(snapshot_id)
+    except Exception as exc:
+        logging.warning("Canonical rule fingerprint refresh failed: %s", exc)
+    finally:
+        _canonical_rule_fingerprint_refreshing.discard(snapshot_id)
+
+
+def canonical_rule_fingerprint(snapshot_id: str, *, fresh: bool = False) -> str:
+    if fresh:
+        return _load_canonical_rule_fingerprint(snapshot_id)
+    cached = _canonical_rule_fingerprints.get(snapshot_id)
+    if cached is None or time.monotonic() - cached[0] >= CANONICAL_RULE_FINGERPRINT_MAX_AGE_SECONDS:
+        # Requests that arrive together wait for one query instead of each running it.
+        with _canonical_rule_fingerprint_lock:
+            latest = _canonical_rule_fingerprints.get(snapshot_id)
+            if latest is not None and latest is not cached:
+                return latest[1]
+            return _load_canonical_rule_fingerprint(snapshot_id)
+    if time.monotonic() - cached[0] >= CANONICAL_RULE_FINGERPRINT_TTL_SECONDS:
+        with _canonical_rule_fingerprint_lock:
+            start = snapshot_id not in _canonical_rule_fingerprint_refreshing
+            _canonical_rule_fingerprint_refreshing.add(snapshot_id)
+        if start:
+            threading.Thread(target=_refresh_canonical_rule_fingerprint, args=(snapshot_id,), daemon=True).start()
+    return cached[1]
+
+
+def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True, fresh: bool = False) -> dict[str, Any] | None:
     if not os.environ.get("FETCHM_WEBAPP_DATASET_DATABASE_URL", "").strip():
         return None
     try:
@@ -20334,26 +20552,13 @@ def latest_canonical_snapshot(*, include_rule_fingerprint: bool = True) -> dict[
             if not row:
                 return None
             snapshot_id = str(row[0])
-            rule_row = None
-            if include_rule_fingerprint:
-                rule_row = connection.execute(
-                    """
-                    SELECT s.rule_fingerprint, COUNT(*) AS rows
-                    FROM bacterial_inventory_membership i
-                    JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
-                    WHERE i.snapshot_id = %s
-                    GROUP BY s.rule_fingerprint
-                    ORDER BY rows DESC
-                    LIMIT 1
-                    """,
-                    (snapshot_id,),
-                ).fetchone()
+            rule_fingerprint = canonical_rule_fingerprint(snapshot_id, fresh=fresh) if include_rule_fingerprint else "unknown"
             return {
                 "snapshot_id": snapshot_id,
                 "generated_at": str(row[1] or ""),
                 "completed_at": str(row[3] or ""),
                 "summary": row[2] or {},
-                "rule_fingerprint": str(rule_row[0] if rule_row else "unknown"),
+                "rule_fingerprint": rule_fingerprint,
                 "release_state": release_state,
             }
     except Exception as exc:
@@ -20459,32 +20664,25 @@ def canonical_report_task_row(cache_key: str) -> sqlite3.Row | None:
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE cache_key = ?", (cache_key,)).fetchone()
 
 
-def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: str, row_count: int, *, include_provisional: bool = True) -> sqlite3.Row:
+def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: str, row_count: int, *, include_provisional: bool = True, country: str = "") -> sqlite3.Row:
     now = utc_now()
     rule_fingerprint = str(snapshot.get("rule_fingerprint") or "unknown")
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, include_provisional)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, include_provisional, country=country)
     output_dir = canonical_report_output_dir(cache_key)
     with get_sqlite_connection() as db:
         db.execute(
             """
             INSERT INTO canonical_metadata_report_tasks (
                 cache_key, snapshot_id, rule_fingerprint, taxon_rank, taxon_name, slug,
-                include_provisional, status, row_count, requested_at, output_dir
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+                include_provisional, status, row_count, requested_at, output_dir, country
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
             ON CONFLICT(cache_key) DO UPDATE SET
                 row_count = excluded.row_count,
-                requested_at = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN excluded.requested_at
-                    ELSE canonical_metadata_report_tasks.requested_at
-                END,
-                status = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN 'pending'
-                    ELSE canonical_metadata_report_tasks.status
-                END,
-                error = CASE
-                    WHEN canonical_metadata_report_tasks.status IN ('failed') THEN NULL
-                    ELSE canonical_metadata_report_tasks.error
-                END
+                requested_at = excluded.requested_at, status = 'pending',
+                completed_at = NULL, error = NULL
+            WHERE canonical_metadata_report_tasks.status = 'failed'
+               OR (canonical_metadata_report_tasks.status = 'completed'
+                   AND canonical_metadata_report_tasks.row_count <> excluded.row_count)
             """,
             (
                 cache_key,
@@ -20497,26 +20695,27 @@ def queue_canonical_metadata_report(snapshot: dict[str, Any], rank: str, name: s
                 int(row_count or 0),
                 now,
                 str(output_dir),
+                country,
             ),
         )
         db.commit()
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE cache_key = ?", (cache_key,)).fetchone()
 
 
-def claim_next_canonical_metadata_report_task(worker_name: str) -> sqlite3.Row | None:
+def claim_next_canonical_metadata_report_task(worker_name: str, task_id: int | None = None) -> sqlite3.Row | None:
     now = utc_now()
     with get_sqlite_connection() as db:
         row = db.execute(
             """
             SELECT * FROM canonical_metadata_report_tasks
-            WHERE status = 'pending'
+            WHERE status = 'pending' AND (? IS NULL OR id = ?)
             ORDER BY requested_at ASC
             LIMIT 1
-            """
+            """, (task_id, task_id),
         ).fetchone()
         if row is None:
             return None
-        db.execute(
+        claimed = db.execute(
             """
             UPDATE canonical_metadata_report_tasks
             SET status = 'running', claimed_by = ?, claimed_at = ?, error = NULL
@@ -20525,6 +20724,8 @@ def claim_next_canonical_metadata_report_task(worker_name: str) -> sqlite3.Row |
             (worker_name, now, row["id"]),
         )
         db.commit()
+        if claimed.rowcount != 1:
+            return None
         return db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE id = ?", (row["id"],)).fetchone()
 
 
@@ -20645,28 +20846,80 @@ def write_canonical_metadata_csv(snapshot_id: str, rank: str, name: str, output_
 def serializable_metadata_analysis(analysis: dict[str, Any]) -> dict[str, Any]:
     cleaned = dict(analysis)
     cleaned["plots"] = {key: {"html": value.get("html", "")} for key, value in (analysis.get("plots") or {}).items()}
-    return json.loads(json.dumps(cleaned, default=str))
+    return cleaned
+
+
+def report_country(value: str) -> str:
+    value = normalize_metadata_value(value)
+    return "" if value.casefold() in MISSING_VALUE_TOKENS else value
+
+
+@lru_cache(maxsize=128)
+def country_counts(path: Path, modified_ns: int) -> dict[str, int]:
+    # Key by immutable report path and mtime so existing CSVs need no rebuild.
+    counts: Counter[str] = Counter()
+    labels = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.reader(handle)
+        index = next(reader).index("Country")
+        for row in reader:
+            label = report_country(row[index])
+            if label:
+                counts[labels.setdefault(label.casefold(), label)] += 1
+    return dict(sorted(counts.items()))
+
+
+def write_country_csv(source: Path, output: Path, country: str, expected: int) -> int:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_suffix(".tmp")
+    total = 0
+    try:
+        with source.open(encoding="utf-8", newline="") as src, temp.open("w", encoding="utf-8", newline="") as dst:
+            reader, writer = csv.reader(src), csv.writer(dst)
+            header = next(reader)
+            index = header.index("Country")
+            writer.writerow(header)
+            for row in reader:
+                if report_country(row[index]).casefold() == country.casefold():
+                    writer.writerow(row)
+                    total += 1
+        if not total or total != expected:
+            raise ValueError("Country subset count changed. Reload the species report.")
+        temp.replace(output)
+    finally:
+        temp.unlink(missing_ok=True)
+    return total
 
 
 def generate_canonical_metadata_report(task: Mapping[str, Any]) -> dict[str, Any]:
     output_dir = Path(str(task["output_dir"] or canonical_report_output_dir(str(task["cache_key"]))))
     paths = canonical_report_paths(output_dir)
-    row_count = write_canonical_metadata_csv(str(task["snapshot_id"]), str(task["taxon_rank"]), str(task["taxon_name"]), paths["metadata_csv"])
+    country = mapping_value(task, "country", "")
+    if country:
+        if task["taxon_rank"] != "species":
+            raise ValueError("Country filtering requires a species.")
+        base_key = canonical_report_cache_key(task["snapshot_id"], task["rule_fingerprint"], "species", task["taxon_name"], bool(task["include_provisional"]))
+        base_csv = canonical_report_paths(canonical_report_output_dir(base_key))["metadata_csv"]
+        row_count = write_country_csv(base_csv, paths["metadata_csv"], country, task["row_count"])
+    else:
+        row_count = write_canonical_metadata_csv(str(task["snapshot_id"]), str(task["taxon_rank"]), str(task["taxon_name"]), paths["metadata_csv"])
     target = canonical_target_species_record(task, metadata_clean_path=str(paths["metadata_csv"]))
     target.genome_count = row_count
-    analysis = serializable_metadata_analysis(load_taxon_metadata_analysis(target))
+    analysis = serializable_metadata_analysis(load_taxon_metadata_analysis(target, country=country))
     summary = {
         "cache_key": str(task["cache_key"]),
         "snapshot_id": str(task["snapshot_id"]),
         "rule_fingerprint": str(task["rule_fingerprint"]),
         "taxon_rank": str(task["taxon_rank"]),
         "taxon_name": str(task["taxon_name"]),
+        "country": country,
         "row_count": row_count,
         "generated_at": utc_now(),
         "metadata_csv": paths["metadata_csv"].name,
         "analysis_json": paths["analysis_json"].name,
     }
-    paths["analysis_json"].write_text(json.dumps(analysis, ensure_ascii=False), encoding="utf-8")
+    with paths["analysis_json"].open("w", encoding="utf-8") as handle:
+        json.dump(analysis, handle, ensure_ascii=False, default=str)
     paths["summary_json"].write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     with get_sqlite_connection() as db:
         db.execute(
@@ -25486,6 +25739,15 @@ def process_canonical_metadata_fetch_task(worker_name: str) -> bool:
     return True
 
 
+def previous_labels_note() -> str:
+    from tools.label_archive import list_archives
+
+    saved = [item for item in list_archives() if not item.get("keep")]
+    if not saved:
+        return "Previous labels: none saved yet. A full restart saves them first."
+    return f"Previous labels: {saved[0]['rows']:,} records saved {saved[0]['created_at'][:16].replace('T', ' ')} UTC."
+
+
 def process_canonical_metadata_restandardization_task(worker_name: str) -> bool:
     if not os.environ.get("FETCHM_WEBAPP_DATASET_DATABASE_URL", "").strip():
         return False
@@ -29318,7 +29580,7 @@ def admin_refetch_all_canonical_metadata() -> Any:
             target_id=snapshot_id,
             metadata={"full_refetch": True},
         )
-        flash(f"Canonical full metadata refetch queued for {snapshot_id}. Public users stay on the active snapshot until activation.", "success")
+        flash(f"Canonical full metadata refetch queued for {snapshot_id}. The current labels are saved first; new reports use the refetched metadata as it is written.", "success")
     return redirect(url_for("admin_dashboard"))
 
 
@@ -29348,7 +29610,7 @@ def admin_restart_canonical_standardization() -> Any:
             metadata={"rule_fingerprint": rule_fingerprint},
         )
         flash(
-            f"Canonical full re-standardization queued for {snapshot_id}. Existing metadata will be reprocessed with the current rules; public users stay on the active snapshot until activation.",
+            f"Canonical full re-standardization queued for {snapshot_id}. The current labels are saved first, then all metadata is reprocessed with the current rules.",
             "success",
         )
     return redirect(url_for("admin_dashboard"))
@@ -30343,11 +30605,48 @@ def job_detail(job_id: str) -> str:
     )
 
 
+def requested_report_country(rank: str) -> str:
+    values = request.args.getlist("country")
+    value = values[0].strip() if values else ""
+    if len(values) > 1 or len(value) > 120 or (value and rank != "species"):
+        abort(400, "Choose one country for a species report.")
+    return value
+
+
+def prepare_canonical_report(
+    snapshot: dict[str, Any], rank: str, name: str, row_count: int, country: str = "", *, allow_sync: bool = True,
+) -> sqlite3.Row:
+    key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"),
+                                     rank, name, country=country)
+    task = canonical_report_task_row(key)
+    if task is not None and task["status"] == "completed":
+        paths = canonical_report_paths(Path(task["output_dir"]))
+        if not paths["metadata_csv"].is_file() or not paths["analysis_json"].is_file():
+            with get_sqlite_connection() as db:
+                db.execute("UPDATE canonical_metadata_report_tasks SET status='failed' WHERE id=? AND status='completed'", (task["id"],))
+            task = None
+    if task is None or int(task["row_count"]) != row_count or (task["status"] == "failed" and request.args.get("retry") == "1"):
+        task = queue_canonical_metadata_report(snapshot, rank, name, row_count, country=country)
+    if allow_sync and row_count <= CANONICAL_METADATA_SYNC_ROW_LIMIT and task["status"] == "pending":
+        claimed = claim_next_canonical_metadata_report_task("web-request", task["id"])
+        if claimed is not None:
+            try:
+                generate_canonical_metadata_report(claimed)
+            except Exception as exc:
+                logging.exception("Could not generate canonical report %s", key)
+                finish_canonical_metadata_report_task(claimed["id"], "failed", error=str(exc)[:4000])
+            else:
+                finish_canonical_metadata_report_task(claimed["id"], "completed")
+        task = canonical_report_task_row(key)
+    return task
+
+
 def render_canonical_metadata_section(rank: str, name: str, section: str) -> str:
     rank = normalize_species_name(rank).lower()
     name = normalize_species_name(unquote(name))
-    if rank not in CANONICAL_METADATA_RANKS or not name:
+    if rank not in CANONICAL_METADATA_RANKS or not name or section not in metadata_sections_for_rank(rank):
         abort(404)
+    country = requested_report_country(rank)
     snapshot = latest_canonical_snapshot()
     if not snapshot:
         flash("Canonical metadata inventory is not ready yet.", "error")
@@ -30356,31 +30655,22 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
     if row_count <= 0:
         abort(404)
     rule_fingerprint = str(snapshot.get("rule_fingerprint") or "unknown")
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], rule_fingerprint, rank, name, True)
-    task = canonical_report_task_row(cache_key)
-    if task is None:
-        task = queue_canonical_metadata_report(snapshot, rank, name, row_count)
-    elif int(task["row_count"] or 0) != row_count:
-        task = queue_canonical_metadata_report(snapshot, rank, name, row_count)
-
-    analysis = load_canonical_report_analysis(task)
-    if analysis is None and row_count <= CANONICAL_METADATA_SYNC_ROW_LIMIT and str(task["status"]) in {"pending", "failed"}:
-        with get_sqlite_connection() as db:
-            db.execute(
-                "UPDATE canonical_metadata_report_tasks SET status = 'running', claimed_by = ?, claimed_at = ?, error = NULL WHERE id = ?",
-                ("web-request", utc_now(), task["id"]),
-            )
-            db.commit()
-            task = db.execute("SELECT * FROM canonical_metadata_report_tasks WHERE id = ?", (task["id"],)).fetchone()
-        try:
-            generate_canonical_metadata_report(task)
-            finish_canonical_metadata_report_task(int(task["id"]), "completed")
-        except Exception as exc:
-            finish_canonical_metadata_report_task(int(task["id"]), "failed", error=str(exc)[:4000])
-            raise
-        task = canonical_report_task_row(cache_key)
-        analysis = load_canonical_report_analysis(task) if task is not None else None
-
+    total = row_count
+    task = prepare_canonical_report(snapshot, rank, name, total)
+    countries = {}
+    if rank == "species" and task["status"] == "completed":
+        csv_path = canonical_report_paths(Path(task["output_dir"]))["metadata_csv"]
+        countries = country_counts(csv_path, csv_path.stat().st_mtime_ns)
+        if country:
+            match = next((key for key in countries if key.casefold() == country.casefold()), None)
+            if not match:
+                return render_template("canonical_metadata_pending.html", no_matches=True,
+                                       target={"name": name, "country": country, "status_url": request.path}), 404
+            country = match
+            row_count = countries[country]
+            task = prepare_canonical_report(snapshot, rank, name, row_count, country,
+                                            allow_sync=total <= CANONICAL_METADATA_SYNC_ROW_LIMIT)
+    analysis = load_canonical_report_analysis(task) if task["status"] == "completed" else None
     if analysis is None:
         return render_template(
             "canonical_metadata_pending.html",
@@ -30392,13 +30682,13 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
                 "row_count": row_count,
                 "snapshot_id": snapshot["snapshot_id"],
                 "release_state": snapshot["release_state"],
-                "status_url": canonical_taxon_url(rank, name),
+                "status_url": url_for("canonical_metadata_analysis_section", rank=rank, name=name, section=section,
+                                      country=country or None, retry=1 if task["status"] == "failed" else None),
+                "country": country,
             },
         )
 
-    if section not in metadata_sections_for_rank(rank):
-        abort(404)
-    output_dir = Path(str(task["output_dir"] or canonical_report_output_dir(cache_key)))
+    output_dir = Path(task["output_dir"])
     target_species = canonical_target_species_record(task, metadata_clean_path=str(canonical_report_paths(output_dir)["metadata_csv"]))
     target_context = SimpleNamespace(
         name=name,
@@ -30408,15 +30698,19 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
         snapshot_id=snapshot["snapshot_id"],
         rule_fingerprint=rule_fingerprint,
         release_state=snapshot["release_state"],
-        metadata_url=canonical_taxon_url(rank, name),
-        download_url=url_for("download_canonical_metadata", rank=rank, name=name),
+        country=country,
+        countries=countries,
+        total=total,
+        known_country=sum(countries.values()),
+        metadata_url=canonical_taxon_url(rank, name, country=country),
+        download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None),
         sequence_url=url_for("canonical_taxon_sequences", rank=rank, name=name),
     )
     record_audit_event(
         "metadata.view",
         target_type="canonical_taxon",
         target_id=f"{rank}:{name}",
-        metadata={"section": section, "rank": rank, "snapshot_id": snapshot["snapshot_id"], "authenticated": bool(g.current_user)},
+        metadata={"section": section, "rank": rank, "snapshot_id": snapshot["snapshot_id"], "country": country, "authenticated": bool(g.current_user)},
     )
     return render_template(
         "taxon_metadata.html",
@@ -30446,15 +30740,17 @@ def canonical_metadata_report_status(rank: str, name: str) -> Any:
     snapshot = latest_canonical_snapshot()
     if not snapshot or rank not in CANONICAL_METADATA_RANKS:
         abort(404)
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, True)
+    country = requested_report_country(rank)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, country=country)
     task = canonical_report_task_row(cache_key)
     return app.response_class(
         json.dumps(
             {
                 "status": str(task["status"] if task else "missing"),
                 "row_count": int(task["row_count"] or 0) if task else 0,
-                "error": str(task["error"] or "") if task else "",
-                "metadata_url": canonical_taxon_url(rank, name),
+                "error": "Report generation failed." if task and task["status"] == "failed" else "",
+                "metadata_url": canonical_taxon_url(rank, name, country=country),
+                "country": country,
             }
         ),
         mimetype="application/json",
@@ -30468,7 +30764,8 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     snapshot = latest_canonical_snapshot()
     if not snapshot or rank not in CANONICAL_METADATA_RANKS:
         abort(404)
-    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, True)
+    country = requested_report_country(rank)
+    cache_key = canonical_report_cache_key(snapshot["snapshot_id"], str(snapshot.get("rule_fingerprint") or "unknown"), rank, name, country=country)
     task = canonical_report_task_row(cache_key)
     if task is None or str(task["status"]) != "completed":
         abort(404)
@@ -30476,8 +30773,9 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     csv_path = canonical_report_paths(output_dir)["metadata_csv"]
     if not csv_path.exists():
         abort(404)
-    record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}")
-    return send_from_directory(output_dir, csv_path.name, as_attachment=True)
+    record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}", metadata={"country": task["country"]})
+    filename = secure_filename(f"{name}_{task['country']}_{snapshot['snapshot_id']}.csv") if country else csv_path.name
+    return send_from_directory(output_dir, csv_path.name, as_attachment=True, download_name=filename)
 
 
 
@@ -30657,7 +30955,7 @@ def download_canonical_sequence_metadata_subset(rank: str, name: str) -> Any:
         "download.sequence_metadata_subset",
         target_type="canonical_taxon",
         target_id=f"{rank}:{name}",
-        metadata={"rows": int(len(filtered_frame)), "snapshot_id": latest_canonical_snapshot()["snapshot_id"]},
+        metadata={"rows": int(len(filtered_frame)), "snapshot_id": latest_canonical_snapshot(include_rule_fingerprint=False)["snapshot_id"]},
     )
     return app.response_class(
         filtered_frame.to_csv(index=False),

@@ -2236,15 +2236,15 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
 
         soil = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "soil"})
         self.assertEqual(soil["Environment_Medium_SD"], "soil")
-        self.assertEqual(soil["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(soil["Isolation_Source_SD"], "soil/terrestrial environment")
 
         lake_water = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "lake water"})
         self.assertEqual(lake_water["Environment_Medium_SD"], "lake water")
-        self.assertEqual(lake_water["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(lake_water["Isolation_Source_SD"], "freshwater/inland water")
 
         canal_water = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "canal water"})
         self.assertEqual(canal_water["Environment_Medium_SD"], "canal water")
-        self.assertEqual(canal_water["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(canal_water["Isolation_Source_SD"], "freshwater/inland water")
 
         ear_canal = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "ear canal"})
         self.assertEqual(ear_canal["Isolation_Site_SD"], "organ/tissue site")
@@ -2291,7 +2291,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
 
         pleural_fluid = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "pleural fluid"})
         self.assertEqual(pleural_fluid["Sample_Type_SD"], "pleural fluid")
-        self.assertEqual(pleural_fluid["Isolation_Source_SD"], "clinical fluid/material")
+        self.assertEqual(pleural_fluid["Isolation_Source_SD"], "clinical/host-associated material")
 
         dental_plaque = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "dental plaque"})
         self.assertEqual(dental_plaque["Sample_Type_SD"], "dental plaque")
@@ -2307,7 +2307,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertEqual(nasal_context["Isolation_Site_SD"], "nasal cavity/sinus/upper respiratory tract")
 
         conjunctiva = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "Right conjunctiva of a child"})
-        self.assertEqual(conjunctiva["Isolation_Source_SD"], "clinical/host-associated material")
+        self.assertEqual(conjunctiva["Isolation_Source_SD"], "human material (clinical status not stated)")
         self.assertEqual(conjunctiva["Isolation_Site_SD"], "organ/tissue site")
 
     def test_batch2_material_fallback_after_descriptor_sample_type(self) -> None:
@@ -2394,21 +2394,21 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             self.assertEqual(result["Isolation_Site_SD"], expected_site, source)
             self.assertNotEqual(result["Isolation_Source_SD"].casefold(), source.casefold(), source)
 
-        for source, medium in [
-            ("canal water", "canal water"),
-            ("canal sediment", "sediment"),
-            ("drainage water", "drainage water"),
+        for source, medium, label in [
+            ("canal water", "canal water", "freshwater/inland water"),
+            ("canal sediment", "sediment", "freshwater/inland water"),
+            ("drainage water", "drainage water", "environmental material"),
         ]:
             result = standardized(source)
             self.assertEqual(result["Environment_Medium_SD"], medium, source)
             self.assertEqual(result["Isolation_Site_SD"], "", source)
-            self.assertEqual(result["Isolation_Source_SD"], "environmental material", source)
+            self.assertEqual(result["Isolation_Source_SD"], label, source)
             self.assertEqual(result["Sample_Type_SD"], "", source)
 
         irrigation = standardized("irrigation canal")
         self.assertEqual(irrigation["Environment_Local_Scale_SD"], "irrigation canal")
         self.assertEqual(irrigation["Isolation_Site_SD"], "")
-        self.assertEqual(irrigation["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(irrigation["Isolation_Source_SD"], "freshwater/inland water")
 
         for source in ["canal", "drainage", "surface"]:
             result = standardized(source)
@@ -2435,7 +2435,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         for source in ["fish gut", "oyster tissue"]:
             result = standardized(source)
             self.assertEqual(result["Isolation_Site_SD"], "", source)
-            self.assertNotEqual(result["Isolation_Source_SD"], "clinical/host-associated material", source)
+            self.assertNotIn("clinical", result["Isolation_Source_SD"], source)
 
         self.assertEqual(standardized("clinical sample")["Isolation_Source_SD"], "clinical/host-associated material")
         self.assertEqual(standardized("respiratory sample")["Isolation_Site_SD"], "respiratory tract")
@@ -2461,16 +2461,16 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             self.assertEqual(result["Environment_Medium_SD"], medium, source)
             self.assertEqual(result["Isolation_Site_SD"], "", source)
             self.assertEqual(result["Sample_Type_SD"], "", source)
-            self.assertNotEqual(result["Isolation_Source_SD"], "clinical/host-associated material", source)
+            self.assertNotIn("clinical", result["Isolation_Source_SD"], source)
 
         treatment_plant = standardized("wastewater treatment plant influent")
-        self.assertEqual(treatment_plant["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(treatment_plant["Isolation_Source_SD"], "wastewater/organic waste")
         self.assertEqual(treatment_plant["Sample_Type_SD"], "")
 
         estuary = standardized("estuary")
         self.assertEqual(estuary["Environment_Broad_Scale_SD"], "estuarine environment")
         self.assertEqual(estuary["Environment_Local_Scale_SD"], "estuary")
-        self.assertEqual(estuary["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(estuary["Isolation_Source_SD"], "marine/coastal environment")
         self.assertEqual(estuary["Sample_Type_SD"], "")
 
         digester = standardized("anaerobic digester")
@@ -2570,7 +2570,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         for source in ["fish gut", "oyster tissue"]:
             result = standardized(source)
             self.assertEqual(result["Isolation_Site_SD"], "", source)
-            self.assertNotEqual(result["Isolation_Source_SD"], "clinical/host-associated material", source)
+            self.assertNotIn("clinical", result["Isolation_Source_SD"], source)
 
         slaughterhouse = standardized("slaughterhouse")
         self.assertEqual(slaughterhouse["Isolation_Source_SD_Broad"], "food/processing environment")
@@ -2616,7 +2616,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         ]:
             result = standardized(source)
             self.assertEqual(result["Host_Context_SD"], context, source)
-            expected_source = "clinical/host-associated material" if source == "patient" else ""
+            expected_source = "human clinical material" if source == "patient" else ""
             self.assertEqual(result["Isolation_Source_SD"], expected_source, source)
             self.assertEqual(result["Sample_Type_SD"], "", source)
             self.assertEqual(result["Environment_Medium_SD"], "", source)
@@ -2634,7 +2634,8 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             result = standardized(source)
             self.assertEqual(result["Host_Context_SD"], context, source)
             self.assertEqual(result["Sample_Type_SD"], "feces/stool", source)
-            self.assertEqual(result["Isolation_Source_SD"], "", source)
+            # Same source as plain "feces" from the same host; it used to be left blank.
+            self.assertEqual(result["Isolation_Source_SD"], "animal-associated material", source)
 
         cow_milk = standardized("cow milk")
         self.assertEqual(cow_milk["Host_Context_SD"], "livestock/cattle")
@@ -2658,7 +2659,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             result = standardized(source)
             self.assertTrue(result["Host_Context_SD"], source)
             self.assertNotEqual(result["Isolation_Site_SD"], "gastrointestinal tract", source)
-            self.assertNotEqual(result["Isolation_Source_SD"], "clinical/host-associated material", source)
+            self.assertNotIn("clinical", result["Isolation_Source_SD"], source)
 
         for source in ["plant", "leaf", "root", "stem", "seed", "flower", "phyllosphere", "endosphere"]:
             result = standardized(source)
@@ -2836,7 +2837,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertEqual(infected_animal["Host_Context_SD"], "animal-associated")
         self.assertEqual(infected_animal["Host_Health_State_SD"], "diseased")
         self.assertEqual(infected_animal["Host_Disease_SD"], "infectious disease")
-        self.assertEqual(infected_animal["Isolation_Source_SD"], "host-associated context")
+        self.assertEqual(infected_animal["Isolation_Source_SD"], "animal clinical material")
 
         diseased_plant = standardized("diseased plant")
         self.assertEqual(diseased_plant["Host_Context_SD"], "plant-associated")
@@ -2862,7 +2863,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         wastewater_surveillance = standardized("wastewater surveillance")
         self.assertEqual(wastewater_surveillance["Host_Disease_SD"], "")
         self.assertEqual(wastewater_surveillance["Environment_Medium_SD"], "wastewater")
-        self.assertEqual(wastewater_surveillance["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(wastewater_surveillance["Isolation_Source_SD"], "wastewater/organic waste")
 
         carrier = standardized("carrier")
         self.assertEqual(carrier["Host_Disease_SD"], "")
@@ -2885,7 +2886,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertEqual(patient["Host_Disease_SD"], "")
         self.assertEqual(patient["Host_Health_State_SD"], "")
         self.assertEqual(patient["Host_Context_SD"], "human-associated")
-        self.assertEqual(patient["Isolation_Source_SD"], "clinical/host-associated material")
+        self.assertEqual(patient["Isolation_Source_SD"], "human clinical material")
 
     def test_food_cut_terms_are_not_clinical_anatomy(self) -> None:
         retail_breast = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "Retail Breast"})
@@ -2973,16 +2974,17 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertTrue(environmental["Environment_Medium_SD"])
 
         ontology_code = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "ENVO_00005801"})
-        self.assertEqual(ontology_code["Isolation_Source_SD"], "ENVO_00005801")
-        self.assertEqual(ontology_code["Isolation_Source_SD_Method"], "standardizer")
+        self.assertEqual(ontology_code["Isolation Source"], "ENVO_00005801")
+        self.assertEqual(ontology_code["Isolation_Source_SD"], "plant-associated material")  # rhizosphere
+        self.assertEqual(ontology_code["Isolation_Source_SD_Method"], "reviewed_value")
 
         culture = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "soil enrichment culture"})
         self.assertEqual(culture["Environment_Medium_SD"], "soil")
         self.assertTrue(culture["Sample_Type_SD"])
-        self.assertEqual(culture["Isolation_Source_SD"], "environmental material")
+        self.assertEqual(culture["Isolation_Source_SD"], "soil/terrestrial environment")
 
         whole_organism = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "whole organism"})
-        self.assertEqual(whole_organism["Isolation_Source_SD"], "host-associated context")
+        self.assertEqual(whole_organism["Isolation_Source_SD"], "clinical/host-associated material")
 
     def test_source_sample_environment_consolidation_gate_is_manual(self) -> None:
         from tools import check_deployment_readiness_gate as gate_tool

@@ -11,7 +11,7 @@ import os
 import re
 import subprocess
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -19,6 +19,7 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from controlled_lookup import category_value, duplicate_rule, rule_groups
 from dataset_production_store import connect
 
 
@@ -175,32 +176,19 @@ def audit_controlled_rules() -> tuple[list[list[Any]], dict[str, int]]:
     rows: list[dict[str, str]]
     with CONTROLLED_CATEGORIES.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    approved = [
-        row for row in rows
-        if str(row.get("status") or "approved").strip().lower() in {"approved", "active"}
-    ]
-    groups: dict[tuple[str, str, str], list[dict[str, str]]] = defaultdict(list)
-    for row in approved:
-        key = (
-            str(row.get("source_column") or "").strip().lower(),
-            str(row.get("normalized_value") or row.get("synonym") or "").strip().lower(),
-            str(row.get("destination") or "").strip(),
-        )
-        groups[key].append(row)
+    groups = rule_groups(rows)
     audit_rows: list[list[Any]] = []
     duplicate_keys = 0
     conflict_keys = 0
-    for key, entries in sorted(groups.items()):
-        values = {
-            str(row.get("proposed_value") or row.get("category") or "").strip()
-            for row in entries
-        }
-        duplicate = len(entries) > 1
+    for (destination, normalized), entries in sorted(groups.items()):
+        values = {category_value(row) for _, row in entries}
+        duplicate = duplicate_rule(entries)
         conflict = len(values) > 1
         duplicate_keys += int(duplicate)
         conflict_keys += int(conflict)
         audit_rows.append([
-            *key,
+            "|".join(sorted({row.get("source_column") or "" for _, row in entries})),
+            normalized, destination,
             len(entries),
             "|".join(sorted(values)),
             "true" if duplicate else "false",
@@ -208,7 +196,7 @@ def audit_controlled_rules() -> tuple[list[list[Any]], dict[str, int]]:
         ])
     return audit_rows, {
         "total_rows": len(rows),
-        "approved_rows": len(approved),
+        "approved_rows": sum(map(len, groups.values())),
         "duplicate_keys": duplicate_keys,
         "conflict_keys": conflict_keys,
     }

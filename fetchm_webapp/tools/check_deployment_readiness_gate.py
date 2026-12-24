@@ -9,13 +9,14 @@ import hashlib
 import json
 import re
 import sys
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from controlled_lookup import category_value, duplicate_rule, rule_groups
 
 CONTROLLED_CATEGORIES = ROOT / "standardization" / "controlled_categories.csv"
 APPROVED_BROAD_CATEGORIES = ROOT / "standardization" / "approved_broad_categories.csv"
@@ -92,19 +93,14 @@ def approved_broad_values() -> set[str]:
 
 def controlled_category_audit(output_dir: Path) -> dict[str, Any]:
     rows = read_rows(CONTROLLED_CATEGORIES)
-    approved = [row for row in rows if (row.get("status") or "approved").strip().lower() in {"approved", "active"}]
-    grouped: dict[tuple[str, str, str], list[dict[str, str]]] = defaultdict(list)
-    normalized_groups: dict[str, list[dict[str, str]]] = defaultdict(list)
+    grouped = rule_groups(rows)
     broad_values = approved_broad_values()
     audit_rows: list[list[Any]] = []
-    for row in approved:
-        normalized = (row.get("normalized_value") or row.get("synonym") or "").strip()
-        destination = (row.get("destination") or "").strip()
-        proposed = (row.get("proposed_value") or row.get("category") or "").strip()
+    for (destination, normalized), row in (
+        (key, row) for key, group in grouped.items() for _, row in group
+    ):
+        proposed = category_value(row)
         broad = (row.get("broad_value") or "").strip()
-        key = ((row.get("source_column") or "").strip(), normalized, destination)
-        grouped[key].append(row)
-        normalized_groups[normalized].append(row)
         issue_type = "none"
         severity = "pass"
         action = "none"
@@ -141,9 +137,10 @@ def controlled_category_audit(output_dir: Path) -> dict[str, Any]:
         ])
     duplicate_rows: list[list[Any]] = []
     conflict_rows: list[list[Any]] = []
-    for (source_column, normalized, destination), members in grouped.items():
-        values = sorted({(row.get("proposed_value") or row.get("category") or "").strip() for row in members})
-        if len(members) > 1 and len(values) == 1:
+    for (destination, normalized), members in grouped.items():
+        values = sorted({category_value(row) for _, row in members})
+        source_column = "|".join(sorted({row.get("source_column") or "" for _, row in members}))
+        if duplicate_rule(members):
             duplicate_rows.append([source_column, normalized, destination, len(members), "; ".join(values)])
         if len(values) > 1:
             conflict_rows.append([source_column, normalized, destination, len(members), "; ".join(values)])
@@ -156,7 +153,7 @@ def controlled_category_audit(output_dir: Path) -> dict[str, Any]:
     hard_rule_leakage = sum(1 for row in audit_rows if row[10] == "hard")
     return {
         "total_rows": len(rows),
-        "approved_rows": len(approved),
+        "approved_rows": len(audit_rows),
         "duplicate_keys": len(duplicate_rows),
         "conflict_keys": len(conflict_rows),
         "hard_rule_leakage": hard_rule_leakage,

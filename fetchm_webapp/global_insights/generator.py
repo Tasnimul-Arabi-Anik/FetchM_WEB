@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from controlled_lookup import LOOKUP_POLICY
+
 
 MISSING_TOKENS = {
     "",
@@ -908,10 +910,11 @@ def standardization_rule_manifest() -> dict[str, Any]:
         root / "host_microbial_allowlist.csv",
         root / "controlled_categories.csv",
         root / "approved_broad_categories.csv",
+        root / "isolation_source_reviewed_values.csv",
         root / "geography_reviewed_rules.csv",
         root / "collection_date_reviewed_rules.csv",
     ]
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(LOOKUP_POLICY.encode())
     files: list[dict[str, Any]] = []
     total_rows = 0
     approved_rows = 0
@@ -955,6 +958,7 @@ def standardization_rule_manifest() -> dict[str, Any]:
     audit_metrics = (audit or {}).get("metrics") or {}
     return {
         "version": version,
+        "controlled_lookup_policy": LOOKUP_POLICY,
         "files": files,
         "total_rule_rows": total_rows,
         "approved_rule_rows": approved_rows,

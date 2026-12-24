@@ -1,25 +1,51 @@
 {% extends "base.html" %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='metadata_analysis.css') }}">
+{% endblock %}
 {% block content %}
 <script src="{{ url_for('plotly_js') }}"></script>
 {% set is_canonical = canonical_target|default(false) %}
 {% set target_name = metadata_target.name if is_canonical else species.species_name %}
 {% set target_rank = metadata_target.rank if is_canonical else species.taxon_rank %}
 {% set target_rank_label = metadata_target.rank_label if is_canonical else species.taxon_rank %}
-<main class="layout">
+<main class="layout metadata-analysis">
   <section class="panel detail-head">
     <div>
       <p class="eyebrow">Metadata Analysis</p>
       {% set taxon_label = taxonomy_label_metadata(target_name, target_rank) %}
       <h1>{{ target_name }}{% if taxon_label.key not in ["canonical_species", "canonical_genus"] and target_rank in ["species", "genus"] %} <span class="taxonomy-badge {{ taxon_label.key }}" title="{{ taxon_label.description }}">{{ taxon_label.label }}</span>{% endif %}</h1>
-      <p class="lede">Metadata Analysis of your target taxon{% if is_canonical %} from the canonical rank-aware bacterial inventory.{% elif taxon_label.key not in ["canonical_species", "canonical_genus"] %}. This label is searchable and retained for completeness, but reported separately from canonical species.{% endif %}</p>
+      {% if is_canonical and target_rank == "species" %}
+      <form class="country-filter" method="get" action="{{ request.path }}">
+        <label for="report-country">Country of collection</label>
+        <div class="country-controls">
+          <input id="report-country" type="search" list="report-countries" name="country"
+                 placeholder="All countries" value="{{ metadata_target.country }}" autocomplete="off"
+                 maxlength="120" aria-describedby="country-counts">
+          <datalist id="report-countries">
+            {% for label, count in metadata_target.countries.items() %}
+            <option value="{{ label }}">{{ "{:,}".format(count) }} genomes</option>
+            {% endfor %}
+          </datalist>
+          <button type="submit">Apply</button>
+          {% if metadata_target.country %}<a href="{{ request.path }}">All countries</a>{% endif %}
+        </div>
+        <div id="country-counts">
+          <strong>{{ metadata_target.country or "All countries" }}: {{ "{:,}".format(analysis.row_total) }} of {{ "{:,}".format(metadata_target.total) }} genomes</strong>
+          <span>Country reported for {{ "{:,}".format(metadata_target.known_country) }} ({{ "%.1f"|format(100 * metadata_target.known_country / metadata_target.total) }}%).
+          {{ "{:,}".format(metadata_target.total - metadata_target.known_country) }} missing or unknown.</span>
+        </div>
+      </form>
+      {% else %}
+      <p class="lede">Genome metadata for this {{ target_rank_label|lower }}.</p>
+      {% endif %}
     </div>
     <div class="status-box">
       <span class="status running">{{ target_rank_label }}</span>
       <div class="job-meta">{{ analysis.row_total }} genomes · {{ analysis.column_total }} metadata columns</div>
       {% if is_canonical %}
         <div class="job-meta">Snapshot: {{ metadata_target.snapshot_id }} · {{ metadata_target.release_state }}</div>
-        <a class="button-like ghost" href="{{ metadata_target.sequence_url }}">{% if g.current_user %}Go to Sequence Download Page{% else %}Sign in for Sequence Download{% endif %}</a>
-        <a class="button-like ghost" href="{{ metadata_target.download_url }}">Download metadata CSV</a>
+        <a class="button-like ghost" href="{{ metadata_target.download_url }}">Download {% if metadata_target.country %}filtered {% endif %}metadata CSV</a>
+        <a class="button-like ghost" href="{{ metadata_target.sequence_url }}">{% if g.current_user %}Sequence downloads{% else %}Sign in for sequence downloads{% endif %}{% if metadata_target.country %} (all countries){% endif %}</a>
       {% else %}
         <div class="job-meta">Last built: {{ (species.metadata_last_built_at or "unknown")[:10] if species.metadata_last_built_at else "unknown" }}</div>
         <a class="button-like ghost" href="{{ url_for('taxon_sequences', species_id=species.id) }}">
@@ -32,7 +58,7 @@
   <nav class="metadata-tabbar">
     {% for key, item in metadata_sections.items() %}
       {% if is_canonical %}
-        <a class="{% if active_section == key %}active{% endif %}" href="{{ url_for('canonical_metadata_analysis_section', rank=metadata_target.rank, name=metadata_target.name, section=key) }}">{{ item.label }}</a>
+        <a {% if active_section == key %}class="active" aria-current="page"{% endif %} href="{{ url_for('canonical_metadata_analysis_section', rank=metadata_target.rank, name=metadata_target.name, section=key, country=metadata_target.country or None) }}">{{ item.label }}</a>
       {% else %}
         <a class="{% if active_section == key %}active{% endif %}" href="{{ url_for('taxon_metadata_section', species_id=species.id, section=key) }}">{{ item.label }}</a>
       {% endif %}
@@ -153,7 +179,7 @@
     <section class="panel">
       <h2>Geographic Distribution</h2>
       {% if analysis.plots.geography_map %}
-        <div class="plot-shell">{{ analysis.plots.geography_map.html|safe }}</div>
+        <div data-figure="geography_map" class="plot-shell">{{ analysis.plots.geography_map.html|safe }}</div>
         <p class="figure-caption">Geographic distribution of the currently represented genomes across mapped countries.</p>
       {% endif %}
     </section>
@@ -161,7 +187,7 @@
     <section class="panel">
       <h2>Geographic Distribution</h2>
       {% if analysis.plots.geography_map %}
-        <div class="plot-shell">{{ analysis.plots.geography_map.html|safe }}</div>
+        <div data-figure="geography_map" class="plot-shell">{{ analysis.plots.geography_map.html|safe }}</div>
         <p class="figure-caption">Geographic distribution of the currently represented genomes across mapped countries.</p>
       {% else %}
         <p class="empty">Geographic map will appear once country-level metadata is available.</p>
@@ -171,7 +197,7 @@
     <section class="panel">
       <h2>Distribution by Country</h2>
       {% if analysis.plots.country_bar %}
-        <div class="plot-shell">{{ analysis.plots.country_bar.html|safe }}</div>
+        <div data-figure="country_bar" class="plot-shell">{{ analysis.plots.country_bar.html|safe }}</div>
       {% endif %}
       <p class="figure-caption">Country-level distribution across the current dataset.</p>
     </section>
@@ -180,10 +206,10 @@
       <h2>Distribution by Continent and Subcontinent</h2>
       <div class="metadata-summary-grid">
         {% if analysis.plots.continent_bar %}
-          <div class="plot-shell">{{ analysis.plots.continent_bar.html|safe }}</div>
+          <div data-figure="continent_bar" class="plot-shell">{{ analysis.plots.continent_bar.html|safe }}</div>
         {% endif %}
         {% if analysis.plots.subcontinent_bar %}
-          <div class="plot-shell">{{ analysis.plots.subcontinent_bar.html|safe }}</div>
+          <div data-figure="subcontinent_bar" class="plot-shell">{{ analysis.plots.subcontinent_bar.html|safe }}</div>
         {% endif %}
       </div>
       <p class="figure-caption">Continental and subcontinental views provide the broad and intermediate geographic scales of the same dataset.</p>
@@ -261,7 +287,7 @@
     <section class="panel">
       <h2>Ranked Species-level Distribution</h2>
       {% if analysis.plots.species_diversity_bar %}
-        <div class="plot-shell">{{ analysis.plots.species_diversity_bar.html|safe }}</div>
+        <div data-figure="species_diversity_bar" class="plot-shell">{{ analysis.plots.species_diversity_bar.html|safe }}</div>
         <p class="figure-caption">The most represented species-level labels in the selected taxon, with lower-abundance labels collapsed into an <strong>Other</strong> category when needed.</p>
       {% else %}
         <p class="empty">Species diversity plots will appear once organism names are available in the metadata.</p>
@@ -271,7 +297,7 @@
     <section class="panel">
       <h2>Cumulative Species Coverage</h2>
       {% if analysis.plots.species_cumulative_line %}
-        <div class="plot-shell">{{ analysis.plots.species_cumulative_line.html|safe }}</div>
+        <div data-figure="species_cumulative_line" class="plot-shell">{{ analysis.plots.species_cumulative_line.html|safe }}</div>
         <p class="figure-caption">The cumulative curve shows how quickly the dominant species-level labels account for the selected taxon.</p>
       {% else %}
         <p class="empty">Cumulative species coverage will appear once enough organism annotations are available.</p>
@@ -326,7 +352,7 @@
     <section class="panel">
       <h2>Host Distribution (Standardized)</h2>
       {% if analysis.plots.host_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_bar.html|safe }}</div>
+        <div data-figure="host_bar" class="plot-shell">{{ analysis.plots.host_bar.html|safe }}</div>
         <p class="figure-caption">Dominant standardized host annotations in the current dataset, using <code>Host_SD</code> when available.</p>
       {% else %}
         <p class="empty">Standardized host plots will appear once host annotations are available.</p>
@@ -336,7 +362,7 @@
     <section class="panel">
       <h2>Host Distribution (Raw)</h2>
       {% if analysis.plots.host_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_raw_bar.html|safe }}</div>
+        <div data-figure="host_raw_bar" class="plot-shell">{{ analysis.plots.host_raw_bar.html|safe }}</div>
         <p class="figure-caption">Raw host values are retained for traceability and comparison with the standardized host analysis.</p>
       {% else %}
         <p class="empty">Raw host comparison will appear once host metadata is available.</p>
@@ -346,7 +372,7 @@
     <section class="panel">
       <h2>Host Disease Distribution (Standardized)</h2>
       {% if analysis.plots.host_disease_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_disease_bar.html|safe }}</div>
+        <div data-figure="host_disease_bar" class="plot-shell">{{ analysis.plots.host_disease_bar.html|safe }}</div>
         <p class="figure-caption">Reported host-disease categories after standardization, when such metadata is present.</p>
       {% else %}
         <p class="empty">Host-disease plots will appear once disease annotations are available.</p>
@@ -356,7 +382,7 @@
     <section class="panel">
       <h2>Host Health State Distribution</h2>
       {% if analysis.plots.host_health_state_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_health_state_bar.html|safe }}</div>
+        <div data-figure="host_health_state_bar" class="plot-shell">{{ analysis.plots.host_health_state_bar.html|safe }}</div>
         <p class="figure-caption">Standardized host health-state annotations where reported by BioSample-style metadata.</p>
       {% else %}
         <p class="empty">Host-health-state plots will appear once health-state annotations are available.</p>
@@ -366,10 +392,10 @@
     <section class="panel">
       <h2>Host Disease and Health State (Raw)</h2>
       {% if analysis.plots.host_disease_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_disease_raw_bar.html|safe }}</div>
+        <div data-figure="host_disease_raw_bar" class="plot-shell">{{ analysis.plots.host_disease_raw_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_health_state_raw_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_health_state_raw_bar.html|safe }}</div>
+        <div data-figure="host_health_state_raw_bar" class="plot-shell top-gap">{{ analysis.plots.host_health_state_raw_bar.html|safe }}</div>
       {% endif %}
       {% if not analysis.plots.host_disease_raw_bar and not analysis.plots.host_health_state_raw_bar %}
         <p class="empty">Raw host disease or health-state plots will appear once these annotations are available.</p>
@@ -381,28 +407,28 @@
       <h2>Host Taxonomic Structure</h2>
       {% set has_host_lineage_plot = analysis.plots.host_rank_bar or analysis.plots.host_superkingdom_bar or analysis.plots.host_phylum_bar or analysis.plots.host_class_bar or analysis.plots.host_order_bar or analysis.plots.host_family_bar or analysis.plots.host_genus_bar or analysis.plots.host_species_bar %}
       {% if analysis.plots.host_rank_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_rank_bar.html|safe }}</div>
+        <div data-figure="host_rank_bar" class="plot-shell">{{ analysis.plots.host_rank_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_superkingdom_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_superkingdom_bar.html|safe }}</div>
+        <div data-figure="host_superkingdom_bar" class="plot-shell top-gap">{{ analysis.plots.host_superkingdom_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_phylum_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_phylum_bar.html|safe }}</div>
+        <div data-figure="host_phylum_bar" class="plot-shell top-gap">{{ analysis.plots.host_phylum_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_class_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_class_bar.html|safe }}</div>
+        <div data-figure="host_class_bar" class="plot-shell top-gap">{{ analysis.plots.host_class_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_order_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_order_bar.html|safe }}</div>
+        <div data-figure="host_order_bar" class="plot-shell top-gap">{{ analysis.plots.host_order_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_family_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_family_bar.html|safe }}</div>
+        <div data-figure="host_family_bar" class="plot-shell top-gap">{{ analysis.plots.host_family_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_genus_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_genus_bar.html|safe }}</div>
+        <div data-figure="host_genus_bar" class="plot-shell top-gap">{{ analysis.plots.host_genus_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_species_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_species_bar.html|safe }}</div>
+        <div data-figure="host_species_bar" class="plot-shell top-gap">{{ analysis.plots.host_species_bar.html|safe }}</div>
       {% endif %}
       {% if has_host_lineage_plot %}
         <p class="figure-caption">Host lineage fields make broad host labels such as bird, mammal, or plant analyzable without forcing all values to species level.</p>
@@ -414,18 +440,26 @@
     <section class="panel">
       <h2>Host Standardization QA</h2>
       {% if analysis.plots.host_confidence_bar %}
-        <div class="plot-shell">{{ analysis.plots.host_confidence_bar.html|safe }}</div>
+        <div data-figure="host_confidence_bar" class="plot-shell">{{ analysis.plots.host_confidence_bar.html|safe }}</div>
       {% endif %}
       {% if analysis.plots.host_method_bar %}
-        <div class="plot-shell top-gap">{{ analysis.plots.host_method_bar.html|safe }}</div>
+        <div data-figure="host_method_bar" class="plot-shell top-gap">{{ analysis.plots.host_method_bar.html|safe }}</div>
       {% endif %}
       <p class="figure-caption">Confidence and method distributions document how host values were standardized or retained for review.</p>
     </section>
   {% elif active_section == "environment" %}
+    {% if analysis.plots.source_category_bar %}
+    <section class="panel">
+      <h2>Source Category</h2>
+      <div data-figure="source_category_bar" class="plot-shell">{{ analysis.plots.source_category_bar.html|safe }}</div>
+      <p class="figure-caption">Broad group for each genome. Where no isolation source was submitted, the group comes from the submitted host. Genomes with neither are not shown.</p>
+    </section>
+    {% endif %}
+
     <section class="panel">
       <h2>Isolation Source Distribution (Standardized)</h2>
       {% if analysis.plots.source_bar %}
-        <div class="plot-shell">{{ analysis.plots.source_bar.html|safe }}</div>
+        <div data-figure="source_bar" class="plot-shell">{{ analysis.plots.source_bar.html|safe }}</div>
         <p class="figure-caption">Most common isolation sources after rule-based standardization and context recovery.</p>
       {% else %}
         <p class="empty">Isolation-source plots will appear once source metadata is available.</p>
@@ -435,7 +469,7 @@
     <section class="panel">
       <h2>Isolation Source Distribution (Raw)</h2>
       {% if analysis.plots.source_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.source_raw_bar.html|safe }}</div>
+        <div data-figure="source_raw_bar" class="plot-shell">{{ analysis.plots.source_raw_bar.html|safe }}</div>
         <p class="figure-caption">Original isolation-source labels retained for traceability and comparison.</p>
       {% else %}
         <p class="empty">Raw isolation-source plots will appear once source metadata is available.</p>
@@ -445,7 +479,7 @@
     <section class="panel">
       <h2>Sample Type Distribution (Standardized)</h2>
       {% if analysis.plots.sample_type_bar %}
-        <div class="plot-shell">{{ analysis.plots.sample_type_bar.html|safe }}</div>
+        <div data-figure="sample_type_bar" class="plot-shell">{{ analysis.plots.sample_type_bar.html|safe }}</div>
         <p class="figure-caption">Standardized sample-type distribution for genomes with sample descriptors or recoverable source context.</p>
       {% else %}
         <p class="empty">Sample-type plots will appear once sample-type metadata is available.</p>
@@ -455,7 +489,7 @@
     <section class="panel">
       <h2>Sample Type Distribution (Raw)</h2>
       {% if analysis.plots.sample_type_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.sample_type_raw_bar.html|safe }}</div>
+        <div data-figure="sample_type_raw_bar" class="plot-shell">{{ analysis.plots.sample_type_raw_bar.html|safe }}</div>
         <p class="figure-caption">Original sample-type labels before controlled-category standardization.</p>
       {% else %}
         <p class="empty">Raw sample-type plots will appear once sample-type metadata is available.</p>
@@ -465,7 +499,7 @@
     <section class="panel">
       <h2>Environmental Medium Distribution (Standardized)</h2>
       {% if analysis.plots.environment_medium_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_medium_bar.html|safe }}</div>
+        <div data-figure="environment_medium_bar" class="plot-shell">{{ analysis.plots.environment_medium_bar.html|safe }}</div>
         <p class="figure-caption">Environmental medium distribution after controlled-category standardization.</p>
       {% else %}
         <p class="empty">Environmental medium plots will appear once medium metadata is available.</p>
@@ -475,7 +509,7 @@
     <section class="panel">
       <h2>Environmental Medium Distribution (Raw)</h2>
       {% if analysis.plots.environment_medium_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_medium_raw_bar.html|safe }}</div>
+        <div data-figure="environment_medium_raw_bar" class="plot-shell">{{ analysis.plots.environment_medium_raw_bar.html|safe }}</div>
         <p class="figure-caption">Original environmental-medium labels before standardization and context recovery.</p>
       {% else %}
         <p class="empty">Raw environmental-medium plots will appear once medium metadata is available.</p>
@@ -485,7 +519,7 @@
     <section class="panel">
       <h2>Broad Environmental Context (Standardized)</h2>
       {% if analysis.plots.environment_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_bar.html|safe }}</div>
+        <div data-figure="environment_bar" class="plot-shell">{{ analysis.plots.environment_bar.html|safe }}</div>
         <p class="figure-caption">Broad environmental contexts after standardization.</p>
       {% else %}
         <p class="empty">Broad environment plots will appear once environment metadata is available.</p>
@@ -495,7 +529,7 @@
     <section class="panel">
       <h2>Broad Environmental Context (Raw)</h2>
       {% if analysis.plots.environment_broad_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_broad_raw_bar.html|safe }}</div>
+        <div data-figure="environment_broad_raw_bar" class="plot-shell">{{ analysis.plots.environment_broad_raw_bar.html|safe }}</div>
         <p class="figure-caption">Original broad-scale environment labels retained for comparison.</p>
       {% else %}
         <p class="empty">Raw broad environment plots will appear once environment metadata is available.</p>
@@ -505,7 +539,7 @@
     <section class="panel">
       <h2>Local Environment Distribution (Standardized)</h2>
       {% if analysis.plots.environment_local_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_local_bar.html|safe }}</div>
+        <div data-figure="environment_local_bar" class="plot-shell">{{ analysis.plots.environment_local_bar.html|safe }}</div>
         <p class="figure-caption">Local environmental context, where available after standardization.</p>
       {% else %}
         <p class="empty">Local environment plots will appear once local environment metadata is available.</p>
@@ -515,7 +549,7 @@
     <section class="panel">
       <h2>Local Environment Distribution (Raw)</h2>
       {% if analysis.plots.environment_local_raw_bar %}
-        <div class="plot-shell">{{ analysis.plots.environment_local_raw_bar.html|safe }}</div>
+        <div data-figure="environment_local_raw_bar" class="plot-shell">{{ analysis.plots.environment_local_raw_bar.html|safe }}</div>
         <p class="figure-caption">Original local-scale environment labels retained for comparison.</p>
       {% else %}
         <p class="empty">Raw local environment plots will appear once local environment metadata is available.</p>
@@ -525,7 +559,7 @@
     <section class="panel">
       <h2>Isolation Site Distribution (Standardized)</h2>
       {% if analysis.plots.isolation_site_bar %}
-        <div class="plot-shell">{{ analysis.plots.isolation_site_bar.html|safe }}</div>
+        <div data-figure="isolation_site_bar" class="plot-shell">{{ analysis.plots.isolation_site_bar.html|safe }}</div>
         <p class="figure-caption">Body site, tissue, or local sampled site after isolation-site standardization.</p>
       {% else %}
         <p class="empty">Isolation-site plots will appear once site metadata is available.</p>
@@ -535,7 +569,7 @@
     <section class="panel">
       <h2>Raw vs Standardized Coverage</h2>
       {% if analysis.plots.standardized_context_coverage %}
-        <div class="plot-shell">{{ analysis.plots.standardized_context_coverage.html|safe }}</div>
+        <div data-figure="standardized_context_coverage" class="plot-shell">{{ analysis.plots.standardized_context_coverage.html|safe }}</div>
         <p class="figure-caption">Standardized fields can exceed same-field raw coverage because values are recovered from related BioSample metadata columns.</p>
       {% else %}
         <p class="empty">Coverage comparison will appear once standardized metadata is available.</p>
@@ -563,7 +597,7 @@
     <section class="panel">
       <h2>Temporal Analysis</h2>
       {% if analysis.plots.temporal_count_line %}
-        <div class="plot-shell">{{ analysis.plots.temporal_count_line.html|safe }}</div>
+        <div data-figure="temporal_count_line" class="plot-shell">{{ analysis.plots.temporal_count_line.html|safe }}</div>
         <p class="figure-caption">Wide temporal overview showing the number of genomes represented through collection time.</p>
       {% else %}
         <p class="empty">Temporal analysis will appear once collection-year metadata is sufficiently populated.</p>
@@ -572,28 +606,28 @@
 
     <section class="panel">
       {% if analysis.plots.year_length_scatter %}
-        <div class="plot-shell">{{ analysis.plots.year_length_scatter.html|safe }}</div>
+        <div data-figure="year_length_scatter" class="plot-shell">{{ analysis.plots.year_length_scatter.html|safe }}</div>
         <p class="figure-caption">Assembly sequence length across collection time, with a trend line and correlation statistics embedded in the figure.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_total_scatter %}
-        <div class="plot-shell">{{ analysis.plots.year_gene_total_scatter.html|safe }}</div>
+        <div data-figure="year_gene_total_scatter" class="plot-shell">{{ analysis.plots.year_gene_total_scatter.html|safe }}</div>
         <p class="figure-caption">Total annotated gene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_protein_scatter %}
-        <div class="plot-shell">{{ analysis.plots.year_gene_protein_scatter.html|safe }}</div>
+        <div data-figure="year_gene_protein_scatter" class="plot-shell">{{ analysis.plots.year_gene_protein_scatter.html|safe }}</div>
         <p class="figure-caption">Protein-coding gene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_pseudo_scatter %}
-        <div class="plot-shell">{{ analysis.plots.year_gene_pseudo_scatter.html|safe }}</div>
+        <div data-figure="year_gene_pseudo_scatter" class="plot-shell">{{ analysis.plots.year_gene_pseudo_scatter.html|safe }}</div>
         <p class="figure-caption">Pseudogene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
       {% endif %}
     </section>
@@ -601,7 +635,7 @@
     <section class="panel">
       <h2>CheckM Completeness Distribution</h2>
       {% if analysis.plots.completeness_hist %}
-        <div class="plot-shell">{{ analysis.plots.completeness_hist.html|safe }}</div>
+        <div data-figure="completeness_hist" class="plot-shell">{{ analysis.plots.completeness_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of reported CheckM completeness values across genomes with available quality annotation.</p>
       {% else %}
         <p class="empty">CheckM completeness distribution will appear once quality annotations are available.</p>
@@ -611,7 +645,7 @@
     <section class="panel">
       <h2>Assembly Level Distribution</h2>
       {% if analysis.plots.assembly_level_bar %}
-        <div class="plot-shell">{{ analysis.plots.assembly_level_bar.html|safe }}</div>
+        <div data-figure="assembly_level_bar" class="plot-shell">{{ analysis.plots.assembly_level_bar.html|safe }}</div>
         <p class="figure-caption">Assembly-level distribution, complementing the CheckM-based quality view.</p>
       {% else %}
         <p class="empty">Assembly-level distribution will appear once assembly level metadata is available.</p>
@@ -621,7 +655,7 @@
     <section class="panel">
       <h2>Contig Count Distribution</h2>
       {% if analysis.plots.contig_hist %}
-        <div class="plot-shell">{{ analysis.plots.contig_hist.html|safe }}</div>
+        <div data-figure="contig_hist" class="plot-shell">{{ analysis.plots.contig_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of contig counts across genomes with contig statistics available.</p>
       {% else %}
         <p class="empty">Contig-count distribution will appear once contig statistics are available.</p>
@@ -631,7 +665,7 @@
     <section class="panel">
       <h2>Scaffold Count Distribution</h2>
       {% if analysis.plots.scaffold_hist %}
-        <div class="plot-shell">{{ analysis.plots.scaffold_hist.html|safe }}</div>
+        <div data-figure="scaffold_hist" class="plot-shell">{{ analysis.plots.scaffold_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of scaffold counts across genomes with scaffold statistics available.</p>
       {% else %}
         <p class="empty">Scaffold-count distribution will appear once scaffold statistics are available.</p>
@@ -670,7 +704,7 @@
     <section class="panel">
       <h2>Assembly Length Distribution</h2>
       {% if analysis.plots.genome_length_hist %}
-        <div class="plot-shell">{{ analysis.plots.genome_length_hist.html|safe }}</div>
+        <div data-figure="genome_length_hist" class="plot-shell">{{ analysis.plots.genome_length_hist.html|safe }}</div>
         <p class="figure-caption">Assembly length distribution. Values in the narrative are reported in Kbp for readability when appropriate.</p>
       {% endif %}
     </section>
@@ -678,7 +712,7 @@
     <section class="panel">
       <h2>Annotated Gene Distribution</h2>
       {% if analysis.plots.gene_total_hist %}
-        <div class="plot-shell">{{ analysis.plots.gene_total_hist.html|safe }}</div>
+        <div data-figure="gene_total_hist" class="plot-shell">{{ analysis.plots.gene_total_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of total annotated gene counts across genomes.</p>
       {% endif %}
     </section>
@@ -686,7 +720,7 @@
     <section class="panel">
       <h2>Protein-coding Gene Distribution</h2>
       {% if analysis.plots.gene_protein_hist %}
-        <div class="plot-shell">{{ analysis.plots.gene_protein_hist.html|safe }}</div>
+        <div data-figure="gene_protein_hist" class="plot-shell">{{ analysis.plots.gene_protein_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of protein-coding gene counts across genomes.</p>
       {% endif %}
     </section>
@@ -694,7 +728,7 @@
     <section class="panel">
       <h2>Pseudogene Distribution</h2>
       {% if analysis.plots.gene_pseudo_hist %}
-        <div class="plot-shell">{{ analysis.plots.gene_pseudo_hist.html|safe }}</div>
+        <div data-figure="gene_pseudo_hist" class="plot-shell">{{ analysis.plots.gene_pseudo_hist.html|safe }}</div>
         <p class="figure-caption">Distribution of pseudogene counts across genomes.</p>
       {% endif %}
     </section>
@@ -723,6 +757,10 @@
     <section class="grid metadata-report-grid">
       <section class="panel">
         <h2>Downloads</h2>
+        {% if is_canonical %}
+        <a class="button-like" href="{{ metadata_target.download_url }}">Download {% if metadata_target.country %}filtered {% endif %}metadata CSV</a>
+        <p>Use the PNG or SVG buttons below each chart to download individual figures.</p>
+        {% else %}
         <div class="action-row">
           <a class="button-like" href="{{ url_for('download_taxon_metadata_bundle', species_id=species.id) }}">Download analysis ZIP</a>
           <a class="button-like" href="{{ url_for('download_taxon_metadata', species_id=species.id) }}">Download current CSV</a>
@@ -732,6 +770,7 @@
             <p>The ZIP export includes the current metadata CSV, a summary text report, and downloadable interactive figure files generated from the stored metadata.</p>
           </article>
         </div>
+        {% endif %}
       </section>
       <aside class="panel">
         <h2>Available Metadata Columns</h2>
@@ -747,4 +786,9 @@
     </section>
   {% endif %}
 </main>
+{% if is_canonical %}
+<script src="{{ url_for('static', filename='metadata_analysis.js') }}"
+        data-taxon="{{ target_name }}" data-country="{{ metadata_target.country or 'all-countries' }}"
+        data-snapshot="{{ metadata_target.snapshot_id }}" data-total="{{ analysis.row_total }}"></script>
+{% endif %}
 {% endblock %}

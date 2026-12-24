@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import argparse
 import csv
-from collections import defaultdict
+import sys
 from pathlib import Path
 from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from controlled_lookup import category_value, duplicate_rule, rule_groups
+
 DEFAULT_RULE_FILE = ROOT / "standardization" / "controlled_categories.csv"
 DEFAULT_OUTPUT_DIR = ROOT / "standardization" / "review" / "controlled_categories_audit"
 
@@ -37,11 +41,8 @@ def main() -> None:
     with args.rules.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
 
-    approved_rows = [(line_no, row) for line_no, row in enumerate(rows, start=2) if lower(row.get("status")) == "approved"]
-    grouped: dict[tuple[str, str, str], list[tuple[int, dict[str, str]]]] = defaultdict(list)
-    for line_no, row in approved_rows:
-        key = (lower(row.get("source_column")), lower(row.get("normalized_value")), clean(row.get("destination")))
-        grouped[key].append((line_no, row))
+    grouped = rule_groups(rows)
+    approved_rows = sorted(entry for group in grouped.values() for entry in group)
 
     duplicate_rows: list[dict[str, Any]] = []
     conflict_rows: list[dict[str, Any]] = []
@@ -52,24 +53,26 @@ def main() -> None:
     for key, entries in sorted(grouped.items()):
         if len(entries) <= 1:
             continue
-        duplicate_key_count += 1
-        proposed_values = {lower(row.get("proposed_value") or row.get("category")) for _, row in entries}
+        is_duplicate = duplicate_rule(entries)
+        duplicate_key_count += int(is_duplicate)
+        proposed_values = {category_value(row) for _, row in entries}
         is_conflict = len(proposed_values) > 1
         if is_conflict:
             conflict_key_count += 1
         for line_no, row in entries:
             out = {
                 "line_no": line_no,
-                "source_column": key[0],
+                "source_column": clean(row.get("source_column")),
                 "normalized_value": key[1],
-                "destination": key[2],
+                "destination": key[0],
                 "synonym": clean(row.get("synonym")),
-                "proposed_value": clean(row.get("proposed_value") or row.get("category")),
+                "proposed_value": category_value(row),
                 "confidence": clean(row.get("confidence")),
                 "status": clean(row.get("status")),
                 "note": clean(row.get("note")),
             }
-            duplicate_rows.append(out)
+            if is_duplicate:
+                duplicate_rows.append(out)
             if is_conflict:
                 conflict_rows.append(out)
 
@@ -129,7 +132,7 @@ def main() -> None:
         f"- Conflicting approved rows: {len(conflict_rows):,}",
         f"- Suspicious approved rows: {len(suspicious_rows):,}",
         "",
-        "Key definition: `source_column + normalized_value + destination`.",
+        "Effective key: destination + qualifier-preserving synonym. Equivalent aliases are consolidated.",
         "",
         "Generated files:",
         "",
@@ -144,6 +147,8 @@ def main() -> None:
     print(f"duplicate_keys\t{duplicate_key_count}")
     print(f"conflict_keys\t{conflict_key_count}")
     print(f"suspicious_rows\t{len(suspicious_rows)}")
+    if conflict_key_count:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

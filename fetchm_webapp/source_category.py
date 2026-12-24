@@ -1,0 +1,430 @@
+"""Two-level isolation source: the final label and the broad category above it.
+
+Level 2 is Isolation_Source_SD. This step merges leftover labels, separates
+human, animal and other hosts, and names the setting of environmental samples.
+It only makes a generic label more specific, so running it twice changes nothing.
+
+Level 1 is Source_Category_SD, one of CATEGORIES. A genome whose source is blank
+can still have a category when the submitter named a host; the method says so.
+
+Compared with GOLD (environmental, host-associated, engineered), EnteroBase
+Source Niche and the NCBI One Health Enteric source types. See
+docs/ISOLATION_SOURCE_CATEGORIES.md.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Mapping
+
+from source_review import COMBINED, HOST_ASSOCIATED, _CLINICAL_WORDS, _HOST_TEXT, _NEGATED, _NOT_A_DISEASE, _SPECIMEN_TEXT, _set
+
+HUMAN_CLINICAL = "human clinical material"
+HUMAN_NON_CLINICAL = "human non-clinical material"
+HUMAN_NOT_STATED = "human material (clinical status not stated)"
+ANIMAL_CLINICAL = "animal clinical material"
+ANIMAL = "animal-associated material"
+PLANT = "plant-associated material"
+OTHER_HOST = "alga/fungus/protist-associated material"
+ENVIRONMENT = "environmental material"
+MARINE = "marine/coastal environment"
+FRESH = "freshwater/inland water"
+GROUND = "groundwater/subsurface"
+SOIL = "soil/terrestrial environment"
+SEDIMENT = "sediment (setting not stated)"
+GEOLOGIC = "geothermal/geologic environment"
+WATER = "water (type not stated)"
+AIR = "air"
+WASTE = "wastewater/organic waste"
+ENGINEERED = "bioreactor/engineered system"
+BUILT = "built environment"
+LABORATORY = "laboratory environment"
+AGRICULTURAL = "agricultural environment"
+FOOD_PROCESSING = "food processing environment"
+
+_GROUPS = {
+    "Human": (HUMAN_CLINICAL, HUMAN_NON_CLINICAL, HUMAN_NOT_STATED),
+    "Animal": (ANIMAL_CLINICAL, ANIMAL),
+    "Plant": (PLANT,),
+    "Other host (alga, fungus, protist)": (OTHER_HOST,),
+    "Host type not stated": (COMBINED,),
+    "Food": (
+        "food/food product", "poultry meat/product", "turkey meat/product", "pork/meat product", "beef/meat product", "meat product",
+        "seafood/aquatic food product", "dairy food", "egg product", "plant/produce food product", "fermented food/beverage",
+    ),
+    "Farm and food production": (AGRICULTURAL, FOOD_PROCESSING, "food/animal-production swab", "animal feed"),
+    "Healthcare environment": ("healthcare facility", "healthcare-associated environment"),
+    "Natural environment": (MARINE, FRESH, GROUND, SOIL, SEDIMENT, GEOLOGIC, WATER, AIR),
+    "Wastewater and engineered": (WASTE, ENGINEERED, BUILT),
+    "Laboratory": ("culture", LABORATORY),
+    "Environment type not stated": (ENVIRONMENT,),
+}
+CATEGORIES = tuple(_GROUPS)
+CATEGORY_BY_LABEL = {label: category for category, labels in _GROUPS.items() for label in labels}
+
+# Legacy Isolation_Source_SD_Broad values for the new labels.
+BROAD_BY_LABEL = {
+    HUMAN_CLINICAL: COMBINED, HUMAN_NON_CLINICAL: COMBINED, HUMAN_NOT_STATED: COMBINED, ANIMAL_CLINICAL: COMBINED, ANIMAL: COMBINED,
+    OTHER_HOST: "host-associated context", MARINE: ENVIRONMENT, FRESH: ENVIRONMENT, GROUND: ENVIRONMENT, WATER: "water", SOIL: "soil", SEDIMENT: "sediment",
+    GEOLOGIC: "environmental/geologic material", ENGINEERED: "wastewater/organic waste", BUILT: "built environment", LABORATORY: "laboratory environment",
+}
+
+_MERGE = {
+    "ground chicken": "poultry meat/product", "poultry meat": "poultry meat/product", "salmon": "seafood/aquatic food product",
+    "oyster product": "seafood/aquatic food product", "fermented milk/dairy product": "dairy food", "fermented food": "fermented food/beverage",
+    "culture/isolate": "culture", "plant root/rhizosphere": PLANT, "farm": AGRICULTURAL, "freshwater": FRESH, "sink": BUILT, "drain": BUILT,
+    "clinical fluid/material": COMBINED, "clinical sample": COMBINED, "respiratory sample": COMBINED, "respiratory tract": COMBINED,
+    "tissue": COMBINED, "blood-derived material": COMBINED, "host-associated context": HOST_ASSOCIATED,
+    "sponge": HOST_ASSOCIATED, "gill": HOST_ASSOCIATED, "peanut butter": "plant/produce food product", "kratom": "plant/produce food product",
+    "meat": "meat product", "seafood": "seafood/aquatic food product", "sea ice": MARINE, "marine": MARINE, "wood": PLANT, "leaf tissue": PLANT,
+    "culture medium": "culture",
+}
+_MERGE.update(dict.fromkeys((
+    "body fluid", "bodily fluid", "cloacal sample", "cloacal swab", "oropharyngeal/throat swab", "gastric tissue", "catheter", "secretion",
+    "nasopharynx/oropharynx", "biopsy", "cerebrospinal fluid",
+), COMBINED))
+_NO_SOURCE = {"DNA extract", "source/sample material", "food poisoning", "food poisoning incident", "food poisoning outbreak"}
+# These say what was handled, not where it came from; the detail is in Sample_Type_SD.
+_CORE_OF_FOOD = {"dairy food": "dairy food", "food": "food/food product", "meat": "meat product"}
+
+# Sample types that are themselves a food, a place or a material. They had made the source look like host material.
+_FOOD_BY_SAMPLE_TYPE = {
+    **dict.fromkeys(("salmon", "catfish product", "prawn product", "seafood"), "seafood/aquatic food product"), "ice cream": "dairy food",
+    **dict.fromkeys(("kratom", "tree nut", "peanut butter", "grain product", "avocado", "cilantro", "enoki mushroom"), "plant/produce food product"),
+    "food": "food/food product", "probiotic product": "food/food product", "feed": "animal feed",
+}
+_SOURCE_BY_SAMPLE_TYPE = {
+    **_FOOD_BY_SAMPLE_TYPE, "wood": PLANT, "leaves": PLANT, "root": PLANT, "farm": AGRICULTURAL, "fluff/lint material": AGRICULTURAL, "wildlife": ANIMAL,
+    "liquid culture": "culture", "laboratory culture": "culture", "laboratory": LABORATORY, "deciduous forest": SOIL, "stream": FRESH,
+}
+_PLACE_SAMPLE_TYPES = ("ice core", "core", "sink", "drain", "surface layer", "terrestrial environment", "produced fluids", "stream", "laboratory", "environmental sample")
+_POULTRY_CUT = re.compile(r"\bbreasts? \((?:blsl|thin)|\bbreast tenders|\bthin sliced breast|\bch?ic\w*en breasts?\b")
+
+_MISSING = {"", "absent", "missing", "unknown", "not applicable", "not collected", "not provided", "not available", "na", "n/a", "none", "other", "null", "-"}
+_ANIMAL_PHYLA = {
+    "Chordata", "Arthropoda", "Mollusca", "Nematoda", "Annelida", "Echinodermata", "Cnidaria", "Porifera", "Platyhelminthes", "Bryozoa", "Rotifera",
+    "Ctenophora", "Tardigrada", "Hemichordata", "Placozoa", "Nemertea", "Xenacoelomorpha", "Brachiopoda", "Priapulida", "Acanthocephala",
+}
+_OTHER_HOST_NAMES = re.compile(r"\b(?:fungi|phaeophyceae|macrocystis|sargassum|saccharina|laminaria|ectocarpus|fucus|undaria|ulva|algae?|diatoms?|lichens?)\b", re.I)
+_OTHER_HOST_TEXT = re.compile(r"\b(?:\w*algae?l?|macroalg\w*|seaweeds?|kelps?|lichens?|lobaria|cladonia|peltigera|ciliates?|dinoflagellates?|diatoms?|phycosphere|protists?)\b")
+_ANIMAL_TEXT = re.compile(r"\b(?:sponges?|corals?|oysters?|insects?|honeybees?|cetaceans?|molluscs?|crustaceans?|invertebrates?|fish|rimicaris|epibionts?|worms?|spiders?)\b")
+# Named in Isolation Source alone, these can be the living animal or meat, fish or shellfish on sale.
+_NAMED_HUMAN = re.compile(r"\b(?:humans?|homo sapiens|patients?|infants?|child(?:ren)?|adults?|women|woman|volunteers?|participants?|g dna)\b")
+_NAMED_ANIMAL = re.compile(
+    r"\b(?:animals?|mouse|mice|rats?|rodents?|pigs?|piglets?|swine|porcine|cattle|cows?|bovine|calf|calves|buffalo|yaks?|chickens?|poultry|broilers?|hens?|birds?|pigeons?|ducks?|"
+    r"goose|geese|turkeys?|avian|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
+    r"pan troglodytes|gorillas?|baboons?|lemurs?|bats?|fish|shrimps?|oysters?|insects?|larvae|mosquito(?:es)?|ticks?|termites?|bees?|honeybees?|worms?|waxworms?|snails?|snakes?|"
+    r"lizards?|frogs?|toads?|amphibians?|tortoises?|turtles?|elephants?|pandas?|seals?|whales?|dolphins?|kangaroos?|marmots?|wildlife)\b"
+)
+_FOOD_ANIMALS = {"Gallus", "Meleagris", "Anas", "Anser", "Bos", "Sus", "Ovis", "Capra", "Bubalus", "Coturnix", "Numida"}
+_FOOD_CLASSES = {"Aves", "Mammalia", "Actinopteri", "Actinopterygii", "Bivalvia", "Malacostraca", "Gastropoda", "Cephalopoda"}
+
+_HUMAN_HEALTHY = re.compile(
+    r"\b(?:healthy|asymptomatic|carriage|carriers?|coloni[sz]\w*|commensals?|volunteers?|(?:active |rectal |nasal )?screening(?: swabs?| samples?)?|surveillance swabs?|"
+    r"non[- ]?hospitali[sz]ed)\b"
+)
+_HUMAN_CLINICAL = re.compile(
+    r"\b(?:invasive|(?:normally )?sterile|cystic fibrosis|cf|listeriosis|tuberculosis|fever|hospitali[sz]ed|cases?|wounds?|ulcers?|abscess\w*|catheters?|"
+    r"intensive care|icu|sepsis|septic\w*|discharge|fractures?|clinical laboratory|pathogen\.cl)\b"
+)
+_CLINICAL_SPECIMENS = {
+    "blood", "urine", "cerebrospinal fluid", "sputum", "pus", "abscess", "wound swab", "clinical sample", "clinical material", "bile", "ascites",
+    "tracheal aspirate/secretion", "bronchoalveolar lavage fluid", "bronchial wash/lavage", "pleural fluid", "synovial fluid", "peritoneal fluid",
+    "bodily fluid", "aspirate", "drainage", "effusion", "gastric biopsy", "biopsy", "respiratory sample", "catheter",
+}
+_CLINICAL_SITES = {"wound", "abscess", "lower respiratory tract/bronch/pleural cavity", "bloodstream", "bone/joint", "sterile body site"}
+_METAGENOME = re.compile(r"metagenom|\bmag\b|microbiome", re.I)
+
+_MARINE_TEXT = re.compile(
+    r"\b(?:marine|ocean\w*|seas?|seawater|mangroves?|salt ?marsh\w*|tidal\w*|intertidal|mudflats?|coast\w*|estuar\w*|gulf|bay|inlet|fjord|hadal|abyss\w*|hydrothermal|"
+    r"cold seeps?|deep[- ]?sea|seamounts?|beach|coral reefs?|brackish|lagoons?|sub ?seafloor|guaymas)\b"
+)
+_FRESH_TEXT = re.compile(r"\b(?:lakes?|rivers?|riverine|streams?|creeks?|ponds?|reservoirs?|wetlands?|freshwater|riparian|canals?|springs?|bayou|bog|swamp|aquarium|dams?|rain\w*|snow\w*)\b")
+_GROUND_TEXT = re.compile(r"\b(?:aquifers?|groundwaters?|boreholes?|well ?water|wells?|subsurface|aspo hrl|olkiluoto)\b")
+_GEOLOGIC_TEXT = re.compile(r"\b(?:hot ?springs?|thermal springs?|geothermal|travertine|volcan\w*|fumaroles?|caves?|mines?|mine drainage|tailings?|oil ?fields?|oil reservoirs?|petroleum|shales?|coal\w*|salterns?|brine)\b")
+_REACTOR_TEXT = re.compile(r"\b(?:bio)?reactors?\b|\b(?:anammox|mesocosms?|microcosms?|fuel cells?|fermenters?|biofilters?|electrodes?|biogas|sand ?filters?)\b")
+_WASTE_TEXT = re.compile(r"\b(?:waste ?waters?|sewage|sludge|w{1,2}tps?|digesters?|digestate|landfill|leachate|compost\w*|effluents?|influents?)\b")
+_SOIL_TEXT = re.compile(r"\b(?:soils?|permafrost|peat\w*|tundra|desert|forest|grassland|cryoconite|glaci\w*|biocrusts?|rock)\b")
+_BUILT_TEXT = re.compile(r"\b(?:drinking water|tap water|potable|cooling (?:tower|system)s?|household|indoor|clean ?rooms?|factor(?:y|ies)|kitchen sinks?|plumbing|dust|spacecraft|air conditioning|swimming pools?|ice machines?|sinks?|drains?|showers?)\b")
+_HEALTHCARE_TEXT = re.compile(r"\b(?:hospitals?|wards?|icus?|bed ?rails?|patient rooms?|clinics?|nursing homes?)\b")
+_HOSPITAL_OBJECT = re.compile(r"\b(?:sinks?|drains?|bed ?(?:rail|side)s?|floors?|surfaces?|environment\w*|toilets?|taps?|faucets?|door ?handles?|water|air)\b")
+_FARM_TEXT = re.compile(r"\b(?:drag swabs?|farms?|barns?|broilers?|poultry|livestock|troughs?|aquaculture|hatchery|slurry|manure|litter|feedlots?)\b")
+_FOOD_PLANT_TEXT = re.compile(r"\b(?:production environment|processing|food[- ]contact|deli|bakery|kitchen(?! sink)|cold[- ]storage|conveyor|slicer|slaughter\w*|abattoir|food prep|produce (?:area|prep)|walk[- ]in cooler)\b|\bdrain[- ](?:produce|seafood|dairy)|\bdairy drain")
+_ANIMAL_PART = re.compile(r"^(?:fore|mid|hind)?gut$|^(?:gills?|coral skeleton|skeleton|tissue|whole (?:body|organism|animal)|hemolymph|skin|mucus)$|\b(?:digestive tract|intestin\w*|hindgut|midgut|foregut|gills?|hepatopancreas)\b")
+_HUMAN_PART = re.compile(r"\b(?:dental|plaque|gingiva\w*|subgingival|supragingival|molars?|tooth|teeth|oral|nasal|skin of)\b")
+_SURROUNDINGS = re.compile(r"\b(?:water|sediment|soil|ponds?|tank|environment\w*)\b")
+_FACTORY_PLANT = re.compile(r"\b(?:fertili[sz]er|power|chemical|treatment|processing|pharmaceutical|steel|nuclear|ethanol|sugar|paper|cement|desalination|packing) plants?\b")
+_PLANT_PART = re.compile(r"\b(?:rhizosphere|roots?|leaf|leaves|stems?|seeds?|nodules?|endophyt\w*|phyll\w*|flowers?|fruits?|bark|seedlings?)\b")
+_SWABBED_OBJECT = re.compile(r"\b(?:drag swabs?|boots?|boards?|floors?|trucks?|tables?|counters?|surfaces?|equipment|kni(?:fe|ves)|crates?|belts?|doors?|walls?|faucets?|handles?)\b")
+_NOT_INFORMATIVE = re.compile(r"^human,? animal,? (?:or|and) environmental$")
+
+_WASTE_MEDIA = {"wastewater", "domestic wastewater", "hospital wastewater", "sewage", "activated sludge", "sludge", "leachate", "compost", "biological waste material", "industrial wastewater"}
+_MARINE_MEDIA = {"marine", "seawater", "marine sediment", "tidal flat sediment", "salt marsh sediment", "sea ice", "brackish water", "estuarine water", "marine water"}
+_FRESH_MEDIA = {"freshwater", "lake water", "river water", "pond water", "surface water", "spring water", "canal water", "surface/open water", "pond sediment", "freshwater sediment", "Oyster pond"}
+_GROUND_MEDIA = {"groundwater", "subsurface shale", "produced water", "geologic/produced water"}
+_SOIL_MEDIA = {"soil", "cryoconite", "glacier", "ice water", "permafrost"}
+_SEDIMENT_MEDIA = {"sediment", "mud/sediment"}
+_BUILT_MEDIA = {"built-environment water", "drinking/distribution water", "built environment surface", "dust"}
+_WATER_MEDIA = {"water", "environmental water", "water column", "saline/brine water", "chemically distinct water", "drainage/runoff water"}
+
+
+def _text(row: Mapping[str, Any], *columns: str) -> str:
+    values = (str(row.get(column) or "").strip() for column in columns)
+    return " ; ".join(re.sub(r"[_\s]+", " ", value.lower()) for value in values if value.lower() not in _MISSING)
+
+
+def host_kind(row: Mapping[str, Any]) -> str:
+    """human, animal, plant, other or an empty string when the host is not known."""
+    host = str(row.get("Host_SD") or "").strip()
+    if not host or host == "Eukaryota":
+        return ""
+    if host.startswith("Homo sapiens"):
+        return "human"
+    phylum = str(row.get("Host_Phylum") or "").strip()
+    if phylum == "Streptophyta" or host == "Viridiplantae":
+        return "plant"
+    if phylum in _ANIMAL_PHYLA:
+        return "animal"
+    if phylum or _OTHER_HOST_NAMES.search(host) or row.get("Host_Class") == "Phaeophyceae":
+        return "other"
+    return "animal"
+
+
+def human_status(row: Mapping[str, Any]) -> str:
+    """Clinical only with evidence of illness, non-clinical only with evidence of health or carriage."""
+    disease = str(row.get("Host_Disease_SD") or "").strip()
+    health = str(row.get("Host_Health_State_SD") or "").strip()
+    submitted = _text(row, "Host Disease", "BioSample Host Disease")
+    if (disease and disease != "healthy/no disease reported") or health == "diseased":
+        return HUMAN_CLINICAL
+    text = _text(row, "Isolation Source", "Sample Type", "Isolation Site", "Host Health State", "BioSample Host Health State", "BioSample Disease State", "Host_Colonization_Status_SD")
+    if disease == "healthy/no disease reported" or health == "healthy" or _HUMAN_HEALTHY.search(f"{submitted} ; {text}"):
+        return HUMAN_NON_CLINICAL
+    if re.search(r"[a-z]{3}", submitted) and not _NOT_A_DISEASE.search(submitted):
+        return HUMAN_CLINICAL
+    stated = _NEGATED.sub(" ", text)
+    if _CLINICAL_WORDS.search(stated) or _HUMAN_CLINICAL.search(stated):
+        return HUMAN_CLINICAL
+    # What the specimen suggests holds for a cultured isolate, not for a metagenome.
+    if not _METAGENOME.search(_text(row, "Sample Type", "Isolation Source", "BioSample Title", "BioSample Description")) and (
+        str(row.get("Sample_Type_SD") or "") in _CLINICAL_SPECIMENS or str(row.get("Isolation_Site_SD") or "") in _CLINICAL_SITES
+    ):
+        return HUMAN_CLINICAL
+    return HUMAN_NOT_STATED
+
+
+def environment_label(row: Mapping[str, Any]) -> str:
+    """The setting of an environmental sample, from the submitted source first and the environment fields next."""
+    source = _text(row, "Isolation Source")
+    fields = _text(row, "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium")
+    text = f"{source} ; {fields}"
+    medium = str(row.get("Environment_Medium_SD") or "").strip()
+    broad = str(row.get("Environment_Broad_Scale_SD") or "").strip()
+    if medium == "laboratory" or (broad == "laboratory environment" and not medium):
+        return ENGINEERED if _REACTOR_TEXT.search(source) else LABORATORY
+    if "kefir" in source:
+        return "fermented food/beverage"
+    if _HEALTHCARE_TEXT.search(source):
+        return "healthcare-associated environment"
+    if _FOOD_PLANT_TEXT.search(source):
+        return FOOD_PROCESSING
+    if "mine drainage" in source:
+        return GEOLOGIC
+    if _SOIL_TEXT.search(source) and re.search(r"\bsoils?\b.*\b(?:near|beside|adjacent|around)\b", source):
+        return SOIL
+    if "factory/production facility" in _text(row, "Host Disease"):
+        return FOOD_PROCESSING
+    if medium in _WASTE_MEDIA or _WASTE_TEXT.search(source) or (broad == "wastewater/sewage" and not _REACTOR_TEXT.search(source)):
+        return WASTE
+    if _REACTOR_TEXT.search(source):
+        return ENGINEERED
+    if medium == "manure":
+        return AGRICULTURAL
+    if medium in _BUILT_MEDIA or _BUILT_TEXT.search(source):
+        return BUILT
+    if medium in _GROUND_MEDIA or (_GROUND_TEXT.search(source) and not _MARINE_TEXT.search(source) and not _GEOLOGIC_TEXT.search(source)):
+        return GROUND
+    # The source text outranks the environment fields, which are often filled for a whole project.
+    for named in (source, fields):
+        if _GEOLOGIC_TEXT.search(named) and not _MARINE_TEXT.search(source):
+            return GEOLOGIC
+        if _MARINE_TEXT.search(named) and not (named is source and _FRESH_TEXT.search(source) and broad == "freshwater environment"):
+            return MARINE
+        if _FRESH_TEXT.search(named):
+            return FRESH
+        if _SOIL_TEXT.search(named):
+            return SOIL
+    if medium in _SOIL_MEDIA:
+        return SOIL
+    if medium in _MARINE_MEDIA or broad in {"marine environment", "estuarine environment"}:
+        return MARINE
+    if medium in _FRESH_MEDIA or broad == "freshwater environment":
+        return FRESH
+    if broad in {"geologic/extreme environment", "geothermal environment"}:
+        return GEOLOGIC
+    if medium in _SEDIMENT_MEDIA:
+        return SEDIMENT
+    if medium == "air":
+        return AIR
+    if medium in _WATER_MEDIA or re.search(r"\baquatic\b", source):
+        return WATER
+    if broad == "terrestrial environment":
+        return SOIL
+    if broad in {"built environment", "built/urban environment", "air/built environment"}:
+        return BUILT
+    if broad == "agricultural environment" or _FARM_TEXT.search(source):
+        return AGRICULTURAL
+    if broad == "food-associated environment":
+        return FOOD_PROCESSING
+    if _HEALTHCARE_TEXT.search(fields):
+        return "healthcare-associated environment"
+    return ENVIRONMENT
+
+
+def named_host(row: Mapping[str, Any]) -> str:
+    """Human or animal when the submitted text names one kind only, for records without a standardized host."""
+    text = _text(row, "Isolation Source", "Host", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium")
+    human, animal = bool(_NAMED_HUMAN.search(text)), bool(_NAMED_ANIMAL.search(text))
+    return "" if human == animal else "human" if human else "animal"
+
+
+_ORGAN_TEXT = re.compile(r"\b(?:guts?|intestin\w*|c(?:a)?ec(?:a|al|um)|f(?:a)?eces|fa?ecal|lungs?|pyloric)\b")
+_SOLD_AS_FOOD = re.compile(r"\b(?:retail|foods?|meats?|treats?|sausages?|salted|frozen|dried|dehydrated|sticks?|minis|salad|offal|kimchi|cooked|raw|product|fillets?|spoilage)\b")
+_CROP_FARM = re.compile(r"\b(?:farms?|fields?)\b")
+_PIG = re.compile(r"\b(?:pigs?|swine|hogs?|pork|porcine)\b")
+_BIRD = re.compile(r"\b(?:chickens?|broilers?|poultry|turkeys?|avian|ducks?)\b")
+
+
+def correct_food_label(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
+    """Food rules match on the animal or crop name, so "chicken gut" was meat and every carcass swab was chicken."""
+    if "carcass" in raw and "swab" in raw and label == "poultry meat/product":
+        if _BIRD.search(raw) or row.get("Host_Class") == "Aves":
+            return label, ""
+        return ("pork/meat product" if _PIG.search(raw) or row.get("Host_Genus") == "Sus" else "meat product"), "food_label_corrected"
+    if _SOLD_AS_FOOD.search(raw):
+        return label, ""
+    if _ORGAN_TEXT.search(raw):
+        if named_host(row) == "human" or kind == "human" or re.search(r"\bdonor\b", raw):
+            return human_status(row), "food_label_corrected"
+        return ANIMAL_CLINICAL if _CLINICAL_WORDS.search(_NEGATED.sub(" ", raw)) else ANIMAL, "food_label_corrected"
+    if _CROP_FARM.search(raw) and not re.search(r"\b(?:raised|fresh)\b", raw):
+        return AGRICULTURAL, "food_label_corrected"
+    return label, ""
+
+
+def refine_label(row: Mapping[str, Any]) -> tuple[str, str]:
+    """The final label and the method, or an unchanged label with an empty method."""
+    source = str(row.get("Isolation_Source_SD") or "").strip()
+    raw = _text(row, "Isolation Source")
+    kind = host_kind(row)
+    if not source:
+        if raw == "pathogen.cl" and kind == "human":
+            return HUMAN_CLINICAL, "ncbi_clinical_package"
+        return source, ""
+    label = _MERGE.get(source, source)
+    if CATEGORY_BY_LABEL.get(label) == "Food":
+        corrected, method = correct_food_label(row, label, raw, kind)
+        if method:
+            return corrected, method
+    if source == "core":
+        label = _CORE_OF_FOOD.get(str(row.get("Sample_Type_SD") or ""), ENVIRONMENT)
+    if source == "milk" or source in _NO_SOURCE:
+        return "", "sample_material_router"
+    if source == "healthcare facility" and _HOSPITAL_OBJECT.search(raw):
+        return "healthcare-associated environment", "environment_split"
+    if label == ENVIRONMENT:
+        if _NOT_INFORMATIVE.match(raw):
+            return "", "non_source_descriptor_router"
+        if kind == "animal" and _ANIMAL_PART.search(raw) and not _SURROUNDINGS.search(raw):
+            return ANIMAL, "host_type_split"
+        if kind == "human" and _HUMAN_PART.search(raw) and not _SURROUNDINGS.search(raw):
+            return human_status(row), "clinical_evidence_split"
+        if kind == "human" and raw == "clinical laboratory":
+            return HUMAN_CLINICAL, "clinical_evidence_split"
+        label = environment_label(row)
+        return label, "environment_split" if label != source else ""
+    if label in {COMBINED, HOST_ASSOCIATED}:
+        sample_type = str(row.get("Sample_Type_SD") or "").strip()
+        if kind != "human" and sample_type in _FOOD_BY_SAMPLE_TYPE:
+            return _FOOD_BY_SAMPLE_TYPE[sample_type], "sample_type_names_source"
+        if kind == "human":
+            return human_status(row), "clinical_evidence_split"
+        if kind == "animal":
+            health = str(row.get("Host_Health_State_SD") or "")
+            clinical = label == COMBINED or (source == "host-associated context" and (health == "diseased" or bool(_CLINICAL_WORDS.search(_NEGATED.sub(" ", raw)))))
+            return ANIMAL_CLINICAL if clinical else ANIMAL, "clinical_evidence_split"
+        if kind == "plant":
+            return PLANT, "host_type_split"
+        if kind == "other":
+            return OTHER_HOST, "host_type_split"
+        if _POULTRY_CUT.search(raw):
+            return "poultry meat/product", "sample_type_names_source"
+        if sample_type.startswith(_PLACE_SAMPLE_TYPES):
+            place = environment_label(row)
+            if place != ENVIRONMENT:
+                return place, "sample_type_names_source"
+        if sample_type in _SOURCE_BY_SAMPLE_TYPE:
+            return _SOURCE_BY_SAMPLE_TYPE[sample_type], "sample_type_names_source"
+        if sample_type.startswith(_PLACE_SAMPLE_TYPES):
+            return ENVIRONMENT, "sample_type_names_source"
+        if str(row.get("Isolation_Site_SD") or "") in {"leaf tissue", "plant root/rhizosphere"}:
+            return PLANT, "host_type_split"
+        informative = _SPECIMEN_TEXT.search(raw) or _HOST_TEXT.search(raw) or row.get("Isolation_Site_SD")
+        if _SWABBED_OBJECT.search(raw) or (not informative and not _OTHER_HOST_TEXT.search(raw) and not _ANIMAL_TEXT.search(raw) and (row.get("Environment_Medium_SD") or row.get("Environment_Broad_Scale_SD"))):
+            place = environment_label(row)
+            if place != ENVIRONMENT or _SWABBED_OBJECT.search(raw):
+                return place, "environment_split"
+        named = raw or _text(row, "Host")
+        if _OTHER_HOST_TEXT.search(named):
+            return OTHER_HOST, "host_type_split"
+        if label == HOST_ASSOCIATED and _ANIMAL_TEXT.search(named):
+            return ANIMAL, "host_type_split"
+        # Sample types such as "cold seep" were read as host material.
+        if not row.get("Isolation_Site_SD") and re.search(r"\b(?:hydrothermal|cold seeps?)\b", named):
+            return environment_label(row), "environment_split"
+        # No standardized host, but the text can still name one ("pig feces", "mouse gut").
+        named_kind = named_host(row)
+        if named_kind == "human":
+            return human_status(row), "clinical_evidence_split"
+        if named_kind == "animal":
+            return ANIMAL_CLINICAL if _CLINICAL_WORDS.search(_NEGATED.sub(" ", raw)) else ANIMAL, "clinical_evidence_split"
+        label = COMBINED
+    if label == PLANT and not kind and _FACTORY_PLANT.search(raw) and not _PLANT_PART.search(raw):
+        return environment_label(row), "environment_split"
+    return label, "merged_label" if label != source else ""
+
+
+def source_category(row: Mapping[str, Any]) -> tuple[str, str]:
+    """Broad category and the evidence it rests on."""
+    label = str(row.get("Isolation_Source_SD") or "").strip()
+    kind = host_kind(row)
+    if label:
+        # A hospital is where the person was sampled; the source of the isolate is the person.
+        if label == "healthcare facility" and kind == "human":
+            return "Human", "host"
+        return CATEGORY_BY_LABEL.get(label, ""), "isolation_source"
+    if not kind:
+        return "", "missing"
+    category = {"human": "Human", "animal": "Animal", "plant": "Plant", "other": "Other host (alga, fungus, protist)"}[kind]
+    if _text(row, "Host") or kind == "human":
+        return category, "host_only"
+    # The host was read from Isolation Source, so "chicken" or "cucumber" may be food.
+    if kind == "plant" or row.get("Host_Genus") in _FOOD_ANIMALS or (row.get("Host_Class") in _FOOD_CLASSES and not row.get("Host_Genus")) or (
+        row.get("Host_Class") in _FOOD_CLASSES - {"Aves", "Mammalia"}
+    ):
+        return "", "animal_or_food_not_stated"
+    return category, "host_only"
+
+
+def categorize_source(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[str, str]) -> None:
+    # A label found in the first round, such as a food, can need the checks of the second.
+    for _ in range(2):
+        label, method = refine_label(row)
+        if method and label != str(row.get("Isolation_Source_SD") or "").strip():
+            _set(row, "Isolation_Source_SD", label, method, lambda value: BROAD_BY_LABEL.get(value) or broad(value), ontology_ids)
+            if method == "food_label_corrected":
+                raw = _text(row, "Isolation Source")
+                sample = {"poultry meat": "gut content" if re.search(r"\bguts?\b", raw) else "tissue", "chicken carcass": "carcass swab", "beef": "tissue"}.get(str(row.get("Sample_Type_SD") or ""))
+                if sample:
+                    _set(row, "Sample_Type_SD", sample, method, broad, ontology_ids)
+    row["Source_Category_SD"], row["Source_Category_SD_Method"] = source_category(row)
