@@ -2033,7 +2033,8 @@ def normalize_managed_metadata_row(
     if metadata_value_is_missing(normalized.get("Host")):
         scientific_name, found_in = scientific_host(normalized)
         named = standardize_host_metadata(scientific_name) if scientific_name else {}
-        if named.get("Host_TaxID") and taxonkit_host_lineage(named["Host_TaxID"]).get("Host_Superkingdom") == "Eukaryota":
+        same_genus = str(named.get("Host_SD") or "").lower().split(" ")[0] == scientific_name.lower().split(" ")[0]
+        if named.get("Host_TaxID") and same_genus and taxonkit_host_lineage(named["Host_TaxID"]).get("Host_Superkingdom") == "Eukaryota":
             host_standardization = {**named, "Host_SD_Method": found_in, "Host_SD_Confidence": "medium"}
             host_source_value = scientific_name
     if not host_standardization.get("Host_TaxID"):
@@ -3196,7 +3197,7 @@ def microbial_self_descriptor_context(value: Any) -> tuple[str, str] | None:
         return None
     for term in MICROBIAL_SELF_DESCRIPTOR_TERMS:
         normalized_term = normalize_standardization_lookup(term)
-        if re.search(rf"(^|\s){re.escape(normalized_term)}(\s|$)", cleaned):
+        if word_pattern(normalized_term).search(cleaned):
             return "microbial self/lab culture descriptor", "pure/single culture"
     return None
 
@@ -5038,6 +5039,17 @@ def enrich_host_standardization(value: Any, host: Mapping[str, str]) -> dict[str
     return enriched
 
 
+@lru_cache(maxsize=None)
+def word_pattern(words: str) -> re.Pattern[str]:
+    """The words between spaces. Python's own pattern cache holds 512, so thousands of names were compiled again for every genome."""
+    return re.compile(rf"(^|\s){re.escape(words)}(\s|$)")
+
+
+@lru_cache(maxsize=None)
+def bounded_pattern(words: str) -> re.Pattern[str]:
+    return re.compile(rf"\b{re.escape(words)}\b")
+
+
 def standardize_host_metadata(value: Any) -> dict[str, str]:
     original = "" if value is None else str(value).strip()
     if metadata_value_is_missing(original):
@@ -5132,8 +5144,7 @@ def standardize_host_metadata(value: Any) -> dict[str, str]:
                 "Host_Review_Status": "approved" if candidate in HOST_APPROVED_RULE_METHOD else "accepted",
             }
     for key, (name, taxid) in HOST_SUBSTRING_SYNONYMS.items():
-        pattern = rf"(^|\s){re.escape(key.replace('.', ''))}(\s|$)"
-        if re.search(pattern, compact):
+        if word_pattern(key.replace(".", "")).search(compact):
             return {
                 "Host_SD": name,
                 "Host_TaxID": taxid,
@@ -5141,7 +5152,7 @@ def standardize_host_metadata(value: Any) -> dict[str, str]:
                 "Host_SD_Confidence": "high",
             }
     for key, (name, taxid) in HOST_CONTEXT_SYNONYMS.items():
-        if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
+        if word_pattern(key).search(cleaned):
             return {
                 "Host_SD": name,
                 "Host_TaxID": taxid,
@@ -5149,7 +5160,7 @@ def standardize_host_metadata(value: Any) -> dict[str, str]:
                 "Host_SD_Confidence": "medium",
             }
     for key, (name, taxid) in HOST_BROAD_SYNONYMS.items():
-        if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
+        if word_pattern(key).search(cleaned):
             return {
                 "Host_SD": name,
                 "Host_TaxID": taxid,
@@ -5205,7 +5216,7 @@ def standardize_host_from_metadata_context(row: Mapping[str, Any]) -> dict[str, 
             host["_Host_Source_Value"] = str(value).strip()
             return host
         for key, (name, taxid) in {**HOST_CONTEXT_SYNONYMS, **HOST_BROAD_SYNONYMS}.items():
-            if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
+            if word_pattern(key).search(cleaned):
                 confidence = "medium" if key in HOST_CONTEXT_SYNONYMS else "low"
                 return {
                     "Host_SD": name,
@@ -5659,10 +5670,10 @@ def isolation_source_material_context(value: Any) -> str:
     if cleaned in STANDALONE_PLANT_CONTEXT_SOURCE_TERMS:
         return "plant-associated material"
     if re.search(r"\b(?:plant|host|tissue|leaf|root|stem|rhizosphere)\b", cleaned) and any(
-        re.search(rf"\b{re.escape(term)}\b", cleaned) for term in STANDALONE_PRODUCE_TERMS
+        bounded_pattern(term).search(cleaned) for term in STANDALONE_PRODUCE_TERMS
     ):
         return "plant-associated material"
-    if any(re.search(rf"\b{re.escape(term)}\b", cleaned) for term in STANDALONE_PRODUCE_TERMS) and PRODUCE_FOOD_CONTEXT_PATTERN.search(cleaned):
+    if any(bounded_pattern(term).search(cleaned) for term in STANDALONE_PRODUCE_TERMS) and PRODUCE_FOOD_CONTEXT_PATTERN.search(cleaned):
         return "plant/produce food product"
     if PLANT_CONTEXT_SOURCE_PATTERN.search(cleaned) and re.search(r"\b(?:associated|surface|tissue)\b", cleaned):
         return "plant-associated material"
@@ -5695,7 +5706,7 @@ def isolation_source_material_context(value: Any) -> str:
     if re.search(r"\b(csf|cerebrospinal fluid)\b", cleaned):
         return "cerebrospinal fluid"
     for key, standardized in sorted(ISOLATION_SOURCE_CONTEXT_OVERRIDES.items(), key=lambda item: len(item[0]), reverse=True):
-        if re.search(rf"(^|\s){re.escape(key)}(\s|$)", cleaned):
+        if word_pattern(key).search(cleaned):
             return standardized
 
     if cleaned == "poultry":
