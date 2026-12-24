@@ -537,6 +537,7 @@
       <p class="section-note">Safe cleanup for regenerable outputs only. Active canonical data and Docker volumes are not removed.</p>
     </div>
     <div class="health-strip top-gap">
+      <div class="health-card"><strong>{{ backup.day or "No backup yet" }}</strong><span>Last backup{% if backup.size %}, {{ backup.size }}{% endif %}{% if backup.warning %}: needs attention{% if backup.failed %}, failed on {{ backup.failed }}{% endif %}{% endif %}</span></div>
       <div class="health-card"><strong>{{ retention.reclaimable_bytes_label }}</strong><span>Estimated reclaimable</span></div>
       <div class="health-card"><strong>{{ retention.removable_global_insight_snapshots }} / {{ retention.global_insight_snapshots }}</strong><span>Global Insights snapshots removable</span></div>
       <div class="health-card"><strong>{{ retention.removable_canonical_reports }} / {{ retention.canonical_reports }}</strong><span>Canonical report caches removable</span></div>

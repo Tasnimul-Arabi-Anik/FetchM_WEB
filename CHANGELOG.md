@@ -10,6 +10,7 @@ The labels do not change (rule version `sha256:1e075a1e2acabf21`).
 
 - **Files of sequence downloads and quality checks are deleted 7 days after the job finishes.** The pages for starting a job, the job list, the job page, the e-mail and Help say so. The same job can be run again at any time.
 - The website and the worker that refreshes the genomes every two weeks now run the same code. They were two branches before.
+- Administrators see the day of the last backup, with a warning when it is old or failed.
 - The refresh worker locked tables of the genome database every few seconds. It now sets the database up once, so backups no longer break.
 
 ## 2026-12-25, night: clearer pages

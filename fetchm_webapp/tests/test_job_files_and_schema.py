@@ -61,6 +61,17 @@ class JobFiles(unittest.TestCase):
         self.assertIn(b"kept for 7 days", self.client.get("/help").data)
 
 
+class BackupStatus(unittest.TestCase):
+    def test_warns_when_missing_old_or_failed(self):
+        with isolated_initialized_app_client():
+            path = Path(app.DATA_DIR) / "backup_status.json"
+            self.assertTrue(app.backup_status()["warning"])
+            for text, warning in ((f'{{"finished_at": "{days_ago(2)}", "size": "20G", "failed_at": null}}', False), (f'{{"finished_at": "{days_ago(10)}"}}', True),
+                                  (f'{{"finished_at": "{days_ago(2)}", "failed_at": "{days_ago(0)}"}}', True), ("broken", True), ("[]", True)):
+                path.write_text(text)
+                self.assertEqual(app.backup_status()["warning"], warning, text)
+
+
 class SchemaOnce(unittest.TestCase):
     def test_statements_that_lock_tables_run_once(self):
         connection = MagicMock()

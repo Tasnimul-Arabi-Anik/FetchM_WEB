@@ -26964,6 +26964,17 @@ def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_tha
     }
 
 
+def backup_status() -> dict[str, Any]:
+    """What the weekly backup wrote about itself. A backup older than nine days, or a failed one, is a warning."""
+    try:
+        saved = json.loads((DATA_DIR / "backup_status.json").read_text(encoding="utf-8"))
+        finished = parse_utc(str(saved["finished_at"])) if saved.get("finished_at") else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        saved, finished = {}, None
+    late = finished is None or utc_now_dt() - finished > timedelta(days=9)
+    return {"day": readable_day(finished.isoformat()) if finished else "", "size": str(saved.get("size") or ""), "warning": late or bool(saved.get("failed_at")), "failed": readable_day(saved.get("failed_at"))}
+
+
 def cleanup_generated_artifacts(*, keep_global_insights: int = 2, report_older_than_days: int = 14, job_older_than_days: int = JOB_FILE_DAYS) -> dict[str, Any]:
     summary = retention_cleanup_summary(
         keep_global_insights=keep_global_insights,
@@ -28299,6 +28310,7 @@ def admin_dashboard() -> str:
         observability=build_observability_dashboard(),
         storage=build_admin_storage_summary(),
         retention=retention_cleanup_summary(),
+        backup=backup_status(),
         deployment=build_deployment_status(),
         release_gate=build_release_gate_summary(dataset_pipeline, admin_summary),
         canonical_release_gate=canonical_release_gate,
