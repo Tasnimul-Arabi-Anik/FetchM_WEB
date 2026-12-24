@@ -4,9 +4,9 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live: sequences straight from NCBI, a map, and one page for all genomes
+## 2026-12-25, night: sequences straight from NCBI, a map, and one page for all genomes
 
-The labels do not change (rule version `sha256:1e075a1e2acabf21`).
+Code `87103ed`, live since 03:42. The labels do not change (rule version `sha256:1e075a1e2acabf21`).
 
 - **Sequences come from NCBI straight to your computer, without an account or a queue.** Every Explore tab has them for the genomes you filtered: one ZIP for up to 100 genomes, several for up to 1,000, and above that the accession list with the commands for NCBI's Datasets program. The page tells the expected size.
 - The signed-in page stays for quality checks and for files sorted into folders on our server.
