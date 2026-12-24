@@ -4,9 +4,9 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live: `2026.12-full-records-v2`
+## 2026-12-24, evening: `2026.12-full-records-v2`
 
-Rule version `sha256:a59e04803e2a52ee`, made for snapshot `20261221T180038Z_genbank_bacteria_root`. Numbers are from a full read-only run over all 3,832,506 genomes.
+Rule version `sha256:a59e04803e2a52ee`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 18:40. It replaces v1.1 below. All 3,832,506 genomes were rewritten.
 
 **Details of the wrong sample removed**
 - About 47,000 genomes carried the host, place, date or disease of another sample. Older lookups read Japanese and European sample numbers (SAMD, SAMEA) as the American number with the same digits. Every genome now has the details of its own sample.
