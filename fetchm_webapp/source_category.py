@@ -113,7 +113,7 @@ _ANIMAL_TEXT = re.compile(r"\b(?:sponges?|grubs?|corals?|oysters?|insects?|honey
 # Named in Isolation Source alone, these can be the living animal or meat, fish or shellfish on sale.
 _NAMED_HUMAN = re.compile(r"\b(?:humans?|homo sapiens|patients?|infants?|child(?:ren)?|adults?|women|woman|volunteers?|participants?|g dna)\b")
 _NAMED_ANIMAL = re.compile(
-    r"\b(?:animals?|mouse|mice|rats?|rodents?|pigs?|piglets?|swine|porcine|cattle|cows?|bovine|calf|calves|buffalo|yaks?|chickens?|poultry|broilers?|hens?|birds?|pigeons?|ducks?|"
+    r"\b(?:animals?|mouse|mice|rats?|rodents?|pigs?|piglets?|swine|porcine|cattle|cows?|bovine|calf|calves|buffalo|yaks?|chickens?|poultry|broilers?|hens?|birds?|pigeons?|ducks?|pets?|"
     r"goose|geese|turkeys?|avian|gallus gallus|bos taurus|sus scrofa|ovis aries|capra hircus|equus caballus|felis catus|odocoileus|cervus|pan paniscus|gorilla|thylogale|pademelons?|petaurus|petauroides|gliders?|antilocapra|castor canadensis|ursus|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
     r"pan troglodytes|gorillas?|baboons?|lemurs?|bats?|fish|shrimps?|oysters?|insects?|larvae|mosquito(?:es)?|ticks?|termites?|bees?|honeybees?|worms?|waxworms?|snails?|snakes?|"
     r"lizards?|frogs?|toads?|amphibians?|tortoises?|turtles?|elephants?|pandas?|seals?|whales?|dolphins?|kangaroos?|marmots?|wildlife)\b"
@@ -192,6 +192,12 @@ def host_kind(row: Mapping[str, Any]) -> str:
     return "animal"
 
 
+_SAYS_NOTHING = re.compile(
+    r"^(?:'?miss?ing'?|unko?n?w?o?n\w*|undefined?|homo sapiens|humans?|cellular organisms.*|bacteri(?:a|al|um)|clostridia|reservoir|invasive status|urine|blood|f(?:a)?ecal|stool|wound|"
+    r"clinical or host[- ]associated.*|clinical (?:human )?(?:sample|isolate)s?|human clinical sample|late pregnancy|pregnan\w*|sample|isolate)$"
+)
+
+
 def human_status(row: Mapping[str, Any]) -> str:
     """Clinical only with evidence of illness, non-clinical only with evidence of health or carriage."""
     disease = str(row.get("Host_Disease_SD") or "").strip()
@@ -200,9 +206,9 @@ def human_status(row: Mapping[str, Any]) -> str:
     if (disease and disease != "healthy/no disease reported") or health == "diseased":
         return HUMAN_CLINICAL
     text = _text(row, "Isolation Source", "Sample Type", "Isolation Site", "Host Health State", "BioSample Host Health State", "BioSample Disease State", "Host_Colonization_Status_SD")
-    if disease == "healthy/no disease reported" or health == "healthy" or _HUMAN_HEALTHY.search(f"{submitted} ; {text}"):
+    if disease == "healthy/no disease reported" or health == "healthy" or re.search(r"\b(?:no (?:known |apparent )?disease|disease[- ]free|non[- ]?clinical|(?:not|non)[- ]?diseased)\b", submitted) or _HUMAN_HEALTHY.search(f"{submitted} ; {text}"):
         return HUMAN_NON_CLINICAL
-    if re.search(r"[a-z]{3}", submitted) and not _NOT_A_DISEASE.search(submitted):
+    if re.search(r"[a-z]{3}", submitted) and not _NOT_A_DISEASE.search(submitted) and not _SAYS_NOTHING.match(submitted):
         return HUMAN_CLINICAL
     stated = _NEGATED.sub(" ", text)
     if _CLINICAL_WORDS.search(stated) or _HUMAN_CLINICAL.search(stated):
@@ -377,7 +383,7 @@ def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: st
         re.search(r"\b(?:sponges?|corals?)\b", raw)
     ):
         return ANIMAL, "host_type_split"
-    if label == ANIMAL and re.search(r"\b(?:boot|drag|overshoes?|litter)\b", raw):
+    if label == ANIMAL and (re.search(r"\b(?:boot|drag|overshoes?|litter)\b", raw) or (raw.startswith("environmental") and "manure" in _text(row, "Environment Medium"))):
         return AGRICULTURAL, "environment_split"
     if label == GROUND and re.search(r"\bsub ?seafloor\b|\bmarine sediment\b", _text(row, "Isolation Source", "Environment (Local Scale)", "Environment Medium")):
         return MARINE, "environment_split"
@@ -551,11 +557,13 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
     """A label from the other submitted fields, for a genome whose isolation source gave none."""
     kind, source_type = host_kind(row), _clean(row.get("Submitted Source Type"))
     raw, host = _text(row, "Isolation Source"), _text(row, "Host") if not kind else ""
-    label = ifsac_source(_clean(row.get("Submitted IFSAC Category")), source_type)
+    label = "" if "food-farm_env" in str(row.get("Submitted Package") or "") else ifsac_source(_clean(row.get("Submitted IFSAC Category")), source_type)
     if label:
         return label, "submitted_ifsac_category"
     if source_type == "food" and (label := ifsac_source(raw, "food")):
         return label, "submitted_source_type"
+    if "food-farm_env" in str(row.get("Submitted Package") or ""):
+        return AGRICULTURAL, "ncbi_package"
     if source_type in {"food", "food/product", "animal feed"}:
         return "animal feed" if "feed" in source_type else "food/food product", "submitted_source_type"
     # Words in the isolation source or host that no rule knew as a whole, such as "saltern" or "drinking water pipe 3".
@@ -601,7 +609,20 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
             return COMBINED if re.search(r"\bhost|animal part", text) else ANIMAL, method
     if source_type == "environmental" and not kind:
         return ENVIRONMENT, "submitted_source_type"
+    food_package = re.search(r"\.(food-human_foods|food-animal|food-prod_facility|agriculture)\b", str(row.get("Submitted Package") or ""))
+    if food_package:
+        return {"food-human_foods": "food/food product", "food-animal": "animal feed", "food-prod_facility": FOOD_PROCESSING, "agriculture": AGRICULTURAL}[food_package[1]], "ncbi_package"
     return "", ""
+
+
+_NEVER_FOOD_ORDERS = {
+    "Rodentia", "Chiroptera", "Carnivora", "Primates", "Eulipotyphla", "Diptera", "Siphonaptera", "Ixodida", "Phthiraptera", "Strigiformes", "Falconiformes", "Accipitriformes",
+    "Psittaciformes", "Charadriiformes", "Passeriformes", "Pelecaniformes", "Suliformes", "Ciconiiformes", "Squamata", "Testudines", "Proboscidea",
+}
+_LIVING_ANIMAL = re.compile(
+    r"^(?:wild|feral|diseased|healthy|clinically healthy|sick|dead|zoo[- ]kept|carrier|laying|breeder)\b|\b(?:feathers?|embryos?|droppings?|pups?|live wild|breeders?|flocks?|"
+    r"with colibacillosis|population|sow|calf colony)\b"
+)
 
 
 def source_category(row: Mapping[str, Any]) -> tuple[str, str]:
@@ -613,7 +634,7 @@ def source_category(row: Mapping[str, Any]) -> tuple[str, str]:
         if label == "healthcare facility" and kind == "human":
             return "Human", "host"
         method = str(row.get("Isolation_Source_SD_Method") or "")
-        if not method.startswith(("submitted_", "host_text")):
+        if not method.startswith(("submitted_", "host_text", "ncbi_package")):
             method = evidence_method(str(row["Source_Text_Field"])) if row.get("Source_Text_Field") else "isolation_source"
         return CATEGORY_BY_LABEL.get(label, ""), method
     if not kind:
@@ -623,6 +644,8 @@ def source_category(row: Mapping[str, Any]) -> tuple[str, str]:
         return (category, "ncbi_package") if category else ("", "missing")
     category = {"human": "Human", "animal": "Animal", "plant": "Plant", "other": "Other host (alga, fungus, protist)"}[kind]
     if _text(row, "Host") or kind == "human":
+        return category, "host_only"
+    if kind == "animal" and (row.get("Host_Order") in _NEVER_FOOD_ORDERS or _LIVING_ANIMAL.search(_text(row, "Isolation Source"))):
         return category, "host_only"
     # The host was read from Isolation Source, so "chicken" or "cucumber" may be food.
     if kind == "plant" or row.get("Host_Genus") in _FOOD_ANIMALS or (row.get("Host_Class") in _FOOD_CLASSES and not row.get("Host_Genus")) or (
