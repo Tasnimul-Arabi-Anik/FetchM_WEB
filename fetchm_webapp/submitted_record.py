@@ -149,7 +149,7 @@ def submitted_details(biosample: Mapping[str, Any]) -> dict[str, str]:
         for name in SPECIMEN_FIELDS:
             # "Source" can also name the laboratory that sent the strain.
             text = attributes.get(name, "").lower().replace("_", " ")
-            if len(text) < 80 and (_MATERIAL.search(text) or (name != "source" and _SPECIMEN.search(text))):
+            if len(text) < 80 and not (name.startswith("samp_") and re.fullmatch(r"(?:environmental |food )?(?:swabs?|specimens?|samples?|swab specimens?)", text)) and (_MATERIAL.search(text) or (name != "source" and _SPECIMEN.search(text))):
                 details["Isolation Source"] = attributes[name]
                 break
     if "Host Health State" not in details:

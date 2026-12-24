@@ -286,7 +286,7 @@ def environment_label(row: Mapping[str, Any]) -> str:
         return SEDIMENT
     if medium == "air":
         return AIR
-    if medium in _WATER_MEDIA or re.search(r"\baquatic\b", source):
+    if medium in _WATER_MEDIA or re.search(r"\baquatic\b|\bballast\b", source):
         return WATER
     if broad == "terrestrial environment":
         return SOIL

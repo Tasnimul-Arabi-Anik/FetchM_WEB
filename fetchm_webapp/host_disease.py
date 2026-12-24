@@ -17,8 +17,8 @@ from typing import Any, Mapping
 from source_review import _set
 
 # "Invasive disease" says how ill the person was; the genome says of what.
-_INVASIVE = re.compile(r"^(?:adult |acute |other )?invasive(?: \w+){0,2} (?:diseases?|infections?)\b(?!.*\bnon\b)|^invasive(?: \((?:unspecified|other|/)+\))?$|^inv$|^symptomatic infections?$")
-_STREPTOCOCCAL = re.compile(r"^streptococcal? (?:infections?|diseases?)$|^streptococcus \w+ (?:infections?|diseases?)$")
+_INVASIVE = re.compile(r"^(?:adult |acute |other )?invasive(?: \w+){0,2} (?:diseases?|infections?)\b(?!.*\bnon\b)|^invasive(?: \((?:unspecified|other|/)+\))?$|^inv$")
+_STREPTOCOCCAL = re.compile(r"^streptococcal? (?:infections?|diseases?)$|^symptomatic infections?$|^streptococcus \w+ (?:infections?|diseases?)$")
 _OF_SPECIES = {
     # species: invasive disease, any infection named after the genus
     "Streptococcus pyogenes": ("invasive group A streptococcal disease", "group A streptococcal infection"),
@@ -32,7 +32,7 @@ _KEYWORDS = (
     "infection", "infections", "bloodstream", "bacteremia", "bacteraemia", "septicemia", "septicaemia", "pneumonia", "pneumococcal", "gastroenteritis", "meningitis", "diarrhea", "diarrhoea",
     "urethritis", "endocarditis", "osteomyelitis", "peritonitis", "tuberculosis", "salmonellosis", "typhoid", "urinary", "respiratory", "disease", "mastitis", "bronchitis", "conjunctivitis",
 )
-_WORDS = frozenset(_KEYWORDS) | {"infected", "infecting", "diseased", "diseases", "respiration"}
+_WORDS = frozenset(_KEYWORDS) | {"infected", "infecting", "diseased", "diseases", "respiration", "pneumoniae", "ureteritis", "infectious", "infective"}
 
 
 def _one_letter_off(word: str, wanted: str) -> bool:
@@ -81,7 +81,6 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\binvasive (?:group a strep\w*|gas)\b(?: disease| infections?)?|\bigas\b", "invasive group A streptococcal disease"),
     (r"\bgroup a strep\w* (?:disease|infections?)\b", "group A streptococcal infection"),
     (r"\bgroup b strep\w* (?:disease|infections?)\b", "group B streptococcal infection"),
-    (r"\b(?:stec|vtec|ehec)(?:/stec)?\b(?: infections?| disease)?|\bshiga ?toxin\w*(?: producing)? e(?:scherichia|\.)? ?coli\b(?: infections?| disease)?", "Shiga toxin-producing Escherichia coli infection"),
     (r"\brickettsiosis\b", "rickettsiosis"),
     (r"\bintra ?uterine infection\b|\bendometrial inflammation\b", "endometritis"),
     (r"\blung abscess(?:es)?\b|\bpulmonary abscess(?:es)?\b", "lung abscess"),
@@ -200,7 +199,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:skin(?:,|/| and| or)? ?(?:soft|toft)[ -]?(?:tissues?)?(?: structure)?|skin/soft tissue|soft tissue) infections?\b|\bssti\b|\bcellulitis\b|\berysipelas\b|\bimpetigo\b|\bskin abscess(?:es)?\b|\bpyoderma(?:titis)?\b", "skin and soft tissue infection"),
     (r"\bskin infect\w*\b", "skin infection"),
     (r"\bwound infections?\b|\binfected wounds?\b", "wound infection"),
-    (r"\b(?:intra ?abdominal|abdominal) infections?\b|^iai$", "intra-abdominal infection"),
+    (r"\b(?:intra ?abdominal|abdominal|peritoneal(?: fluid)?) infections?\b|^iai$", "intra-abdominal infection"),
     (r"\b(?:egg |septic )?peritonitis\b", "peritonitis"),
     (r"\bappendicitis\b", "appendicitis"),
     (r"\bcholecystitis\b", "cholecystitis"),
@@ -301,6 +300,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"^(?:internal |perianal |cutan(?:eous)? )?abscess(?:es)?$", "abscess"),
 ))
 _CLASSES = tuple((re.compile(pattern), label) for pattern, label in (
+    (r"\b(?:stec|vtec|ehec)(?:/stec)?\b(?: infections?| disease)?|\bshiga ?toxin\w*(?: producing)? e(?:scherichia|\.)? ?coli\b(?: infections?| disease)?", "Shiga toxin-producing Escherichia coli infection"),
     (r"\b(?:nosocomial|h(?:ospital|opsital) (?:acquired|aqcuired)|health ?care associated) infections?\b|^hai$", "healthcare-associated infection"),
     (r"\b(?:cancers?|carcinoma|neoplasms?|tumou?rs?|malignancies)\b", "neoplasm/cancer"),
     (r"^(?:respiratory|lung|pulmonary|chronic lung) diseases?$", "respiratory disease"),

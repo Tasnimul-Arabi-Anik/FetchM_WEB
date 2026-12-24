@@ -134,6 +134,9 @@ def _sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
                 named = earlier if earlier in FOOD_LABELS and "carcass" in earlier else _MEAT_OF_HOST.get(str(row.get("Host_Genus") or str(row.get("Host_SD") or "").split(" ")[0]), "")
                 return named or general, "food_commodity"
             return general, "food_commodity"
+        meat = _MEAT_OF_HOST.get(str(row.get("Host_Genus") or ""), "")
+        if meat and str(row.get("Isolation_Source_SD") or "").endswith("meat/product") and re.search(r"\b(?:thighs?|drumsticks?|breasts?|wings?|skinless)\b", " ".join(text for _, text in texts)):
+            return meat, "food_commodity"
     label, kind, column = first_material(texts, category in HOST_GROUPS)
     if label and not (category == "Food" and kind == ENVIRONMENT):
         return _refine(label, row), "sample_material" if column in {"Sample Type", "Isolation Source"} else "sample_material_" + re.sub(r"[^a-z]+", "_", column.lower().removeprefix("submitted ")).strip("_")
@@ -277,6 +280,8 @@ def fill_category(row: dict[str, Any], *, broad: Any) -> bool:
             label = next((name for name, pattern in _NATURAL_LABELS if pattern.search(found)), "environmental material")
         if label.startswith("human") and (row.get("Host_Disease_SD") or row.get("Host_Health_State_SD") == "diseased"):
             label = "human clinical material"
+        if label == "animal-associated material" and (str(row.get("Host_Disease_SD") or "") not in {"", "healthy/no disease reported"} or row.get("Host_Health_State_SD") == "diseased"):
+            label = "animal clinical material"
         if label:
             _put(row, "Isolation_Source_SD", label, "source_category")
             row["Isolation_Source_SD_Broad"] = broad(label)
