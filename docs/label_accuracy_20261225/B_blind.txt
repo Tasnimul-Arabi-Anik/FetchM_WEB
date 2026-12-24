@@ -1,0 +1,100 @@
+1|US|2016||cl|feces||I
+2|US|2011||eng|bioreactor content||I
+3|China|2017|Hs|hc|blood|neoplasm/cancer|I
+4|Spain|2008||marine|seawater||I
+5|China|2017|Gallus gallus|animal feed|animal feed|salmonellosis|I
+6|US|2026|Hs|hc|pus/abscess material||I
+7|US|2024|Dog|ac|wound/lesion specimen||I
+8|China|2013|Hs|hc||skin and soft tissue infection|I
+9|US|2025||plant/produce food product|fruit (type not stated)||I
+10|Russia|2022|Apis mellifera|aa|gut content||I
+11|US|2013|Hs|hc|nasal specimen|otitis media|I
+12|China|2016|Hs|hc|rectal/perianal swab||I
+13||||waste|compost||I
+14|US|2013||ground|groundwater||M
+15|Portugal|2021||soil|soil||I
+16|US|2016|Dog|aa|biopsy/tissue||I
+17|||Hs|hc|wound/lesion specimen|cystic fibrosis|I
+18|US|2022|Hs|hs|skin swab||I
+19|US|2014||pork/meat product|pork||I
+20|Jordan|2017|Triticum turgidum|pl|plant endosphere||I
+21|Uganda|2023|Hs|hc|throat/oropharyngeal specimen|gonorrhea|I
+22|Australia|2008||waste|activated sludge||M
+23|US|2025||soil|soil||I
+24|US|2005|Rattus norvegicus|aa|||I
+25|Libya|2011||soil|soil||I
+26||2012||built|environmental surface/swab||I
+27|Canada|2024|Hs|hc|blood||I
+28|Belgium|||cl||urinary tract infection|I
+29|China|2022||soil|desert soil/sand||M
+30|South Korea|2026||plant/produce food product|leafy greens (other)||I
+31|US|2007|Hs|hc|tracheal/bronchial aspirate|infectious disease|I
+32|Australia|2015|Platyzosteria|aa|biopsy/tissue||
+33|US|2022||food processing environment|environmental surface/swab||I
+34|China||Sus scrofa|aa|fecal swab||I
+35|France|2023|Hs|hc|urine|urinary tract infection|I
+36|France|2017|Hs|hc|blood|sepsis/bacteremia|I
+37|China|2021||soil|soil||I
+38|China|2015|Hs|hc|blood|salmonellosis|I
+39|US|2013||plant/produce food product|tree nut||I
+40|Czech Republic|2022|Hs|hc|blood|neoplasm/cancer|I
+41|US|2001||food/food product|ready-to-eat/mixed food||I
+42|China|2021||waste|activated sludge||I
+43|Australia|2012|Gallus gallus|ac|bone tissue|fowl cholera|I
+44|||Blatta orientalis|aa|||
+45|US|2024|Dog|aa|skin specimen||I
+46|US|2022|Hs|hc|body fluid/aspirate (not specified)||I
+47||2011|Oryctolagus cuniculus|aa|liver tissue||I
+48||2020||marine|||I
+49|China|2022||soil|rhizosphere soil||M
+50|Israel|2016|Singhiella simplex|aa|biopsy/tissue||
+51|Spain|2015||geo|biofilm||I
+52|China|2023|Hs|hc|wound exudate/discharge|abscess|I
+53|US|2010||meat product|sausage/processed meat||I
+54|France|2024||dairy food|cheese||I
+55|India|2010|||||I
+56|South Korea|||fermented food/beverage|fermented soybean/legume food||I
+57|South Korea|2025|Pectinodesmus pectinatus|ot|algal/seaweed tissue||I
+58|US|2022|Hs|hs|rectal/perianal swab||I
+59|US|2020|Equus caballus|ac|genital/reproductive tract swab|endometritis|I
+60|US|2026|Hs|hc|wound/lesion specimen||I
+61|Brazil|2012|Bt|ac||tuberculosis|I
+62|France|2017|Hs|hc|peritoneal/ascitic fluid|intra-abdominal infection|I
+63|China|2025|Elephas maximus|aa|feces||M
+64|US|2020|Nostoc linckia|fresh|fresh water||I
+65|US|2019||pork/meat product|pork||I
+66|Germany|2014|Myodes glareolus|aa|||I
+67|US|2014||meat product|meat (type not stated)||I
+68|Brazil|2018|Dog|ac|pus/abscess material|pyometra|I
+69|Taiwan|2017|Hs|hc||abscess|I
+70|Finland|2019|Bt|aa|biopsy/tissue||I
+71|US|2015||waste|activated sludge||M
+72|Viet Nam|2014||water|aquaculture/pond water||I
+73|China|2014||geo|||I
+74|US|2024|Hs|hc|wound/lesion specimen||I
+75|US|2019|Bt|ac|feces|enteritis|I
+76|China|2018|Hs|hc|wound/lesion specimen||I
+77|China|2019||marine|marine sediment||I
+78|Slovenia|2012|Dog|ac|medical device/catheter||I
+79|Spain|2018|Sus scrofa|aa|brain tissue||I
+80|Switzerland|2019|Felis catus|ac|bile|cholangitis|I
+81|Italy|2019|Caliscelis bonellii|aa|biopsy/tissue||M
+82|UK|2014|Gallus gallus|ac|blood|colibacillosis|I
+83|Germany|2019||eng|bioreactor content||M
+84|US|2020|Hs|hs|feces||I
+85|US|2009||fresh|sediment||I
+86|US|2025|Hs|hc|sputum||I
+87|China|2021||marine|seawater||I
+88|US|2018|Gallus gallus|ac|respiratory specimen|infectious disease|I
+89|Netherlands|2013|Hs|hc|feces|hemolytic uremic syndrome|I
+90|US|2015||waste|activated sludge||M
+91|Taiwan|2013||soil|soil||I
+92|Philippines|2023|Hs|hc|sputum|respiratory infection|I
+93|US|2022|Dog|aa|intestinal tissue||I
+94|Russia|2019|Hs|hc|clinical specimen (type not stated)|skin and soft tissue infection|I
+95|Canada|2001||dairy food|milk||I
+96|China|2014|Hs|hc|blood|enteritis|I
+97|China|2018|Hs|hc|clinical specimen (type not stated)||I
+98|US|2022|Hs|hc|body fluid/aspirate (not specified)||I
+99|China|2017|Hs|hc|peritoneal/ascitic fluid|sepsis/bacteremia|I
+100|US|2015|Hs|hc|ear specimen||I
