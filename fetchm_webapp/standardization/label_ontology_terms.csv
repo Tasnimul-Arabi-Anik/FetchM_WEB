@@ -67,6 +67,7 @@ Host_Disease_SD,Lemierre syndrome,MONDO:0015306,Lemierre syndrome,exact
 Host_Disease_SD,Lyme disease,MONDO:0019632,Lyme disease,exact
 Host_Disease_SD,Parkinson disease,MONDO:0005180,Parkinson disease,exact
 Host_Disease_SD,Q fever,MONDO:0019186,Q fever,exact
+Host_Disease_SD,Shiga toxin-producing Escherichia coli infection,MONDO:0020920,escherichia coli infection,broader
 Host_Disease_SD,abortion/reproductive disorder,MONDO:0005039,reproductive system disorder,close
 Host_Disease_SD,abscess,MONDO:0005227,abscess,exact
 Host_Disease_SD,actinobacillosis,MONDO:0005630,actinobacillosis,exact
@@ -148,6 +149,7 @@ Host_Disease_SD,group A streptococcal infection,MONDO:0021680,streptococcal infe
 Host_Disease_SD,group B streptococcal infection,MONDO:0700218,group B streptococcal infection,exact
 Host_Disease_SD,haemonchosis,MONDO:0005778,haemonchiasis,exact
 Host_Disease_SD,healthcare-associated infection,MONDO:0043544,nosocomial infection,exact
+Host_Disease_SD,hematologic disease,MONDO:0005570,hematologic disorder,exact
 Host_Disease_SD,hemolytic uremic syndrome,MONDO:0001549,hemolytic-uremic syndrome,exact
 Host_Disease_SD,hepatitis,MONDO:0002251,hepatitis,exact
 Host_Disease_SD,hepatitis B,MONDO:0005344,hepatitis B virus infection,exact
@@ -173,6 +175,7 @@ Host_Disease_SD,listeriosis,MONDO:0005828,listeriosis,exact
 Host_Disease_SD,liver abscess,MONDO:0700051,liver abscess (disease),exact
 Host_Disease_SD,liver cirrhosis,MONDO:0005155,cirrhosis of liver,exact
 Host_Disease_SD,liver neoplasm,MONDO:0024477,liver and intrahepatic bile duct neoplasm,exact
+Host_Disease_SD,lung abscess,MONDO:0000744,lung abscess,exact
 Host_Disease_SD,lung neoplasm,MONDO:0021117,lung neoplasm,exact
 Host_Disease_SD,lymphoma,MONDO:0005062,lymphoma,exact
 Host_Disease_SD,mastitis,MONDO:0006849,mastitis,exact
@@ -184,6 +187,7 @@ Host_Disease_SD,meningococcal disease,MONDO:0005373,meningococcal infection,exac
 Host_Disease_SD,metritis,MONDO:1016935,"metritis, non-human animal",exact
 Host_Disease_SD,multiple myeloma,MONDO:0009693,plasma cell myeloma,exact
 Host_Disease_SD,mycobacteriosis,MONDO:0020590,mycobacterial infectious disease,exact
+Host_Disease_SD,myelodysplastic syndrome,MONDO:0018881,myelodysplastic syndrome,exact
 Host_Disease_SD,necrotic enteritis,MONDO:1014436,"necrotic enteritis, non-human animal",exact
 Host_Disease_SD,necrotizing fasciitis,MONDO:0004835,necrotizing fasciitis,exact
 Host_Disease_SD,neoplasm/cancer,MONDO:0005070,neoplasm,exact
@@ -220,6 +224,7 @@ Host_Disease_SD,respiratory infection,MONDO:0024355,respiratory tract infectious
 Host_Disease_SD,rheumatoid arthritis,MONDO:0008383,rheumatoid arthritis,exact
 Host_Disease_SD,rhinitis,MONDO:0003014,rhinitis,exact
 Host_Disease_SD,rhodococcosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,rickettsiosis,MONDO:0006956,Rickettsiosis,exact
 Host_Disease_SD,salmonellosis,MONDO:0000827,salmonellosis,exact
 Host_Disease_SD,sarcoidosis,MONDO:0019338,sarcoidosis,exact
 Host_Disease_SD,scarlet fever,MONDO:0005952,scarlet fever,exact

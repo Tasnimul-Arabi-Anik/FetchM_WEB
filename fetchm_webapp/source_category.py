@@ -148,13 +148,13 @@ _MARINE_TEXT = re.compile(
     r"\b(?:marine|ocean\w*|seas?|seawater|mangroves?|salt ?marsh\w*|tidal\w*|intertidal|mudflats?|coast\w*|estuar\w*|gulf|bay|inlet|fjord|hadal|abyss\w*|hydrothermal|"
     r"cold seeps?|deep[- ]?sea|seamounts?|beach|coral reefs?|brackish|lagoons?|sub ?seafloor|guaymas)\b"
 )
-_FRESH_TEXT = re.compile(r"\b(?:lakes?|rivers?|riverine|streams?|creeks?|ponds?|reservoirs?|wetlands?|freshwater|riparian|canals?|springs?|bayou|bog|swamp|aquarium|dams?|rain\w*|snow\w*)\b")
-_GROUND_TEXT = re.compile(r"\b(?:aquifers?|groundwaters?|boreholes?|well ?water|wells?|subsurface|aspo hrl|olkiluoto)\b")
-_GEOLOGIC_TEXT = re.compile(r"\b(?:hot ?springs?|thermal springs?|geothermal|travertine|volcan\w*|fumaroles?|caves?|mines?|mine drainage|tailings?|oil ?fields?|oil reservoirs?|petroleum|shales?|coal\w*|salterns?|brine)\b")
+_FRESH_TEXT = re.compile(r"\b(?:lakes?|lacustrine|rivers?|riverine|streams?|creeks?|ponds?|reservoirs?|wetlands?|freshwater|riparian|canals?|springs?|bayou|bog|swamp|aquarium|dams?|rain\w*|snow\w*)\b")
+_GROUND_TEXT = re.compile(r"\b(?:aquifers?|fracture fluids?|groundwaters?|boreholes?|well ?water|wells?|subsurface|aspo hrl|olkiluoto)\b")
+_GEOLOGIC_TEXT = re.compile(r"\b(?:hot ?springs?|thermal springs?|geothermal|travertine|volcan\w*|fumaroles?|caves?|lava tubes?|speleothems?|stalactites?|mines?|mine drainage|tailings?|oil ?fields?|oil reservoirs?|petroleum|shales?|coal\w*|salterns?|brine)\b")
 _REACTOR_TEXT = re.compile(r"\b(?:bio)?reactors?\b|\b(?:anammox|mesocosms?|microcosms?|fuel cells?|fermenters?|biofilters?|electrodes?|biogas|sand ?filters?)\b")
 _WASTE_TEXT = re.compile(r"\b(?:waste ?waters?|sewage|sludge|w{1,2}tps?|digesters?|digestate|landfill|leachate|compost\w*|effluents?|influents?)\b")
 _SOIL_TEXT = re.compile(r"\b(?:soils?|permafrost|peat\w*|tundra|desert|forest|grassland|cryoconite|glaci\w*|biocrusts?|rock)\b")
-_BUILT_TEXT = re.compile(r"\b(?:subway|(?:metro|train|railway) stations?|drinking water|tap water|potable|cooling (?:tower|system)s?|household|indoor|clean ?rooms?|factor(?:y|ies)|kitchen sinks?|plumbing|dust|spacecraft|air conditioning|swimming pools?|ice machines?|sinks?|drains?|showers?|faucets?)\b")
+_BUILT_TEXT = re.compile(r"\b(?:subway|(?:metro|train|railway) stations?|drinking water|tap water|potable|cooling (?:tower|system)s?|household|indoor|clean ?rooms?|factor(?:y|ies)|kitchen sinks?|plumbing|dust|spacecraft|air conditioning|swimming pools?|ice machines?|sinks?|drains?|showers?|faucets?|(?:trash|garbage|rubbish) (?:bins?|cans?))\b")
 _HEALTHCARE_TEXT = re.compile(r"\b(?:hospitals?|wards?|icus?|bed ?rails?|patient rooms?|clinics?|nursing homes?)\b")
 _HOSPITAL_OBJECT = re.compile(r"\b(?:sinks?|drains?|bed ?(?:rail|side)s?|floors?|surfaces?|environment\w*|toilets?|taps?|faucets?|door ?handles?|water|air)\b")
 _FARM_TEXT = re.compile(r"\b(?:drag swabs?|farms?|barns?|broilers?|poultry|livestock|troughs?|aquaculture|hatchery|slurry|manure|litter|feedlots?)\b")
@@ -213,6 +213,8 @@ def human_status(row: Mapping[str, Any]) -> str:
     if (disease and disease != "healthy/no disease reported") or health == "diseased":
         return HUMAN_CLINICAL
     text = _text(row, "Isolation Source", "Sample Type", "Isolation Site", "Host Health State", "BioSample Host Health State", "BioSample Disease State", "Host_Colonization_Status_SD")
+    # "Ankylosing spondylitis patient" was written as the environment.
+    text += "".join(f" ; {match}" for match in re.findall(r"\bpatients?\b", _text(row, "Environment (Broad Scale)", "Environment (Local Scale)"))[:1])
     if disease == "healthy/no disease reported" or health == "healthy" or re.search(r"\b(?:no (?:known |apparent )?disease|disease[- ]free|non[- ]?clinical|(?:not|non)[- ]?diseased)\b", submitted) or _HUMAN_HEALTHY.search(f"{submitted} ; {text}"):
         return HUMAN_NON_CLINICAL
     if re.search(r"[a-z]{3}", submitted) and not _NOT_A_DISEASE.search(submitted) and not _SAYS_NOTHING.match(submitted):
@@ -437,11 +439,64 @@ def correct_rare_label(row: Mapping[str, Any], label: str, raw: str, kind: str) 
     return label, ""
 
 
+# Found in the accuracy check of version 3 (docs/LABEL_ACCURACY_RESULTS.md).
+_DAIRY = re.compile(r"\b(?:milk powder|(?:dry|dried|powdered|skim(?:med)?|pasteuri[sz]ed|whole|condensed|evaporated) milk|milk and dairy|dairy products?|pasteuri[sz]ed liquid milk)\b")
+_READY = re.compile(r"\b(?:ready[- ]to[- ]eat|rte)\b")
+_CHICKEN_PART = re.compile(r"\b(?:thighs?|drumsticks?|gizzards?|breasts?|wings?)\b")
+_FEED = re.compile(r"\b(?:(?:blood|bone|feather|fish|meat) meals?|(?:dog|cat|pet) (?:treats?|chews?|foods?)|(?:treats?|chews?) (?:for )?(?:dog|cat|pet)s?|pig ears?|bully sticks?|raw ?hides?)\b")
+_NOT_FOOD_ITSELF = re.compile(r"\b(?:environment\w*|swabs?|sponges?|drains?|floors?|surfaces?|equipment|facility|water|caecal|cecal|carcass)\b|^animal[- ]|veterinary")
+_ALGA = re.compile(r"\b(?:(?:fresh ?water|marine|green|red|brown|unicellular) )?(?:micro|macro)?-?alga\b")
+
+
+def correct_measured(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
+    category = CATEGORY_BY_LABEL.get(label, "")
+    source_type = _clean(row.get("Submitted Source Type"))
+    ifsac = _clean(row.get("Submitted IFSAC Category"))
+    if label == ANIMAL:
+        disease = str(row.get("Host_Disease_SD") or "")
+        if (disease and disease != "healthy/no disease reported") or row.get("Host_Health_State_SD") == "diseased":
+            return ANIMAL_CLINICAL, "clinical_evidence_split"
+    if label == SOIL and "mangrove" in _text(row, "Isolation Source", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium"):
+        return MARINE, "environment_split"
+    if label == COMBINED and not kind and re.search(r"\bfracture fluids?\b", raw):
+        return GROUND, "environment_split"
+    if label in {FRESH, MARINE} and _ALGA.search(raw) and not re.search(r"\b(?:water from|bloom|mats?|ponds?|culture|sediments?)\b", raw):
+        return OTHER_HOST, "host_type_split"
+    if category in {"Food", "Farm and food production"} and label != "food/food product":
+        return label, ""
+    said_food = source_type in {"food", "food/product"} and not _NOT_FOOD_ITSELF.search(raw) and "clinical" not in ifsac
+    if category in {"Animal", "Plant", "Host type not stated", "Animal or animal food (not stated)", "Plant or plant food (not stated)", "Laboratory"}:
+        if (said_food or label in {ANIMAL, COMBINED}) and _FEED.search(raw) and (said_food or "farm" not in raw):
+            return "animal feed", "food_label_corrected"
+        if (said_food or label == COMBINED) and _DAIRY.search(raw) and not re.search(r"\bplants?\b|\bfacilit|\bfactor|\btank\b", raw):
+            return "dairy food", "food_label_corrected"
+        if label == ANIMAL and _CHICKEN_PART.search(raw) and (row.get("Host_Class") == "Aves" or _BIRD.search(raw)) and not re.search(r"\b(?:swabs?|lesions?|abscess|blisters?|bone|necro\w*)\b", raw) and str(row.get("Host_Genus") or "Gallus") in _FOOD_ANIMALS:
+            return ("turkey meat/product" if row.get("Host_Genus") == "Meleagris" or "turkey" in raw else "poultry meat/product"), "food_label_corrected"
+        if said_food or (_READY.search(raw) and not _NOT_FOOD_ITSELF.search(raw)):
+            named = ifsac_source(f"{raw} {ifsac}", "food")
+            if named in {"", "food/food product"}:
+                named = "plant/produce food product" if label == PLANT or category.startswith("Plant") else "meat product" if re.search(r"\b(?:livers?|hearts?|kidneys?|gizzards?|hoof\w*|skins?|ham|franks?)\b", raw) else "seafood/aquatic food product" if "gill" in raw or row.get("Host_Class") in {"Actinopteri", "Bivalvia"} else "food/food product"
+            return named, "food_label_corrected"
+    if label == "food/food product":
+        text = f"{raw} ; {_text(row, 'Submitted Food Product', 'Environment (Local Scale)', 'Environment Medium')}"
+        for pattern, food in _FOOD_KINDS:
+            if pattern.search(text):
+                return food, "food_label_corrected"
+    return label, ""
+
+
+_FOOD_KINDS = (
+    (re.compile(r"\b(?:soy ?bean|bean|soy|chil[il]i) paste\b|\b(?:tempeh?|gochujang|doubanjiang|douchi|natto)\b|\bdistilled[- ]spirit|\bferment(?:ed|ing)\b"), "fermented food/beverage"),
+    (re.compile(r"\b(?:franks|frankfurters?|hot ?dogs?|salami|bologna|sausages?)\b"), "meat product"),
+    (re.compile(r"\b(?:perilla|lettuce|spinach|vegetables?|fruits?|herbs?|leafy greens?)\b(?!.*\b(?:chicken|beef|pork|meat|fish)\b)"), "plant/produce food product"),
+)
+
+
 def refine_label(row: Mapping[str, Any]) -> tuple[str, str]:
     """The final label and the method, or an unchanged label with an empty method."""
     label, method = _refine_label(row)
     raw, kind = _text(row, "Isolation Source"), host_kind(row)
-    for correct in (correct_rare_label, correct_contradiction):
+    for correct in (correct_rare_label, correct_contradiction, correct_measured):
         corrected, reason = correct(row, label, raw, kind)
         if reason and corrected != label:
             label, method = corrected, reason
@@ -696,4 +751,7 @@ def categorize_source(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[
         label, method = evidence_label(row)
         if label:
             _set(row, "Isolation_Source_SD", label, method, lambda value: BROAD_BY_LABEL.get(value) or broad(value), ontology_ids)
+            label, method = correct_measured(row, label, _text(row, "Isolation Source"), host_kind(row))
+            if method:
+                _set(row, "Isolation_Source_SD", label, method, lambda value: BROAD_BY_LABEL.get(value) or broad(value), ontology_ids)
     row["Source_Category_SD"], row["Source_Category_SD_Method"] = source_category(row)

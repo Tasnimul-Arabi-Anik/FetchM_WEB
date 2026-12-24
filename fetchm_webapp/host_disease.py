@@ -11,9 +11,50 @@ stays as it was, because one label would hide the other.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any, Mapping
 
 from source_review import _set
+
+# "Invasive disease" says how ill the person was; the genome says of what.
+_INVASIVE = re.compile(r"^(?:adult |acute |other )?invasive(?: \w+){0,2} (?:diseases?|infections?)\b(?!.*\bnon\b)|^invasive(?: \((?:unspecified|other|/)+\))?$|^inv$|^symptomatic infections?$")
+_STREPTOCOCCAL = re.compile(r"^streptococcal? (?:infections?|diseases?)$|^streptococcus \w+ (?:infections?|diseases?)$")
+_OF_SPECIES = {
+    # species: invasive disease, any infection named after the genus
+    "Streptococcus pyogenes": ("invasive group A streptococcal disease", "group A streptococcal infection"),
+    "Streptococcus agalactiae": ("group B streptococcal infection", "group B streptococcal infection"),
+    "Streptococcus pneumoniae": ("invasive pneumococcal disease", "pneumococcal infection"),
+    "Neisseria meningitidis": ("meningococcal disease", ""),
+    "Escherichia coli": ("invasive Escherichia coli disease", ""),
+}
+# Words typed with one letter wrong, missing or doubled. A real word one letter away is not in the list.
+_KEYWORDS = (
+    "infection", "infections", "bloodstream", "bacteremia", "bacteraemia", "septicemia", "septicaemia", "pneumonia", "pneumococcal", "gastroenteritis", "meningitis", "diarrhea", "diarrhoea",
+    "urethritis", "endocarditis", "osteomyelitis", "peritonitis", "tuberculosis", "salmonellosis", "typhoid", "urinary", "respiratory", "disease", "mastitis", "bronchitis", "conjunctivitis",
+)
+_WORDS = frozenset(_KEYWORDS) | {"infected", "infecting", "diseased", "diseases", "respiration"}
+
+
+def _one_letter_off(word: str, wanted: str) -> bool:
+    if abs(len(word) - len(wanted)) > 1 or word[0] != wanted[0]:
+        return False
+    if len(word) == len(wanted):
+        wrong = [i for i, (a, b) in enumerate(zip(word, wanted)) if a != b]
+        return len(wrong) == 1 or (len(wrong) == 2 and wrong[1] == wrong[0] + 1 and word[wrong[0]] == wanted[wrong[1]] and word[wrong[1]] == wanted[wrong[0]])
+    longer, shorter = (word, wanted) if len(word) > len(wanted) else (wanted, word)
+    return any(longer[:i] + longer[i + 1:] == shorter for i in range(len(longer)))
+
+
+@lru_cache(maxsize=50_000)
+def correct_spelling(text: str) -> str:
+    def fix(match: re.Match[str]) -> str:
+        word = match[0]
+        if word in _WORDS:
+            return word
+        return next((wanted for wanted in _KEYWORDS if _one_letter_off(word, wanted)), word)
+
+    return re.sub(r"[a-z]{7,}", fix, text)
+
 
 GENERIC = {"infectious disease", "respiratory disease", "neoplasm/cancer"}
 _MISSING = {"", "absent", "missing", "unknown", "not applicable", "not collected", "not provided", "not available", "na", "n/a", "none", "other", "null", "-"}
@@ -40,6 +81,15 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\binvasive (?:group a strep\w*|gas)\b(?: disease| infections?)?|\bigas\b", "invasive group A streptococcal disease"),
     (r"\bgroup a strep\w* (?:disease|infections?)\b", "group A streptococcal infection"),
     (r"\bgroup b strep\w* (?:disease|infections?)\b", "group B streptococcal infection"),
+    (r"\b(?:stec|vtec|ehec)(?:/stec)?\b(?: infections?| disease)?|\bshiga ?toxin\w*(?: producing)? e(?:scherichia|\.)? ?coli\b(?: infections?| disease)?", "Shiga toxin-producing Escherichia coli infection"),
+    (r"\brickettsiosis\b", "rickettsiosis"),
+    (r"\bintra ?uterine infection\b|\bendometrial inflammation\b", "endometritis"),
+    (r"\blung abscess(?:es)?\b|\bpulmonary abscess(?:es)?\b", "lung abscess"),
+    (r"\bmyelodysplas\w+(?: syndromes?)?\b|^mds$", "myelodysplastic syndrome"),
+    (r"^(?:h(?:a)?ematologic(?:al)?) (?:diseases?|disorders?)$", "hematologic disease"),
+    (r"^aml$", "leukemia"), (r"^t[12]dm$", "diabetes mellitus"), (r"^(?:dental )?caries$", "dental caries"), (r"^rti$|\blung infections?\b", "respiratory infection"),
+    (r"\bints\b|\bsalmonella(?: enterica)? infections?\b|\binvasive salmonella\b(?: infections?| disease)?", "salmonellosis"),
+    (r"\babdominal abscess(?:es)?\b", "abscess"),
     (r"\bscarlet fever\b", "scarlet fever"),
     (r"\b(?:invasive )?meningococc(?:al|emia|aemia)\b(?: disease| infections?)?|\bneisseria meningitidis infections?\b", "meningococcal disease"),
     (r"\bgono(?:r|rr)h(?:o)?ea\b|\bgonococcal (?:disease|infections?)\b", "gonorrhea"),
@@ -305,12 +355,27 @@ def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapp
     if label and label not in GENERIC:
         return
     text = submitted if not label else evidence
-    if not text or _NOT_STATED.search(text):
+    if not text:
         return
-    named = diseases_in(text)
+    if re.fullmatch(r"asymptomatic bacteriuria|asb", text):
+        _set(row, "Host_Disease_SD", "bacteriuria", "named_disease_review", broad, ontology_ids)
+        return
+    if _NOT_STATED.search(text):
+        return
+    species = " ".join(str(row.get("Organism Name") or "").split()[:2])
+    if submitted and species in _OF_SPECIES:
+        invasive, infection = _OF_SPECIES[species]
+        name = invasive if _INVASIVE.search(correct_spelling(submitted)) else infection if _STREPTOCOCCAL.search(submitted) else ""
+        if name and name != label:
+            _set(row, "Host_Disease_SD", name, "disease_and_species", broad, ontology_ids)
+        if name:
+            return
+    named = diseases_in(text) or diseases_in(correct_spelling(text))
+    if named and named[0] in GENERIC:
+        named = [name for name in diseases_in(correct_spelling(text)) if name not in GENERIC] or named
     if label and submitted and source and not (len(named) == 1 and named[0] not in GENERIC) and not _NEGATED.search(source):
         # "MRSA infection" as the disease and "skin and soft tissue infection" as the source: the source is more specific.
-        named = [name for name in diseases_in(source) if name not in GENERIC]
+        named = [name for name in diseases_in(correct_spelling(source)) if name not in GENERIC]
     if len(named) != 1 or named[0] == label or (label and named[0] in GENERIC):
         return
     name = named[0]

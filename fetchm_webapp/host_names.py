@@ -95,10 +95,23 @@ def not_this_host(label: str, text: Any) -> bool:
     return bool(pattern and pattern.search(str(text or "")))
 
 
+_FED = re.compile(r"\bfeeds?\b(?! ?lots?)|\bfeedstuffs?\b", re.I)
+_PET_FOOD = re.compile(r"\b(?:dog|cat|pet)s? (?:treats?|chews?|foods?|biscuits?)\b|\b(?:treats?|chews?) (?:for )?(?:dog|cat|pet)s?\b", re.I)
+_SCIENTIFIC = re.compile(r"[A-Z][a-z]{3,} (?:sp\.?|spp\.?|[a-z]{4,})(?: .*)?")
+
+
+def _wrong_context(row: Mapping[str, Any], label: str, source: Any) -> bool:
+    """A dog treat is not a dog, and the "female abdomens" of a whitefly are not a woman."""
+    text, submitted = str(source or ""), str(row.get("Host") or "").strip()
+    if not submitted and (_FED.search(text) or (label.startswith(("Canis", "Felis")) and _PET_FOOD.search(text))):
+        return True
+    return label == "Homo sapiens" and bool(_SCIENTIFIC.fullmatch(submitted)) and not _PERSON.search(submitted) and not re.match(r"(?i)homo\b", submitted) and not _PERSON.search(text)
+
+
 def exact_host(row: Mapping[str, Any], host: Mapping[str, Any], source: Any) -> tuple[dict[str, Any], Any]:
     """The host with the most exact name the submitter gave, and the text that names it."""
     host, method, label = dict(host), str(host.get("Host_SD_Method") or ""), str(host.get("Host_SD") or "")
-    if host.get("Host_TaxID") and method.startswith("context_") and not_this_host(label, source):
+    if host.get("Host_TaxID") and method.startswith("context_") and (not_this_host(label, source) or _wrong_context(row, label, source)):
         host = {"Host_SD": "", "Host_TaxID": "", "Host_SD_Method": "missing", "Host_SD_Confidence": "none"}
         method, label = "missing", ""
     if method in {"non_host_source", "not_identifiable"}:
@@ -116,7 +129,9 @@ def exact_host(row: Mapping[str, Any], host: Mapping[str, Any], source: Any) -> 
         # "Eucalyptus urophylla x E. maidenii" is a cross, so only a name that is itself a cross fits it.
         if len(found) > 1 or (" x " in text.lower() and " x " not in name.name) or (known and (name.name == label or label.lower().startswith(name.name.lower()))):
             return host, source
-        if known and not (label.lower() in name.broader and " " not in label):
+        if known and method.startswith("context_") and found_in == "taxonomy_name":
+            pass  # The host field names it; the other fields only gave a hint.
+        elif known and not (label.lower() in name.broader and " " not in label):
             # A species label stays the label for its subspecies, and "Niviventer confucianus tick" is a tick.
             if label.lower() in name.broader or label in _PARASITES:
                 return host, source

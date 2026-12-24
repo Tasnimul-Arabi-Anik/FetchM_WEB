@@ -38,8 +38,8 @@ COLUMNS: dict[str, tuple[str, ...]] = {
         "collection_date", "collection_timestamp", "colection_date", "sampling_event_date_time_start", "specimen_collection_date", "date_host_collection",
         "isolation_date", "isolatdate", "year_of_isolation", "harvest_date",
     ),
-    "Host Disease": ("host_disease", "disease", "diseases", "study_disease", "diagnosis"),
-    "Host Health State": ("host_health_state", "health_state", "host_health_status", "host_status"),
+    "Host Disease": ("host_disease", "disease", "diseases", "study_disease", "diagnosis", "clinical_diagnosis", "patient_disease", "final_diagnosis", "clinical_manifestation"),
+    "Host Health State": ("host_health_state", "health_state", "host_health_status", "host_status", "host_disease_status", "host_health"),
     "Sample Type": ("sample_type",),
     "Isolation Site": (
         "isolation_site", "body_site", "body_sample_site", "host_body_site", "host_tissue_sampled", "tissue", "tissue_type", "organism_part", "host_body_habitat",
@@ -65,9 +65,15 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "Submitted Host Age": ("host_age",),
     "Submitted Host Sex": ("host_sex",),
     "Submitted Latitude Longitude": ("lat_lon",),
+    "Submitted Checklist": ("ena_checklist",),
 }
 EARLIER_HOST = "Host Earlier Name"
 EARLIER_FIELDS = "Fields From Earlier Record"
+# Fields that name the specimen in some records and something else in others, so only a specimen or a food counts.
+SPECIMEN_FIELDS = ("specimen", "source", "source_site", "type_of_sample", "host_sample", "samp_source_mat_cat", "samp_mat_type", "bio_material", "isolation_source_category")
+_SPECIMEN = re.compile(r"\bclinical (?:material|sample|specimen)\b|\bcentral nervous system\b|\binternal organs\b|\b(?:meat|milk|soil|sediment|sewage|sludge|drain water|wound|pus|swabs?|csf|urine|farm|slaughterhouse)\b")
+# How a study describes the person: screened for carriage, or ill.
+_SAMPLE_ORIGIN = {"colonization": "colonization", "colonisation": "colonization", "screening": "screening", "infection": "infection"}
 KEPT_IN_FULL = {"Submitted Geographic Location": "Geographic Location", "Submitted Collection Date": "Collection Date"}
 SUBMITTED_COLUMNS = tuple(dict.fromkeys((
     *COLUMNS, *KEPT_IN_FULL, "Submitted Package", "BioSample Accession", "BioSample Title", "BioSample Description",
@@ -139,9 +145,17 @@ def submitted_details(biosample: Mapping[str, Any]) -> dict[str, str]:
         value = next((attributes[name] for name in names if name in attributes), "")
         if value:
             details[column] = value
-    if "Isolation Source" not in details and _MATERIAL.search(attributes.get("source", "").lower()):
-        # "Source" can also name the laboratory that sent the strain, so only a specimen counts.
-        details["Isolation Source"] = attributes["source"]
+    if "Isolation Source" not in details:
+        for name in SPECIMEN_FIELDS:
+            # "Source" can also name the laboratory that sent the strain.
+            text = attributes.get(name, "").lower().replace("_", " ")
+            if len(text) < 80 and (_MATERIAL.search(text) or (name != "source" and _SPECIMEN.search(text))):
+                details["Isolation Source"] = attributes[name]
+                break
+    if "Host Health State" not in details:
+        origin = next((_SAMPLE_ORIGIN[text] for name in ("sample_origin", "specimen_class") if (text := attributes.get(name, "").lower()) in _SAMPLE_ORIGIN), "")
+        if origin:
+            details["Host Health State"] = origin
     latitude, longitude = (attributes.get(f"geographic_location_{part}", attributes.get(part, "")) for part in ("latitude", "longitude"))
     if latitude and longitude:
         details.setdefault("Submitted Latitude Longitude", f"{latitude} {longitude}")

@@ -112,6 +112,7 @@ Source and sample | submitted | Submitted Animal Environment | Animal housing or
 Source and sample | submitted | Submitted Purpose of Sampling | Reason for sampling as submitted.
 Source and sample | submitted | Submitted Ontology Term | Ontology term the submitter gave.
 Source and sample | submitted | Submitted Package | Sample package the submitter chose.
+Source and sample | submitted | Submitted Checklist | Checklist of the European Nucleotide Archive (ENA) that the submitter filled in.
 Source and sample | submitted | Submitted Attribute Package | Attribute package as submitted.
 Source and sample | method | Source_Category_SD_Method | Field that decided the source category.
 Source and sample | method | Source_Text_Field | Field that was read when the isolation source was empty.

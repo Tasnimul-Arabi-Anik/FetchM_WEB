@@ -851,6 +851,7 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Submitted Host Sex",
     "Submitted Latitude Longitude",
     "Submitted Package",
+    "Submitted Checklist",
 ]
 CANONICAL_METADATA_CSV_COLUMNS = list(dict.fromkeys(SPECIES_TSV_COLUMNS + CANONICAL_METADATA_EXTRA_COLUMNS))
 

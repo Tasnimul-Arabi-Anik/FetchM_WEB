@@ -87,7 +87,31 @@ def _refine(label: str, row: Mapping[str, Any]) -> str:
     return label
 
 
+_SPECIMEN_LIST = re.compile(r"\b(?:sputum|bile|blood|urine|pus|csf|stool|wound|lavage|swab)\b")
+
+
 def sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
+    label, method = _sample_type(row)
+    source = _value(row, "Isolation Source")
+    if row.get("Source_Category_SD") in HOST_GROUPS and source.count(",") >= 2 and len(set(_SPECIMEN_LIST.findall(source))) >= 3:
+        # A list of everything a study collected does not say which one this was.
+        return "clinical specimen (type not stated)", "sample_material"
+    if row.get("Isolation_Source_SD") == "animal feed" and label in {"", "biopsy/tissue", "ear specimen", "muscle tissue", "bone tissue"}:
+        fed = next((food for column in _FOOD_FIELDS if (food := food_material(_value(row, column))) in {"pet food/treat", "animal feed"}), "")
+        return (fed, "food_commodity") if fed else (label, method)
+    settings = " ; ".join(_value(row, column) for column in _SETTINGS)
+    if label in {"soil", "sediment"} and re.search(r"\bmangroves?\b[\w ]*\bsediments?\b", settings):
+        return "coastal/tidal sediment", "sample_setting"
+    if label == "soil" and re.fullmatch(r"(?:[\w-]+ ){0,2}(?:forests?|woodlands?|rainforests?)(?: biome| ecosystem)?(?: envo \d+)?", _value(row, "Environment (Local Scale)")):
+        return "forest soil", "sample_setting"
+    if label in {"sludge", "wastewater"} and re.fullmatch(r"activated sludge(?: tank| system| process| basin| plant)?", _value(row, "Environment (Local Scale)")):
+        return "activated sludge", "sample_setting"
+    if label == "water" and row.get("Isolation_Source_SD") == "marine/coastal environment" and not re.search(r"\b(?:estuar\w*|brackish|lagoons?|sediments?|ice|vents?|ballast)\b", settings):
+        return "seawater", "sample_setting"
+    return label, method
+
+
+def _sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
     category = str(row.get("Source_Category_SD") or "")
     texts = [(column, _value(row, column)) for column in _SAMPLE_FIELDS]
     texts = [(column, text) for column, text in texts if text]
@@ -285,12 +309,22 @@ def genome_type(row: Mapping[str, Any]) -> tuple[str, str]:
         return ("", "missing") if _BINOMIAL.match(str(row.get("Organism Name") or "")) else ("single-cell genome", "sample_type")
     if _value(row, "Submitted Metagenome Source"):
         return "metagenome-assembled genome", "metagenome_source"
+    organism = str(row.get("Organism Name") or "")
+    cultured = not re.search(r"(?i)\buncultured\b|\bmetagenome\b|^candidatus\b|\bendosymbiont\b|\bsymbiont of\b", organism)
     if _MIXED.search(sample):
         return "enrichment or mixed culture", "sample_type"
     if _ISOLATE.search(sample):
         return "isolate genome", "sample_type"
-    if re.match(r"(?:Pathogen|Microbe|OneHealthEnteric|MIGS\.ba|Beta-lactamase)", package) and not re.search(r"(?i)\buncultured\b|\bmetagenome\b|^candidatus\b", str(row.get("Organism Name") or "")):
+    if cultured and re.match(r"(?:Pathogen|Microbe|OneHealthEnteric|MIGS\.ba|Beta-lactamase)", package):
         return "isolate genome", "ncbi_package"
+    # Checklists of the European archive for sequenced isolates of pathogens.
+    if cultured and re.match(r"ERC0000(?:28|29|41|44|45)\b", str(row.get("Submitted Checklist") or "")):
+        return "isolate genome", "ena_checklist"
+    if cultured and re.search(r"\bisolate(?:s|d)?\b|\bstrains?\b|\bcultured\b", about) and not re.search(r"\bun-?cultured\b|\bculture[- ]independent\b", about):
+        return "isolate genome", "biosample_title"
+    # In 800 random genomes with nothing but a strain name, one was from a metagenome and one from a single cell.
+    if cultured and _value(row, "Organism Infraspecific Names Strain") and not re.search(r"\bSCGC\b|^\w+ bacterium\b", organism):
+        return "isolate genome", "strain_name"
     return "", "missing"
 
 

@@ -36,7 +36,7 @@ _FOODS = (
     ("yogurt/fermented milk", r"\byog[h]?urts?\b|\bkefir\b|\bkoumiss|\bfermented (?:\w+ )?milks?|\bbutter ?milk|\bsour (?:milk|cream)|\bdahi\b|\bcurds?\b|\blassi|\bairag|\bcultured (?:milk|dairy)|\bleben|\bqula|\bkurut|\bvillisukka|\bsour dairy"),
     ("butter/cream", r"\bbutter\b(?<!peanut butter)(?<!nut butter)(?<!almond butter)|\bcream\b(?! cheese)|\bghee\b"),
     ("egg", r"\beggs?\b|\begg ?(?:shells?|yolks?|whites?)|\balbumen|\byolk"),
-    ("sausage/processed meat", r"\bsausages?\b|\bsalami|\bpepperoni|\bfrankfurters?|\bhot ?dogs?|\bham\b|\bbacon\b|\bchorizo|\bdeli meat|\bluncheon|\bjerky|\bcured|\bprosciutto|\bbologna|\bpastrami|\bbiltong|\bmortadella|\bham(?:s|on)\b|\bpat[eé]\b|\bcooked meat|\bsmoked meat|\bcharcuterie|\bnham\b"),
+    ("sausage/processed meat", r"\bsausages?\b|\bsalami|\bpepperoni|\bfrank(?:s|furters?)\b|\bhot ?dogs?|\bham\b|\bbacon\b|\bchorizo|\bdeli meat|\bluncheon|\bjerky|\bcured|\bprosciutto|\bbologna|\bpastrami|\bbiltong|\bmortadella|\bham(?:s|on)\b|\bpat[eé]\b|\bcooked meat|\bsmoked meat|\bcharcuterie|\bnham\b"),
     ("smoked fish/fish product", r"\bsmoked (?:salmon|fish|trout|mackerel)|\bsurimi|\bfish ?(?:sauce|cake|ball|paste|sausage)s?|\bcaviar|\broe\b(?! deer)|\bfermented (?:fish|shrimp|seafood)|\bjeotgal|\bdried (?:fish|squid|shrimp)|\bsushi|\bsashimi|\bcold-smoked|\blox\b"),
     ("nut/seed butter", r"\b(?:pea ?nut|almond|cashew|nut|seed|sunflower|soy ?nut|sesame) ?butter|\btahini|\bhalva\w*|\bhummus"),
     ("fermented vegetable/kimchi", r"\bkimchi\w*|\bsauerkraut|\bpickle\w*|\bpickled\b|\bpaocai|\bsuan ?cai|\bfermented (?:\w+ )?(?:vegetables?|cabbage|mustard|cucumbers?|olives?|peppers?|radish|bamboo|plant)|\btable olives?|\bsuancai|\bjiangshui"),
@@ -51,7 +51,7 @@ _FOODS = (
     ("spice/seasoning", r"\bspices?\b|\bpaprika|\bcumin\b|\bblack pepper|\bwhite pepper|\bpepper powder|\bchil[il]i? powder|\bcurry|\bturmeric|\boregano|\bcinnamon|\bpepper ?corn|\bginger powder|\bseasoning|\bcardamom|\bnutmeg|\bfennel seed|\bcoriander (?:seed|powder)|\bdried (?:pepper|herb|chili)\w*|\bsalt\b(?= sample|$)|\bcelery seed|\bmustard (?:seed|powder)|\bcapsicum powder|\bred pepper powder"),
     ("herb", r"\bcilantro|\bcoriander|\bbasil\b|\bparsley|\bmint\b|\bdill\b|\bthyme\b|\bherbs?\b|\bchives?\b|\brosemary|\bmarjoram|\bculantro|\blemon ?grass|\bpapalo|\bepazote"),
     ("lettuce", r"\blettuces?|\bromaine|\biceberg\b"), ("spinach", r"\bspinach"), ("cabbage/kale", r"\bcabbages?|\bkale\b|\bcollard|\bbok ?choy|\bbrussels? sprouts?|\bpak ?choi"),
-    ("leafy greens (other)", r"\bleafy|\bgreens\b|\bsalads?\b|\barugula|\bendive|\bwatercress|\bchard\b|\bspring mix|\bamaranth|\bescarole|\bradicchio|\bmustard green"),
+    ("leafy greens (other)", r"\bperilla lea(?:f|ves)\b|\bleafy|\bgreens\b|\bsalads?\b|\barugula|\bendive|\bwatercress|\bchard\b|\bspring mix|\bamaranth|\bescarole|\bradicchio|\bmustard green"),
     ("broccoli/cauliflower", r"\bbroccoli|\bcauliflower"), ("tomato", r"\btomato(?:es)?\b"), ("cucumber", r"\bcucumbers?\b"), ("avocado/guacamole", r"\bavocados?\b|\bguacamole"),
     ("pepper (fresh)", r"\bpeppers?\b|\bjalap\w+|\bserrano|\bhabanero|\bcapsicum\b|\bchil[il](?:es?|is?|ies)?\b|\bpoblano"),
     ("onion/garlic", r"\bonions?\b|\bscallions?\b|\bgarlic|\bleeks?\b|\bshallots?"), ("carrot", r"\bcarrots?\b"), ("potato", r"\bpotato(?:es)?\b|\bfrench fries"), ("celery", r"\bceler(?:y|iac)\b"),
@@ -80,9 +80,14 @@ _FOODS = tuple((label, re.compile(pattern)) for label, pattern in _FOODS)
 _PRODUCTS_BEFORE_MEAT = 19  # up to fermented food
 
 
+_DISH_SALAD = re.compile(r"\b(?:chicken|turkey|tuna|egg|ham|crab|shrimp|seafood|potato|pasta|macaroni|rice|bean) salad\b")
+
+
 @lru_cache(maxsize=100_000)
 def food_material(text: str) -> str:
     """The commodity one cleaned text names, for a sample already known to be food."""
+    if _DISH_SALAD.search(text):
+        return "ready-to-eat/mixed food"
     animal = next((name for name, pattern in _ANIMALS if pattern.search(text)), "")
     if animal and not re.search(r"\bsoil\b", text) and re.search(r"\bcarcass\w*|\bcarcacess?\b|\bcarcase", text):
         return f"{animal} carcass" if animal in {"chicken", "turkey", "beef", "pork", "poultry"} else "carcass"
