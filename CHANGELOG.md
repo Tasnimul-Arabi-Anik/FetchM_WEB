@@ -4,6 +4,38 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live yet: `2026.12-ontology-and-sample-types-v3`
+
+Rule version `sha256:1e075a1e2acabf21`. Tested read-only on all 3,832,506 genomes of snapshot `20261221T180038Z_genbank_bacteria_root`. It would replace v2 below.
+
+**Every label has an official term**
+- Isolation source, sample type, environment medium and host disease labels carry an ontology number (ENVO, UBERON, FOODON, PO, OBI, GENEPIO, MONDO, NCIt). Only 17 rare diseases have none. `label_ontology_terms.csv` says whether the term is exact, close or broader. Wrong earlier numbers, such as "liquid water" for groundwater, are corrected.
+
+**Labels**
+
+| | v2 | v3 |
+|---|---|---|
+| Source category | 3,629,397 (94.7%) | 3,663,661 (95.6%) |
+| Isolation source label | 2,766,047 (72.2%) | 3,034,031 (79.2%) |
+| Sample type | 1,649,487 (43.0%) | 2,441,478 (63.7%) |
+| Environment medium | 836,425 (21.8%) | 1,274,817 (33.3%) |
+| Genome type (new) | 0 | 3,461,337 (90.3%) |
+| Host | 2,585,965 (67.5%) | 2,595,155 (67.7%) |
+
+- Of the 2,904,666 genomes with a usable isolation source text, 99.4% have a label. Most of the remaining category gaps are genomes for which nothing was submitted.
+- Sample type and medium hold only materials. Places ("farm"), laboratory forms ("DNA extract", "single cell") and diseases ("urinary tract infection") left them: about 110,700 sample types. Laboratory forms are now in the new field `Genome_Type_SD`.
+- Two new categories, "Animal or animal food (not stated)" and "Plant or plant food (not stated)", for text such as "chicken" or "lettuce" alone.
+
+**Hosts**
+- About 22,000 genomes get a more exact or corrected host. Teratoscincus przewalskii was filed as Reptilia, Black Tiger Shrimp as tiger, cattle tick as cattle, sweet potato as potato. See `fetchm_webapp/docs/HOST_NAMES.md`.
+- About 11,000 genomes get a host that was named only in the isolation source or medium.
+- About 1,900 lose a host that was not one: animal feed, sampling sponges, treatment plants, and text such as "Tool" or "Hospital surface".
+- One host has one label: "Giant panda" and "Ailuropoda melanoleuca" were counted apart.
+- Lichens and algae are no longer in the category Animal.
+
+**Downloads and filters**
+- New columns: `Genome_Type_SD`, `Genome_Type_SD_Method`, `Sample_Type_SD_Broad` and eight `*_Ontology_ID` columns. New sequence filters: genome type and sample group.
+
 ## 2026-12-24, evening: `2026.12-full-records-v2`
 
 Rule version `sha256:a59e04803e2a52ee`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 18:40. It replaces v1.1 below. All 3,832,506 genomes were rewritten.
