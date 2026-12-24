@@ -37,7 +37,7 @@ Both versions on the same new genomes:
 | Disease right, 60 with a submitted disease | 41 of 47 | 46 of 47 |
 | Genome type given, 300 random genomes | 266 | 295 |
 
-**Host, category, isolation source and sample type are not measurably better or worse.** Only 5 of the 400 genomes changed there (all for the better). The small differences between
+**Host, category, isolation source and sample type are not measurably better or worse.** Only 4 of the 400 genomes changed there (all for the better). The small differences between
 the two rounds come from the samples and lie inside the intervals. The other corrections of version 4 are real but each concerns few genomes.
 
 ## Mistakes found in version 4, for a later version
