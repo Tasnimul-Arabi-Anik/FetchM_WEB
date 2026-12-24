@@ -112,7 +112,7 @@ _ANIMAL_TEXT = re.compile(r"\b(?:sponges?|corals?|oysters?|insects?|honeybees?|c
 _NAMED_HUMAN = re.compile(r"\b(?:humans?|homo sapiens|patients?|infants?|child(?:ren)?|adults?|women|woman|volunteers?|participants?|g dna)\b")
 _NAMED_ANIMAL = re.compile(
     r"\b(?:animals?|mouse|mice|rats?|rodents?|pigs?|piglets?|swine|porcine|cattle|cows?|bovine|calf|calves|buffalo|yaks?|chickens?|poultry|broilers?|hens?|birds?|pigeons?|ducks?|"
-    r"goose|geese|turkeys?|avian|gallus gallus|bos taurus|sus scrofa|ovis aries|capra hircus|equus caballus|felis catus|odocoileus|cervus|antilocapra|castor canadensis|ursus|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
+    r"goose|geese|turkeys?|avian|gallus gallus|bos taurus|sus scrofa|ovis aries|capra hircus|equus caballus|felis catus|odocoileus|cervus|pan paniscus|gorilla|thylogale|pademelons?|petaurus|petauroides|gliders?|antilocapra|castor canadensis|ursus|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
     r"pan troglodytes|gorillas?|baboons?|lemurs?|bats?|fish|shrimps?|oysters?|insects?|larvae|mosquito(?:es)?|ticks?|termites?|bees?|honeybees?|worms?|waxworms?|snails?|snakes?|"
     r"lizards?|frogs?|toads?|amphibians?|tortoises?|turtles?|elephants?|pandas?|seals?|whales?|dolphins?|kangaroos?|marmots?|wildlife)\b"
 )
@@ -331,6 +331,44 @@ _DISEASED_ANIMAL = re.compile(r"\b(?:carcass|livers?|hearts?|spleens?|kidneys?|l
 _RETAIL = re.compile(r"\b(?:chilled|breast|drumsticks?|wings?|fried|raw|fresh)\b")
 
 
+_VESSEL = re.compile(r"\b(?:bio)?reactors?\b")
+_NAMED_FOOD = (
+    (re.compile(r"\bmeat (?:and |& )?bone meal\b"), "animal feed"),
+    (re.compile(r"\bpork chops?\b"), "pork/meat product"),
+    (re.compile(r"\bcheese\b(?!.*\b(?:whey|swab|sponge|plant|facility|manufacturer|environment\w*)\b)(?<!swab)"), "dairy food"),
+)
+_PEN_SURFACE = re.compile(r"\bpen surfaces?\b|\babattoir\b.*\b(?:wall|floor|surface)s?\b")
+_BARE_SPECIMEN = re.compile(r"^(?:urine|blood|sputum|abscess|pus|stools?|f(?:a)?eces)$")
+
+
+def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
+    """Groups found by comparing every submitted text with its category (24 December 2026 review)."""
+    category = CATEGORY_BY_LABEL.get(label, "")
+    environmental = category in {"Natural environment", "Wastewater and engineered", "Environment type not stated"}
+    if _VESSEL.search(raw) and not kind and (label == COMBINED or (label == FOOD_PROCESSING and re.search(r"\b(?:anammox|nitritation)\b", raw))):
+        return ENGINEERED, "environment_split"
+    if label in {"", COMBINED, ANIMAL, PLANT} and "environmental" not in raw and "swab" not in raw:
+        for pattern, food in _NAMED_FOOD:
+            if pattern.search(raw):
+                return food, "food_label_corrected"
+    # The genus Panda is a plant; "red panda feces" is not.
+    if label == PLANT and (kind == "animal" or re.search(r"\bpanda\b", raw)) and re.search(r"\b(?:guts?|f(?:a)?eces|hide|lungs?)\b", raw):
+        return ANIMAL, "host_type_split"
+    if category == "Food" and "carcass" in raw and re.search(r"\bsediments?\b", raw):
+        return MARINE if _MARINE_TEXT.search(_text(row, "Isolation Source", "Environment (Broad Scale)")) or "whale" in raw else ENVIRONMENT, "environment_split"
+    if label == MARINE and kind == "animal" and row.get("Host_Phylum") in {"Porifera", "Cnidaria"} and not re.search(r"\b(?:\w*water|sediments?)\b", raw) and (
+        re.search(r"\b(?:sponges?|corals?)\b", raw)
+    ):
+        return ANIMAL, "host_type_split"
+    if label == GROUND and re.search(r"\bsub ?seafloor\b|\bmarine sediment\b", _text(row, "Isolation Source", "Environment (Local Scale)", "Environment Medium")):
+        return MARINE, "environment_split"
+    if label == ANIMAL and _PEN_SURFACE.search(raw):
+        return FOOD_PROCESSING if "abattoir" in raw else AGRICULTURAL, "environment_split"
+    if environmental and _BARE_SPECIMEN.match(raw) and re.match(r"urine|blood|sputum|abscess|pus", raw):
+        return (human_status(row) if kind == "human" else ANIMAL if kind == "animal" else COMBINED), "clinical_evidence_split"
+    return label, ""
+
+
 def correct_rare_label(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
     category = CATEGORY_BY_LABEL.get(label, "")
     if not label:
@@ -360,8 +398,12 @@ def correct_rare_label(row: Mapping[str, Any], label: str, raw: str, kind: str) 
 def refine_label(row: Mapping[str, Any]) -> tuple[str, str]:
     """The final label and the method, or an unchanged label with an empty method."""
     label, method = _refine_label(row)
-    corrected, reason = correct_rare_label(row, label, _text(row, "Isolation Source"), host_kind(row))
-    return (corrected, reason) if reason and corrected != label else (label, method)
+    raw, kind = _text(row, "Isolation Source"), host_kind(row)
+    for correct in (correct_rare_label, correct_contradiction):
+        corrected, reason = correct(row, label, raw, kind)
+        if reason and corrected != label:
+            label, method = corrected, reason
+    return label, method
 
 
 def _refine_label(row: Mapping[str, Any]) -> tuple[str, str]:

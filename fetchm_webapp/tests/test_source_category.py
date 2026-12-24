@@ -132,6 +132,21 @@ class SourceCategoryTests(unittest.TestCase):
             ({**fish, "Isolation_Source": "Chinook salmon"}, "seafood/aquatic food product", "Food"),
         ])
 
+    def test_text_and_category_do_not_contradict(self):
+        sponge = {"host": "Mycale hentscheli", "phylum": "Porifera"}
+        self.check([
+            ({"Isolation_Source": "anaerobic dechlorinating bioreactor; consortium maintained in serum bottles"}, sc.ENGINEERED, "Wastewater and engineered"),
+            ({"Isolation_Source": "meat and bone meal"}, "animal feed", "Farm and food production"),
+            ({"Isolation_Source": "pork chops bone-in"}, "pork/meat product", "Food"),
+            ({"Isolation_Source": "raw milk cheese"}, "dairy food", "Food"),
+            ({"Isolation_Source": "red panda feces"}, sc.ANIMAL, "Animal"),
+            ({"Isolation_Source": "sediment adjacent to a sperm whale carcass"}, sc.MARINE, "Natural environment"),
+            ({**sponge, "Isolation_Source": "marine sponge"}, sc.ANIMAL, "Animal"),
+            ({**sponge, "Isolation_Source": "coral reef seawater"}, sc.MARINE, "Natural environment"),
+            ({"Isolation_Source": "feces of Pan paniscus"}, sc.ANIMAL, "Animal"),
+            ({"Isolation_Source": "environmental swab - cheese manufacturer"}, sc.ENVIRONMENT, "Environment type not stated"),
+        ])
+
     def test_the_report_shows_the_category_chart(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "metadata_clean.csv"
