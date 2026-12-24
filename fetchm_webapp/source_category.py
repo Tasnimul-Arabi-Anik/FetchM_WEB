@@ -78,7 +78,8 @@ _MERGE = {
     "tissue": COMBINED, "blood-derived material": COMBINED, "host-associated context": HOST_ASSOCIATED,
     "sponge": HOST_ASSOCIATED, "gill": HOST_ASSOCIATED, "peanut butter": "plant/produce food product", "kratom": "plant/produce food product",
     "meat": "meat product", "seafood": "seafood/aquatic food product", "sea ice": MARINE, "marine": MARINE, "wood": PLANT, "leaf tissue": PLANT,
-    "culture medium": "culture",
+    "culture medium": "culture", "bacterial culture": "culture", "cryoconite": SOIL, "compost": WASTE, "concentrate for dairy cows": "animal feed",
+    "bile": COMBINED, "ascites": COMBINED,
 }
 _MERGE.update(dict.fromkeys((
     "body fluid", "bodily fluid", "cloacal sample", "cloacal swab", "oropharyngeal/throat swab", "gastric tissue", "catheter", "secretion",
@@ -289,6 +290,8 @@ def environment_label(row: Mapping[str, Any]) -> str:
         return FOOD_PROCESSING
     if _HEALTHCARE_TEXT.search(fields):
         return "healthcare-associated environment"
+    if _GROUND_TEXT.search(fields):
+        return GROUND
     return ENVIRONMENT
 
 
@@ -366,6 +369,12 @@ def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: st
     if environmental and kind and not raw:
         # Only the environment fields named this place; the source of the isolate is the host.
         return "", "host_is_the_source"
+    if environmental and kind and (row.get("Source_Text_Field") or raw == str(row.get("Host_SD") or "").lower()):
+        return _host_material(row, kind), "host_type_split"
+    if label in {MARINE, FRESH, ENVIRONMENT} and re.fullmatch(r"(?:\w+ )?(?:seaweeds?|macroalgae?|kelps?)", raw):
+        return OTHER_HOST, "host_type_split"
+    if environmental and kind == "other" and re.search(r"\b(?:blades?|thall(?:us|i)|tissue)\b", raw) and not _SURROUNDINGS.search(raw):
+        return OTHER_HOST, "host_type_split"
     if category == "Natural environment" and kind and re.fullmatch(rf"(?:\w+ ){{0,2}}{_MATERIAL.pattern}(?: \w+)?", raw) and not _SURROUNDINGS.search(raw) and not _NOT_THE_HOST.search(raw):
         return _host_material(row, kind), "host_type_split"
     if label == ANIMAL_CLINICAL and raw == "liquor" and "rumen" in _text(row, "Environment Medium", "Environment (Broad Scale)"):
