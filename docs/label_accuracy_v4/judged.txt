@@ -1,0 +1,87 @@
+# field ids verdict reason ; verdicts: R FetchM right, P both possible, G too general, W wrong, B blank although stated
+host A2 B the description says infant
+host A21,A37,A117,A169,A217,A241,A257,A270,A295,B16,B21 P food: the animal or plant it came from, not submitted as host
+host A22 W bedding on a cattle farm is not a cow
+host A66,A91,A137 R the submitted name, more exact
+host A195 W dogs and cats were sampled, only the dog was kept
+host B65 W a mangrove forest is not a host
+host B67 B sea whip gorgonian was submitted as host
+category A2 G the description says infant
+category A22 W bedding on a cattle farm
+category A72 B a shaft of an underground laboratory
+category A103 G anaerobic digestion
+category A105 W chicken thigh from a wet market, taken from food
+category A111 G waste dump site
+category A207,A273,B72,B85 P the text allows both
+category A211 G pasteurized carrot is food
+category A236 W a colonized patient, not the building
+category B3 W soil, not a plant
+category B18 G tree bark is not food
+category B67 W a coral host became the sea
+category B71 W mud of a liquor fermentation pit is not a natural sediment
+category B80 W mites, not the house
+category B84 G residential toilet
+source A9,A10,A28,A29,A47,A49,A53,A63,A64,A67,A68,A73,A74,A86,A90,A93,A99,A109,A121,A128,A130,A158,A160,A174,A176,A183,A191,A212,A215,A218,A243,A244,A252,A261,A265,A268,A271,A280,A287,A291,A297,A298,B2,B60 R no source submitted; by definition the category carries the host group
+source A143 B abscess, in German, in the sample type field
+source B46 B marine sponge, in the environment medium field
+source A2 G the description says infant
+source A5 G urine isolate
+source A6,A31,A207,A226,A273,B54,B66,B72,B85 P the text allows both
+source A22 W bedding on a cattle farm
+source A72 B a shaft of an underground laboratory
+source A103 G anaerobic digestion
+source A105 W chicken thigh from a wet market, taken from food
+source A111 G waste dump site
+source A152 W microbial mat of a hot spring became soil
+source A171 G screening is stated
+source A202 G healthy carrier is stated
+source A211 G pasteurized carrot is food
+source A220 R healthcare facility is the defined label for "hospital"
+source A222 G the title says clinical isolate
+source A228 G rock
+source A236 W a colonized patient, not the building
+source A247 G the description names a patient
+source A290 W deep rock core became soil
+source B3 W soil, not a plant
+source B18 G tree bark is not food
+source B21 G cabbage is produce
+source B67 W a coral host became the sea
+source B71 W mud of a liquor fermentation pit is not a natural sediment
+source B80 W mites, not the house
+source B84 G residential toilet
+source B96 W a mixed dish became produce
+sample A4,A131,A140,A148,A293,B12,B18,B38,B50,B54,B71,B72,B84 P the text allows both
+sample A15,A107,A254,A237,B64 R says too little
+sample A22 B indoor bedding, only in the description
+sample A52,A185 G paddy field
+sample A55 B ocean water
+sample A105 B thigh, only in another field
+sample A143 B abscess, in German, in the sample type field
+sample A154 W spleen became placental or fetal tissue
+sample A161 W nasal secretion became wound exudate
+sample A211 B carrot
+sample A247,A263,B27 W one of several specimens was picked
+sample A290 G rock core
+sample B14 W blood from a vein of the hand became a skin specimen
+sample B16 G salmon dip
+sample B17 B choanae
+sample B32 G mushroom tissue
+sample B48 B surgical screws
+sample B52,B89 B "meat_28" and "meat_33", in an environment field
+sample B56 G swab of the foot
+sample B75 G slicer
+sample B80 W mites became dust
+sample B82 B pond
+sample B88 G skin swab
+sample B96 W a mixed dish became cheese
+disease A10 B perihepatitis and pericarditis
+disease A84 G hospital infection
+disease A143 B abscess, in German
+disease A203 R only the name of the species, and a control swab
+disease B7 G "infection blood"
+disease B28,C9,C33,C41,C57 P the text allows both
+disease B48 G post surgical infection
+disease B55 G Salmonella infection with a typing mistake
+disease C58 G the description says bloodstream infection
+genome A22,A286,A296 R the record does not say, or says both
+genome A164,A279,B60,B71,B76 B the record names a cultured strain or isolate

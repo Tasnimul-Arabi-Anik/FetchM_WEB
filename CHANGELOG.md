@@ -4,17 +4,19 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live: countries and regions
+## Prepared, not live: labels version 4
 
-Changes labels, so it needs a new rule version. Tried on all 3,832,506 live genomes without writing: 500 genomes get another country, nothing else changes.
+Needs a new rule version. Tried on all 3,832,506 live genomes without writing: 416,028 genomes change, a second run changes nothing more (77,577 checked).
+Accuracy on new random genomes, before release: `docs/LABEL_ACCURACY_RESULTS.md`.
 
-- "USSR" is **Soviet Union** (134 genomes). It was "Northern Asia".
-- "Korea" is **South Korea** (285). It was North Korea, also for Seoul and Busan. "North Korea" written out stays.
-- "Borneo: Sabah" is Malaysia (55; was unknown). "Georgia: Atlanta" is the United States (26; was the country Georgia).
-- Russia and the Soviet Union are in Europe, Eastern Europe, as in the United Nations list M49 (17,969 genomes). They were in Asia.
-- One spelling for South-eastern Asia (72,640 genomes had the other).
-
-The labels of version 3 were checked on random samples: `docs/LABEL_ACCURACY_RESULTS.md`.
+- **Disease:** "invasive disease" of a species with its own label gets that label (group A and B streptococcal, pneumococcal). More disease fields are read, spelling mistakes of one letter are understood,
+  and a named disease comes before "infection". 67,030 genomes change; 7,462 more have a disease.
+- **Genome type:** 301,777 more genomes are known to be isolates, from the ENA checklist, the title or a strain name.
+- **Source:** food that was read as host material, animals with a recorded disease (now clinical), algae, mangrove soil and animal feed. 28,904 genomes.
+- **Sample type:** 21,211 genomes, mostly activated sludge, seawater, forest soil, wounds and prepared food. Body health state: 6,128 more.
+- **Host:** 1,042 genomes; words such as "female" of an insect or "treat" for a dog no longer give a host.
+- **Country:** "USSR" is **Soviet Union** (134 genomes; was "Northern Asia"). "Korea" is **South Korea** (285; was North Korea, also for Seoul). "Borneo: Sabah" is Malaysia (55). "Georgia: Atlanta" is the United States (26).
+- **Region:** Russia and the Soviet Union are in Eastern Europe, as in the United Nations list M49 (17,969 genomes; were in Asia). One spelling for South-eastern Asia (72,640).
 
 ## 2026-12-25, night: sequences straight from NCBI, a map, and one page for all genomes
 

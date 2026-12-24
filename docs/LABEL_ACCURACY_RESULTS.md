@@ -1,5 +1,55 @@
 # Label accuracy check: results
 
+Two rounds: version 4 (prepared, not live) first, then version 3 (live on 25 December 2026).
+
+# Round 2: version 4
+
+Rules frozen in commit `b3d7c15` before the sample was read; blind answers committed in `0f32bea` before the comparison. New random genomes (seed 20261226);
+genomes of round 1 were left out. All answers, differences and reasons: `label_accuracy_v4/`. The same AI reader as in round 1, with the same limits (below).
+
+## 300 genomes drawn at random from 3,832,506
+
+| Field | Labels given | Right | 95% interval | True but too general | Wrong | Stated in the record, no label |
+|---|---:|---:|---|---:|---:|---:|
+| Country | 275 | 275 (100%) | 98.6 to 100 | 0 | 0 | 0 |
+| Collection year | 263 | 263 (100%) | 98.6 to 100 | 0 | 0 | 0 |
+| Genome type | 295 | 295 (100%) | 98.7 to 100 | 0 | 0 | 2 |
+| Host | 193 | 191 (99.0%) | 96.3 to 99.7 | 0 | 2 | 1 |
+| Source category | 286 | 279 (97.6%) | 95.0 to 98.8 | 4 | 3 | 1 |
+| Host disease | 30 | 29 (96.7%) | 83.3 to 99.4 | 1 | 0 | 2 |
+| Sample type | 199 | 192 (96.5%) | 92.9 to 98.3 | 3 | 4 | 5 |
+| Isolation source | 243 | 228 (93.8%) | 90.1 to 96.2 | 10 | 5 | 2 |
+
+Counted strictly, with "the text allows both" as not right: host 94.3%, category 96.9%, sample type 94.0%, isolation source 91.8%, disease 96.7%.
+
+## 100 unusual wordings, and 60 genomes with a submitted disease
+
+- Unusual wordings: country, year and genome type 100%; host 98.3%; category 93.9%; isolation source 91.6%; sample type 89.4%; disease 78.6% (11 of 14, none wrong).
+- Submitted disease: 46 of 47 right (97.9%, 88.9 to 99.6), 1 too general, none wrong.
+
+## Did version 4 improve the labels?
+
+Both versions on the same new genomes:
+
+| | Version 3 | Version 4 |
+|---|---:|---:|
+| Disease right, 300 random genomes | 23 of 30 | 29 of 30 |
+| Disease right, 60 with a submitted disease | 41 of 47 | 46 of 47 |
+| Genome type given, 300 random genomes | 266 | 295 |
+
+**Host, category, isolation source and sample type are not measurably better or worse.** Only 5 of the 400 genomes changed there (all for the better). The small differences between
+the two rounds come from the samples and lie inside the intervals. The other corrections of version 4 are real but each concerns few genomes.
+
+## Mistakes found in version 4, for a later version
+
+1. The place is taken for the sample: bedding of a cattle farm gave a cow, "Plant soil" gave a plant, mites from a house gave the house, a colonized patient of "Facility A" gave the building.
+2. One of several specimens is picked ("skin, tongue", "heart kidney liver spleen", a dish with spinach and cheese).
+3. Rock and rock cores have the source label soil; a hot spring mat whose medium says "terrestrial" too.
+4. "Spleen of a stillborn baby" gave placental or fetal tissue; "BLD-VEN-HAND" (blood from a vein) gave skin; "nasal secretion" gave wound exudate.
+5. Short or foreign words without a label: "Abszess", "pond", "choanae", "surgical screws", "sea whip gorgonian".
+
+# Round 1: version 3
+
 Labels of version 3 (`sha256:1e075a1e2acabf21`), snapshot `20261221T180038Z_genbank_bacteria_root`, 25 December 2026.
 Plan, written first: `LABEL_ACCURACY_PROTOCOL.md`. Answers, committed before the comparison, and every difference with its reason: `label_accuracy_20261225/`.
 

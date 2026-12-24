@@ -1,0 +1,183 @@
+record,assembly,field,reader,FetchM,judgement,reason
+A2,GCA_984518035.1,host,Homo sapiens,,blank although stated,the description says infant
+A2,GCA_984518035.1,category,Human,Host type not stated,too general,the description says infant
+A2,GCA_984518035.1,source,human material (clinical status not stated),clinical/host-associated material,too general,the description says infant
+A4,GCA_040257255.1,sample,clinical specimen (type not stated),blood,both possible,the text allows both
+A5,GCA_022037575.4,source,human clinical material,human material (clinical status not stated),too general,urine isolate
+A6,GCA_049943955.1,source,geothermal/geologic environment,sediment (setting not stated),both possible,the text allows both
+A9,GCA_041133365.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A10,GCA_052976645.1,source,animal clinical material,,FetchM right,no source submitted; by definition the category carries the host group
+A10,GCA_052976645.1,disease,infectious disease,,blank although stated,perihepatitis and pericarditis
+A15,GCA_062082783.1,sample,,environmental material (type not stated),FetchM right,says too little
+A21,GCA_007431665.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A22,GCA_977997205.1,host,,Bos taurus,FetchM wrong,bedding on a cattle farm is not a cow
+A22,GCA_977997205.1,category,Farm and food production,Animal,FetchM wrong,bedding on a cattle farm
+A22,GCA_977997205.1,source,agricultural environment,animal-associated material,FetchM wrong,bedding on a cattle farm
+A22,GCA_977997205.1,sample,poultry litter/bedding,,blank although stated,"indoor bedding, only in the description"
+A22,GCA_977997205.1,genome,isolate genome,,FetchM right,"the record does not say, or says both"
+A28,GCA_013956505.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A29,GCA_016229945.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A31,GCA_012702655.1,source,animal-associated material,animal clinical material,both possible,the text allows both
+A37,GCA_047040015.1,host,,Gastropoda,both possible,"food: the animal or plant it came from, not submitted as host"
+A47,GCA_028424745.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A49,GCA_012001375.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A52,GCA_056994175.1,sample,agricultural soil,soil,too general,paddy field
+A53,GCA_014937125.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A55,GCA_963998485.1,sample,seawater,,blank although stated,ocean water
+A63,GCA_001657435.1,source,plant-associated material,,FetchM right,no source submitted; by definition the category carries the host group
+A64,GCA_031788635.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A66,GCA_958312525.1,host,Sus scrofa,Sus scrofa domesticus,FetchM right,"the submitted name, more exact"
+A67,GCA_017035815.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A68,GCA_008746075.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A72,GCA_002077775.1,category,Natural environment,,blank although stated,a shaft of an underground laboratory
+A72,GCA_002077775.1,source,groundwater/subsurface,,blank although stated,a shaft of an underground laboratory
+A73,GCA_006267875.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A74,GCA_009814975.1,source,animal clinical material,,FetchM right,no source submitted; by definition the category carries the host group
+A84,GCA_019053935.1,disease,healthcare-associated infection,infectious disease,too general,hospital infection
+A86,GCA_031636055.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A90,GCA_011502465.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A91,GCA_022771585.1,host,Sus scrofa,Sus scrofa domesticus,FetchM right,"the submitted name, more exact"
+A93,GCA_011248255.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A99,GCA_047379605.1,source,human clinical material,,FetchM right,no source submitted; by definition the category carries the host group
+A103,GCA_029732815.1,category,Wastewater and engineered,Environment type not stated,too general,anaerobic digestion
+A103,GCA_029732815.1,source,bioreactor/engineered system,environmental material,too general,anaerobic digestion
+A105,GCA_061280365.1,category,Food,Animal,FetchM wrong,"chicken thigh from a wet market, taken from food"
+A105,GCA_061280365.1,source,poultry meat/product,animal-associated material,FetchM wrong,"chicken thigh from a wet market, taken from food"
+A105,GCA_061280365.1,sample,chicken meat,,blank although stated,"thigh, only in another field"
+A107,GCA_045020135.1,sample,,environmental material (type not stated),FetchM right,says too little
+A109,GCA_004413415.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A111,GCA_049393715.1,category,Wastewater and engineered,Environment type not stated,too general,waste dump site
+A111,GCA_049393715.1,source,wastewater/organic waste,environmental material,too general,waste dump site
+A117,GCA_060790675.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A121,GCA_011821955.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A128,GCA_010862565.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A130,GCA_012305625.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A131,GCA_001713375.1,sample,,algal/seaweed tissue,both possible,the text allows both
+A137,GCA_062108063.1,host,Sus scrofa,Sus scrofa domesticus,FetchM right,"the submitted name, more exact"
+A140,GCA_057215465.1,sample,carcass swab/rinse,chicken carcass,both possible,the text allows both
+A143,GCA_048660765.1,source,human clinical material,,blank although stated,"abscess, in German, in the sample type field"
+A143,GCA_048660765.1,sample,pus/abscess material,,blank although stated,"abscess, in German, in the sample type field"
+A143,GCA_048660765.1,disease,abscess,,blank although stated,"abscess, in German"
+A148,GCA_019310565.1,sample,marine sediment,cold seep/deep-sea sediment,both possible,the text allows both
+A152,GCA_060523695.1,source,geothermal/geologic environment,soil/terrestrial environment,FetchM wrong,microbial mat of a hot spring became soil
+A154,GCA_054876105.1,sample,spleen tissue,placental/fetal tissue,FetchM wrong,spleen became placental or fetal tissue
+A158,GCA_046535055.1,source,plant-associated material,,FetchM right,no source submitted; by definition the category carries the host group
+A160,GCA_020430985.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A161,GCA_009651075.1,sample,nasal specimen,wound exudate/discharge,FetchM wrong,nasal secretion became wound exudate
+A164,GCA_050850055.1,genome,isolate genome,,blank although stated,the record names a cultured strain or isolate
+A169,GCA_008782495.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A171,GCA_051286335.1,source,human non-clinical material,human material (clinical status not stated),too general,screening is stated
+A174,GCA_024026855.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A176,GCA_005735275.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A183,GCA_054751665.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A185,GCA_056932555.1,sample,agricultural soil,soil,too general,paddy field
+A191,GCA_037627105.1,source,human clinical material,,FetchM right,no source submitted; by definition the category carries the host group
+A195,GCA_060241315.1,host,,Canis lupus familiaris,FetchM wrong,"dogs and cats were sampled, only the dog was kept"
+A202,GCA_025611495.1,source,human non-clinical material,human material (clinical status not stated),too general,healthy carrier is stated
+A203,GCA_023311835.2,disease,infectious disease,,FetchM right,"only the name of the species, and a control swab"
+A207,GCA_008667195.1,category,,Food,both possible,the text allows both
+A207,GCA_008667195.1,source,,meat product,both possible,the text allows both
+A211,GCA_001044715.1,category,Food,Plant or plant food (not stated),too general,pasteurized carrot is food
+A211,GCA_001044715.1,source,plant/produce food product,plant or plant food (not stated),too general,pasteurized carrot is food
+A211,GCA_001044715.1,sample,carrot,,blank although stated,carrot
+A212,GCA_048288525.2,source,plant-associated material,,FetchM right,no source submitted; by definition the category carries the host group
+A215,GCA_049309155.1,source,human clinical material,,FetchM right,no source submitted; by definition the category carries the host group
+A217,GCA_050682415.1,host,,Meleagris gallopavo,both possible,"food: the animal or plant it came from, not submitted as host"
+A218,GCA_015816975.2,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A220,GCA_046780045.1,source,human clinical material,healthcare facility,FetchM right,"healthcare facility is the defined label for ""hospital"""
+A222,GCA_062039244.1,source,human clinical material,human material (clinical status not stated),too general,the title says clinical isolate
+A226,GCA_022703865.1,source,bioreactor/engineered system,wastewater/organic waste,both possible,the text allows both
+A228,GCA_019246235.1,source,geothermal/geologic environment,soil/terrestrial environment,too general,rock
+A236,GCA_022264535.1,category,Human,Healthcare environment,FetchM wrong,"a colonized patient, not the building"
+A236,GCA_022264535.1,source,human non-clinical material,healthcare-associated environment,FetchM wrong,"a colonized patient, not the building"
+A237,GCA_902849895.1,sample,,clinical specimen (type not stated),FetchM right,says too little
+A241,GCA_008431165.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A243,GCA_980744775.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A244,GCA_026264235.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A247,GCA_029415895.1,source,human clinical material,human material (clinical status not stated),too general,the description names a patient
+A247,GCA_029415895.1,sample,swab (site not stated),throat/oropharyngeal swab,FetchM wrong,one of several specimens was picked
+A252,GCA_021185375.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A254,GCA_056671595.1,sample,,environmental material (type not stated),FetchM right,says too little
+A257,GCA_002042595.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A261,GCA_033648105.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A263,GCA_028656735.1,sample,,oral specimen,FetchM wrong,one of several specimens was picked
+A265,GCA_027165725.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A268,GCA_042631965.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A270,GCA_028447895.1,host,,Gallus gallus,both possible,"food: the animal or plant it came from, not submitted as host"
+A271,GCA_012090515.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A273,GCA_027489955.1,category,Natural environment,Wastewater and engineered,both possible,the text allows both
+A273,GCA_027489955.1,source,freshwater/inland water,bioreactor/engineered system,both possible,the text allows both
+A279,GCA_001262735.2,genome,isolate genome,,blank although stated,the record names a cultured strain or isolate
+A280,GCA_018243075.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A286,GCA_026356255.1,genome,isolate genome,,FetchM right,"the record does not say, or says both"
+A287,GCA_061252075.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A290,GCA_964266755.1,source,groundwater/subsurface,soil/terrestrial environment,FetchM wrong,deep rock core became soil
+A290,GCA_964266755.1,sample,subsurface rock/core,rock/mineral,too general,rock core
+A291,GCA_059935155.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A293,GCA_060111395.1,sample,carcass swab/rinse,chicken carcass,both possible,the text allows both
+A295,GCA_004505305.1,host,,Agaricales,both possible,"food: the animal or plant it came from, not submitted as host"
+A296,GCA_963896815.1,genome,isolate genome,,FetchM right,"the record does not say, or says both"
+A297,GCA_001235525.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+A298,GCA_019909525.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category carries the host group
+B2,GCA_051919725.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category carries the host group
+B3,GCA_062122404.1,category,Natural environment,Plant,FetchM wrong,"soil, not a plant"
+B3,GCA_062122404.1,source,soil/terrestrial environment,plant-associated material,FetchM wrong,"soil, not a plant"
+B7,GCA_002749835.1,disease,sepsis/bacteremia,infectious disease,too general,"""infection blood"""
+B12,GCA_004628915.1,sample,fish,smoked fish/fish product,both possible,the text allows both
+B14,GCA_053714095.1,sample,blood,skin specimen,FetchM wrong,blood from a vein of the hand became a skin specimen
+B16,GCA_004731465.1,host,,Salmonidae,both possible,"food: the animal or plant it came from, not submitted as host"
+B16,GCA_004731465.1,sample,ready-to-eat/mixed food,fish,too general,salmon dip
+B17,GCA_001941445.1,sample,nasal specimen,,blank although stated,choanae
+B18,GCA_056678885.1,category,Plant,Plant or plant food (not stated),too general,tree bark is not food
+B18,GCA_056678885.1,source,plant-associated material,plant or plant food (not stated),too general,tree bark is not food
+B18,GCA_056678885.1,sample,plant tissue,plant stem,both possible,the text allows both
+B21,GCA_004631635.1,host,,Brassica oleracea,both possible,"food: the animal or plant it came from, not submitted as host"
+B21,GCA_004631635.1,source,plant/produce food product,food/food product,too general,cabbage is produce
+B27,GCA_011451375.1,sample,biopsy/tissue,liver tissue,FetchM wrong,one of several specimens was picked
+B28,GCA_032336865.1,disease,pneumonia,sepsis/bacteremia,both possible,the text allows both
+B32,GCA_052625935.1,sample,fungal/mushroom tissue,biopsy/tissue,too general,mushroom tissue
+B38,GCA_032461345.1,sample,pus/abscess material,peritoneal/ascitic fluid,both possible,the text allows both
+B46,GCA_033723955.1,source,animal-associated material,,blank although stated,"marine sponge, in the environment medium field"
+B48,GCA_015587085.1,sample,medical device/catheter,,blank although stated,surgical screws
+B48,GCA_015587085.1,disease,surgical site infection,infectious disease,too general,post surgical infection
+B50,GCA_965277645.1,sample,,algal/seaweed tissue,both possible,the text allows both
+B52,GCA_020381945.1,sample,meat (type not stated),,blank although stated,"""meat_28"" and ""meat_33"", in an environment field"
+B54,GCA_035437665.1,source,bioreactor/engineered system,wastewater/organic waste,both possible,the text allows both
+B54,GCA_035437665.1,sample,bioreactor content,sewage,both possible,the text allows both
+B55,GCA_055799335.1,disease,salmonellosis,infectious disease,too general,Salmonella infection with a typing mistake
+B56,GCA_017663535.1,sample,skin swab,swab (site not stated),too general,swab of the foot
+B60,GCA_003313035.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category carries the host group
+B60,GCA_003313035.1,genome,isolate genome,,blank although stated,the record names a cultured strain or isolate
+B64,GCA_015664175.1,sample,seawater,,FetchM right,says too little
+B65,GCA_059698055.1,host,,Viridiplantae,FetchM wrong,a mangrove forest is not a host
+B66,GCA_008553765.1,source,water (type not stated),marine/coastal environment,both possible,the text allows both
+B67,GCA_009829925.1,host,Anthozoa,,blank although stated,sea whip gorgonian was submitted as host
+B67,GCA_009829925.1,category,Animal,Natural environment,FetchM wrong,a coral host became the sea
+B67,GCA_009829925.1,source,animal-associated material,marine/coastal environment,FetchM wrong,a coral host became the sea
+B71,GCA_018219395.1,category,Farm and food production,Natural environment,FetchM wrong,mud of a liquor fermentation pit is not a natural sediment
+B71,GCA_018219395.1,source,food processing environment,sediment (setting not stated),FetchM wrong,mud of a liquor fermentation pit is not a natural sediment
+B71,GCA_018219395.1,sample,,sediment,both possible,the text allows both
+B71,GCA_018219395.1,genome,isolate genome,,blank although stated,the record names a cultured strain or isolate
+B72,GCA_007713525.1,category,Wastewater and engineered,Laboratory,both possible,the text allows both
+B72,GCA_007713525.1,source,bioreactor/engineered system,culture,both possible,the text allows both
+B72,GCA_007713525.1,sample,,coastal/tidal sediment,both possible,the text allows both
+B75,GCA_029181905.1,sample,environmental surface/swab,environmental material (type not stated),too general,slicer
+B76,GCA_012910785.2,genome,isolate genome,,blank although stated,the record names a cultured strain or isolate
+B80,GCA_050311575.1,category,Animal,Wastewater and engineered,FetchM wrong,"mites, not the house"
+B80,GCA_050311575.1,source,animal-associated material,built environment,FetchM wrong,"mites, not the house"
+B80,GCA_050311575.1,sample,,dust,FetchM wrong,mites became dust
+B82,GCA_014788985.1,sample,aquaculture/pond water,,blank although stated,pond
+B84,GCA_000349545.1,category,Wastewater and engineered,Environment type not stated,too general,residential toilet
+B84,GCA_000349545.1,source,built environment,environmental material,too general,residential toilet
+B84,GCA_000349545.1,sample,,environmental surface/swab,both possible,the text allows both
+B85,GCA_026194435.1,category,Environment type not stated,Wastewater and engineered,both possible,the text allows both
+B85,GCA_026194435.1,source,environmental material,built environment,both possible,the text allows both
+B88,GCA_010135625.1,sample,skin swab,skin specimen,too general,skin swab
+B89,GCA_020381735.1,sample,meat (type not stated),,blank although stated,"""meat_28"" and ""meat_33"", in an environment field"
+B96,GCA_004185285.1,source,food/food product,plant/produce food product,FetchM wrong,a mixed dish became produce
+B96,GCA_004185285.1,sample,ready-to-eat/mixed food,cheese,FetchM wrong,a mixed dish became cheese
+C9,GCA_044194155.1,disease,salmonellosis,gastroenteritis,both possible,the text allows both
+C33,GCA_034060845.1,disease,wound infection,infectious disease,both possible,the text allows both
+C41,GCA_034914085.1,disease,infectious disease,group A streptococcal infection,both possible,the text allows both
+C57,GCA_016110395.1,disease,salmonellosis,gastroenteritis,both possible,the text allows both
+C58,GCA_022270915.1,disease,sepsis/bacteremia,infectious disease,too general,the description says bloodstream infection
