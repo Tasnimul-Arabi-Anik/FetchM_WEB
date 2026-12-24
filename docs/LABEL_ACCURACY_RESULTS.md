@@ -1,6 +1,6 @@
 # Label accuracy check: results
 
-Two rounds: version 4 (prepared, not live) first, then version 3 (live on 25 December 2026).
+Two rounds: version 4 (`sha256:5406b28af5cd7ef5`, live since 25 December 2026, 05:46) first, then version 3 (live before that).
 
 # Round 2: version 4
 

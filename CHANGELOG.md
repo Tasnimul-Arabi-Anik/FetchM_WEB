@@ -4,10 +4,11 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live: labels version 4
+## 2026-12-25, morning: `2026.12-disease-and-genome-type-v4`
 
-Needs a new rule version. Tried on all 3,832,506 live genomes without writing: 416,028 genomes change, a second run changes nothing more (77,577 checked).
-Accuracy on new random genomes, before release: `docs/LABEL_ACCURACY_RESULTS.md`.
+Rule version `sha256:5406b28af5cd7ef5`, code `a568e65`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 05:46. It replaces v3 below. All 3,832,506 genomes were
+rewritten (04:46 to 05:42) and then compared one by one with the tested run: no difference, and no submitted text was lost. 416,028 genomes have another label than before.
+Accuracy on new random genomes, measured before release: `docs/LABEL_ACCURACY_RESULTS.md`; the Help page says it in short.
 
 - **Disease:** "invasive disease" of a species with its own label gets that label (group A and B streptococcal, pneumococcal). More disease fields are read, spelling mistakes of one letter are understood,
   and a named disease comes before "infection". 67,030 genomes change; 7,462 more have a disease.
