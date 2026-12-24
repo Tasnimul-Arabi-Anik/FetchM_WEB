@@ -112,7 +112,7 @@ _ANIMAL_TEXT = re.compile(r"\b(?:sponges?|corals?|oysters?|insects?|honeybees?|c
 _NAMED_HUMAN = re.compile(r"\b(?:humans?|homo sapiens|patients?|infants?|child(?:ren)?|adults?|women|woman|volunteers?|participants?|g dna)\b")
 _NAMED_ANIMAL = re.compile(
     r"\b(?:animals?|mouse|mice|rats?|rodents?|pigs?|piglets?|swine|porcine|cattle|cows?|bovine|calf|calves|buffalo|yaks?|chickens?|poultry|broilers?|hens?|birds?|pigeons?|ducks?|"
-    r"goose|geese|turkeys?|avian|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
+    r"goose|geese|turkeys?|avian|gallus gallus|bos taurus|sus scrofa|ovis aries|capra hircus|equus caballus|felis catus|odocoileus|cervus|antilocapra|castor canadensis|ursus|sheep|ovine|lambs?|goats?|caprine|horses?|equine|donkeys?|camels?|dogs?|canine|canis|cats?|feline|rabbits?|deer|monkeys?|macaques?|chimpanzees?|"
     r"pan troglodytes|gorillas?|baboons?|lemurs?|bats?|fish|shrimps?|oysters?|insects?|larvae|mosquito(?:es)?|ticks?|termites?|bees?|honeybees?|worms?|waxworms?|snails?|snakes?|"
     r"lizards?|frogs?|toads?|amphibians?|tortoises?|turtles?|elephants?|pandas?|seals?|whales?|dolphins?|kangaroos?|marmots?|wildlife)\b"
 )
@@ -292,15 +292,23 @@ _ORGAN_TEXT = re.compile(r"\b(?:guts?|intestin\w*|c(?:a)?ec(?:a|al|um)|f(?:a)?ec
 _SOLD_AS_FOOD = re.compile(r"\b(?:retail|foods?|meats?|treats?|sausages?|salted|frozen|dried|dehydrated|sticks?|minis|salad|offal|kimchi|cooked|raw|product|fillets?|spoilage)\b")
 _CROP_FARM = re.compile(r"\b(?:farms?|fields?)\b")
 _PIG = re.compile(r"\b(?:pigs?|swine|hogs?|pork|porcine)\b")
+_CATTLE = re.compile(r"\b(?:bovine|cattle|beef|cows?|calf|calves|veal|steers?|heifers?)\b")
 _BIRD = re.compile(r"\b(?:chickens?|broilers?|poultry|turkeys?|avian|ducks?)\b")
 
 
 def correct_food_label(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
     """Food rules match on the animal or crop name, so "chicken gut" was meat and every carcass swab was chicken."""
-    if "carcass" in raw and "swab" in raw and label == "poultry meat/product":
+    if "carcass" in raw and label == "poultry meat/product":
         if _BIRD.search(raw) or row.get("Host_Class") == "Aves":
             return label, ""
-        return ("pork/meat product" if _PIG.search(raw) or row.get("Host_Genus") == "Sus" else "meat product"), "food_label_corrected"
+        if _PIG.search(raw) or row.get("Host_Genus") == "Sus":
+            return "pork/meat product", "food_label_corrected"
+        if _CATTLE.search(raw) or row.get("Host_Genus") == "Bos":
+            return "beef/meat product", "food_label_corrected"
+        # Bone-eating worms on a whale carcass are not meat.
+        if kind == "animal" and row.get("Host_Class") not in {"", None, "Mammalia"}:
+            return ANIMAL, "food_label_corrected"
+        return "meat product", "food_label_corrected"
     if _SOLD_AS_FOOD.search(raw):
         return label, ""
     if _ORGAN_TEXT.search(raw):
@@ -312,7 +320,50 @@ def correct_food_label(row: Mapping[str, Any], label: str, raw: str, kind: str) 
     return label, ""
 
 
+# Found in the last check before release: small groups where one word outranked the rest of the text.
+_HUMAN_SPECIMEN = re.compile(r"\b(?:stools?|f(?:a)?eces|ileostomy|cervico ?vaginal|vaginal lavage|bronchoalveolar|patient f(?:a)?eces)\b")
+_HUMAN_ILLNESS = re.compile(r"\b(?:burns?|tumou?rs?|cancers?|carcinoma|decubitus|necro(?:tic|sis|tizing)|gangrene|conjunctivitis|meningitis|prosthetic|trauma)\b")
+_CELL_MODEL = re.compile(r"\b(?:organoids?|cell lines?|cells?|mouse|mice|healthy|controls?)\b")
+_MINERAL_NODULE = re.compile(r"\b(?:ferromanganese|manganese|polymetallic)\b.*\bnodules?\b")
+_FARM_BUILDING = re.compile(r"^farm(?: ?\[envo:\d+\])?$|^(?:cleaned )?(?:chicken|poultry|broiler|swine|pig|hen|turkey|duck)(?: production)? (?:house|barn|coop)(?: (?:front|middle|back|swab|litter))?$")
+_DISEASED_ANIMAL = re.compile(r"\b(?:carcass|livers?|hearts?|spleens?|kidneys?|lungs?|brains?|farming|salmon|trout|fish|mastitis|endocarditis|diseased)\b")
+_RETAIL = re.compile(r"\b(?:chilled|breast|drumsticks?|wings?|fried|raw|fresh)\b")
+
+
+def correct_rare_label(row: Mapping[str, Any], label: str, raw: str, kind: str) -> tuple[str, str]:
+    category = CATEGORY_BY_LABEL.get(label, "")
+    if not label:
+        return (AGRICULTURAL, "environment_split") if not kind and _FARM_BUILDING.match(raw) else ("", "")
+    if kind == "human" and category in {"Natural environment", "Wastewater and engineered", "Laboratory", "Environment type not stated"} and (
+        _HUMAN_SPECIMEN.search(raw) and not _SURROUNDINGS.search(re.sub(r"\brice[- ]water\b", " ", raw))
+    ):
+        return human_status(row), "clinical_evidence_split"
+    # "Feces little river basin raccoon" is an animal sample, not a river.
+    if kind == "animal" and category == "Natural environment" and re.search(r"\bf(?:a)?ec(?:es|al)\b", raw) and not _SURROUNDINGS.search(raw):
+        return ANIMAL, "host_type_split"
+    if label == HUMAN_NOT_STATED and _HUMAN_ILLNESS.search(_NEGATED.sub(" ", raw)) and not _CELL_MODEL.search(raw):
+        return HUMAN_CLINICAL, "clinical_evidence_split"
+    if label == PLANT and _MINERAL_NODULE.search(raw):
+        return MARINE, "environment_split"
+    if label == ENVIRONMENT and kind == "plant" and re.search(r"\brhizo(?:plane|sphere)\b", raw):
+        return PLANT, "host_type_split"
+    if label == "healthcare-associated environment" and re.search(r"\bnon[- ]hospital\b", raw) and _WASTE_TEXT.search(raw):
+        return WASTE, "environment_split"
+    if category == "Food" and kind == "animal" and _DISEASED_ANIMAL.search(raw) and not _SOLD_AS_FOOD.search(raw) and not _RETAIL.search(raw):
+        disease = _text(row, "Host Disease")
+        if re.search(r"[a-z]{4}", disease) and not _NOT_A_DISEASE.search(disease) and "food" not in disease:
+            return ANIMAL_CLINICAL, "food_label_corrected"
+    return label, ""
+
+
 def refine_label(row: Mapping[str, Any]) -> tuple[str, str]:
+    """The final label and the method, or an unchanged label with an empty method."""
+    label, method = _refine_label(row)
+    corrected, reason = correct_rare_label(row, label, _text(row, "Isolation Source"), host_kind(row))
+    return (corrected, reason) if reason and corrected != label else (label, method)
+
+
+def _refine_label(row: Mapping[str, Any]) -> tuple[str, str]:
     """The final label and the method, or an unchanged label with an empty method."""
     source = str(row.get("Isolation_Source_SD") or "").strip()
     raw = _text(row, "Isolation Source")
@@ -424,7 +475,7 @@ def categorize_source(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[
             _set(row, "Isolation_Source_SD", label, method, lambda value: BROAD_BY_LABEL.get(value) or broad(value), ontology_ids)
             if method == "food_label_corrected":
                 raw = _text(row, "Isolation Source")
-                sample = {"poultry meat": "gut content" if re.search(r"\bguts?\b", raw) else "tissue", "chicken carcass": "carcass swab", "beef": "tissue"}.get(str(row.get("Sample_Type_SD") or ""))
+                sample = {"poultry meat": "gut content" if re.search(r"\bguts?\b", raw) else "tissue", "chicken carcass": "carcass swab" if re.search(r"swab|spong|rins", raw) else "carcass", "beef": "tissue"}.get(str(row.get("Sample_Type_SD") or ""))
                 if sample:
                     _set(row, "Sample_Type_SD", sample, method, broad, ontology_ids)
     row["Source_Category_SD"], row["Source_Category_SD_Method"] = source_category(row)

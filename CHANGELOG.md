@@ -2,9 +2,12 @@
 
 What changed for people who use the data. Newest first. Every release that changes
 labels gets an entry here with its rule version, so a paper can say which labels it used.
-Dates are Bangladesh time. Earlier detailed notes: `docs/releases/`.
+Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live
+## 2026-12-24: `2026.12-source-categories-v1`
+
+Rule version `sha256:d9dc0afc5af3c155`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`.
+The labels before this release (`sha256:d91804be7cc05c8b`) are kept permanently as a file.
 
 **Isolation-source labels**
 - New broad level, `Source_Category_SD` (12 groups), with `Source_Category_SD_Method` saying what it rests on. See `fetchm_webapp/docs/ISOLATION_SOURCE_CATEGORIES.md`.
@@ -16,7 +19,7 @@ Dates are Bangladesh time. Earlier detailed notes: `docs/releases/`.
 - A full re-standardization or full refetch first saves every current label to a file. It stops before any change if that fails.
 - One previous version is kept and older ones are deleted after a successful run. `tools/label_archive.py` lists, checks, restores or permanently keeps a saved version.
 
-## 2026-12-24
+**Speed**
 - Metadata report pages and the home page open faster (report pages about 4 s to 0.3 s). No label or number changed.
 
 ## 2026-12-22

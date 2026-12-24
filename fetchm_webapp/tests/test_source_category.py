@@ -86,6 +86,10 @@ class SourceCategoryTests(unittest.TestCase):
             ({"Isolation_Source": "swine carcass swab"}, "pork/meat product", "Food"),
             ({"Isolation_Source": "broiler carcass swab"}, "poultry meat/product", "Food"),
             ({"Isolation_Source": "carcass swab"}, "meat product", "Food"),
+            ({**COW, "Isolation_Source": "bovine carcass"}, "beef/meat product", "Food"),
+            ({"host": "Ovis aries", "phylum": "Chordata", "Isolation_Source": "carcass"}, "meat product", "Food"),
+            ({"host": "Gallus gallus", "phylum": "Chordata", "Isolation_Source": "chicken carcass"}, "poultry meat/product", "Food"),
+            ({"host": "Procyon lotor", "phylum": "Chordata", "Isolation_Source": "feces Little River Basin raccoon"}, sc.ANIMAL, "Animal"),
             ({"Isolation_Source": "organic vegetable farm"}, sc.AGRICULTURAL, "Farm and food production"),
         ])
 
@@ -106,6 +110,22 @@ class SourceCategoryTests(unittest.TestCase):
         self.check([
             ({**HUMAN, "Isolation_Source": "hospital"}, "healthcare facility", "Human"),
             ({**HUMAN, "Isolation_Source": "hospital sink"}, "healthcare-associated environment", "Healthcare environment"),
+        ])
+
+    def test_one_word_does_not_outrank_the_rest(self):
+        fish = {"host": "Oncorhynchus tshawytscha", "phylum": "Chordata"}
+        self.check([
+            ({**HUMAN, "Isolation_Source": "rice-water stool"}, sc.HUMAN_NOT_STATED, "Human"),
+            ({**HUMAN, "Isolation_Source": "ileostomy effluent evening sample"}, sc.HUMAN_NOT_STATED, "Human"),
+            ({**HUMAN, "Isolation_Source": "swab from burns"}, sc.HUMAN_CLINICAL, "Human"),
+            ({**HUMAN, "Isolation_Source": "soil adjacent to human cadaver hip"}, sc.SOIL, "Natural environment"),
+            ({"Isolation_Source": "deep-sea ferromanganese nodule"}, sc.MARINE, "Natural environment"),
+            ({"Isolation_Source": "root nodule"}, sc.PLANT, "Plant"),
+            ({"Isolation_Source": "non-hospital wastewater"}, sc.WASTE, "Wastewater and engineered"),
+            ({"Isolation_Source": "chicken house front"}, sc.AGRICULTURAL, "Farm and food production"),
+            ({"Isolation_Source": "stool (odocoileus hemionus)"}, sc.ANIMAL, "Animal"),
+            ({**fish, "Isolation_Source": "Chinook salmon", "Host_Disease": "mycobacteriosis"}, sc.ANIMAL_CLINICAL, "Animal"),
+            ({**fish, "Isolation_Source": "Chinook salmon"}, "seafood/aquatic food product", "Food"),
         ])
 
     def test_a_second_run_changes_nothing(self):
