@@ -325,7 +325,8 @@ _HUMAN_SPECIMEN = re.compile(r"\b(?:stools?|f(?:a)?eces|ileostomy|cervico ?vagin
 _HUMAN_ILLNESS = re.compile(r"\b(?:burns?|tumou?rs?|cancers?|carcinoma|decubitus|necro(?:tic|sis|tizing)|gangrene|conjunctivitis|meningitis|prosthetic|trauma)\b")
 _CELL_MODEL = re.compile(r"\b(?:organoids?|cell lines?|cells?|mouse|mice|healthy|controls?)\b")
 _MINERAL_NODULE = re.compile(r"\b(?:ferromanganese|manganese|polymetallic)\b.*\bnodules?\b")
-_FARM_BUILDING = re.compile(r"^farm(?: ?\[envo:\d+\])?$|^(?:cleaned )?(?:chicken|poultry|broiler|swine|pig|hen|turkey|duck)(?: production)? (?:house|barn|coop)(?: (?:front|middle|back|swab|litter))?$")
+# "Farm" alone stays blank, as decided earlier.
+_FARM_BUILDING = re.compile(r"^(?:cleaned )?(?:chicken|poultry|broiler|swine|pig|hen|turkey|duck)(?: production)? (?:house|barn|coop)(?: (?:front|middle|back|swab|litter))?$")
 _DISEASED_ANIMAL = re.compile(r"\b(?:carcass|livers?|hearts?|spleens?|kidneys?|lungs?|brains?|farming|salmon|trout|fish|mastitis|endocarditis|diseased)\b")
 _RETAIL = re.compile(r"\b(?:chilled|breast|drumsticks?|wings?|fried|raw|fresh)\b")
 
