@@ -597,7 +597,8 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
         if place:
             return place, method
         if _HOST_WORDS.search(text):
-            return ANIMAL if not re.match(r"host", text) else COMBINED, method
+            # ENVO's "animal part or small animal" is also used for people.
+            return COMBINED if re.search(r"\bhost|animal part", text) else ANIMAL, method
     if source_type == "environmental" and not kind:
         return ENVIRONMENT, "submitted_source_type"
     return "", ""

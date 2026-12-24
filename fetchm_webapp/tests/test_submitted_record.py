@@ -33,6 +33,9 @@ class SubmittedDetails(unittest.TestCase):
     def test_laboratory_host_and_common_name_are_not_the_host(self):
         self.assertNotIn("Host", submitted_details(biosample(lab_host="DH10B", common_name="E. coli")))
 
+    def test_attributes_outside_the_list(self):
+        self.assertEqual("hot spring", submitted_details({"isolation_source": "hot spring", "package": "Microbe.1.0"})["Isolation Source"])
+
     def test_missing_words(self):
         for value in ("", "Missing", "not applicable", "Not Collected", "N/A", "unknown", "-", "restricted access", "missing: control sample", "not appicable"):
             self.assertTrue(is_missing(value), value)

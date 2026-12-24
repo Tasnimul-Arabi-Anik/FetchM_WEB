@@ -33,6 +33,26 @@ Code: `source_category.py`. Tests: `tests/test_source_category.py`.
 7. **Not stated is a real answer.** It is never folded into a more specific group.
 8. The step only makes generic labels more specific, so running it twice changes nothing.
 
+## What a label rests on
+
+Each genome's labels are made from its own full NCBI record (`submitted_record.py`). The method column names the submitted field, so weaker evidence can be filtered out.
+The order is: isolation source, then the specimen named in another field, then the fields below. A submitted host is never replaced.
+
+| Method | Meaning |
+|---|---|
+| `isolation_source` | The submitted isolation source |
+| `submitted_sample_type`, `submitted_isolation_site`, `submitted_environment_medium`, `submitted_environment_local_scale` | Isolation source was empty; the specimen or setting is named in that field. `Source_Text_Field` says which |
+| `submitted_source_type`, `submitted_ifsac_category` | NCBI pathogen fields: human, animal, food or environmental, and the IFSAC food category |
+| `submitted_metagenome_source`, `submitted_environment_broad_scale` | The kind of metagenome a genome was assembled from, or the broad setting |
+| `host_only`, `host`, `host_text` | Only the host is known |
+| `ncbi_package` | Only the sample package the submitter chose, such as "clinical or host-associated". The weakest evidence; it never gives a label, only the category |
+
+`Host_SD_Method` uses the same names when the host comes from one of these fields. `earlier_name` means that NCBI renamed the species.
+"Pathogen: environmental, food or other" alone says too little and stays blank.
+
+A bare ontology code in a submitted field gets its official name in front: `ENVO:00002003` is shown as `fecal material [ENVO:00002003]`. The names are in
+`standardization/ontology_code_names.csv`. Codes used by fewer than 20 genomes are left alone, because many of them come from dragging a cell down in a spreadsheet.
+
 ## Compared schemes
 
 | Scheme | What was taken from it | What does not fit here |
