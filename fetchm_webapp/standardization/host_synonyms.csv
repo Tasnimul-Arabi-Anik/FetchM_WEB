@@ -7379,3 +7379,9 @@ shorebird,Charadriiformes,8906,medium,Reviewed broad common-name mapping; TaxID 
 shore bird,Charadriiformes,8906,medium,Reviewed spaced common-name variant; TaxID confirmed with local NCBI Taxonomy via TaxonKit.
 shorebirds,Charadriiformes,8906,medium,Reviewed plural common-name variant; TaxID confirmed with local NCBI Taxonomy via TaxonKit.
 Cuttloefish,Sepiidae,6608,medium,Reviewed misspelling mapped conservatively to cuttlefish family; TaxID confirmed with local NCBI Taxonomy via TaxonKit.
+Dictyota,Dictyota,2875,high,"brown alga; the grasshopper genus of the same name is a synonym"
+Thale cress,Arabidopsis thaliana,3702,high,common name
+Oats,Avena sativa,4498,high,common name
+Oat,Avena sativa,4498,high,common name
+Pineapple,Ananas comosus,4615,high,common name
+Cowpea,Vigna unguiculata,3917,high,"had been Cajanus cajan, the pigeon pea"

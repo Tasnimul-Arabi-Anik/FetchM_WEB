@@ -13,7 +13,7 @@ from typing import Any, Mapping
 
 _BODY = (
     r"(?:gut|gastrointestinal|intestin\w*|digestive|f(?:a)?eces|f(?:a)?ecal|stool|c(?:a)?ec\w*|colon|rumen|rectal|cloaca\w*|oral|mouth|saliva|dental|skin|nasal|nasopharyn\w*|"
-    r"respiratory|lung|airway|vagina\w*|urogenital|urin\w*|milk|blood|wound|tissue|digesta)"
+    r"respiratory|lung|airway|vagina\w*|urogenital|urin\w*|milk|blood|wound|tissue|digesta|chyme)"
 )
 _ANIMALS = (
     r"(?:human|homo sapiens|mouse|mice|murine|mus musculus|rat|pig|swine|porcine|sus scrofa|cattle|cow|bovine|bos taurus|dairy cow|chicken|gallus gallus|turkey|duck|goose|sheep|ovine|goat|"
@@ -74,7 +74,7 @@ def host_from_evidence(row: Mapping[str, Any]) -> tuple[str, str, str]:
         for column, text in fields.items():
             if match := _NAMED_ANIMAL.fullmatch(text):
                 return match[1], column, text
-    package = _clean(row.get("Submitted Package"))
+    package = _clean(row.get("Submitted Package")) if _clean(row.get("Isolation Source")) in {"", "absent", "unknown", "missing"} else ""
     if re.search(r"\.human-(?:gut|oral|skin|vaginal|associated)\b", package):
         return "human", "Submitted Package", package
     return "", "", ""

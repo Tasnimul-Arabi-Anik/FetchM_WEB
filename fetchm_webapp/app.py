@@ -56,7 +56,7 @@ from phrase_context import (
 )
 import report_charts
 from host_disease import finalize_host_disease
-from source_category import categorize_source
+from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
 from submitted_evidence import evidence_method, host_from_evidence, scientific_host, use_informative_text
 from submitted_record import EARLIER_HOST, full_date, location_detail
@@ -77,7 +77,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-source-categories-v1.1"
+APP_VERSION = "2026.12-full-records-v2"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -1980,7 +1980,9 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
         completed = complete(completed)
     categorize_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
     # The new label can complete other fields; doing it now keeps a second run identical.
-    return complete(completed) if completed.get("Isolation_Source_SD") != before else completed
+    completed = complete(completed) if completed.get("Isolation_Source_SD") != before else completed
+    finalize_environment_medium(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
+    return completed
 
 
 def restore_submitted_text(row: dict[str, Any], held: Mapping[str, Any]) -> None:
@@ -2026,7 +2028,7 @@ def normalize_managed_metadata_row(
         normalized.get("Submitted Collection Date"), normalized.get("Collection Date")
     )
     held = use_informative_text(normalized)
-    host_source_value = normalized.get("Host")
+    submitted_host = host_source_value = normalized.get("Host")
     host_standardization = standardize_host_metadata(normalized.get("Host"))
     if not host_standardization.get("Host_TaxID") and not metadata_value_is_missing(normalized.get(EARLIER_HOST)):
         earlier_host = standardize_host_metadata(normalized[EARLIER_HOST])
@@ -2044,7 +2046,7 @@ def normalize_managed_metadata_row(
         if context_host_standardization is not None:
             host_standardization = context_host_standardization
             host_source_value = context_host_standardization.get("_Host_Source_Value") or host_source_value
-    if not host_standardization.get("Host_TaxID") and metadata_value_is_missing(normalized.get("Host")):
+    if not host_standardization.get("Host_TaxID") and metadata_value_is_missing(submitted_host):
         named_host, named_in, evidence = host_from_evidence(normalized)
         evidence_host = standardize_host_metadata(named_host) if named_host else {}
         if evidence_host.get("Host_TaxID"):
@@ -4643,6 +4645,18 @@ def load_external_standardization_rules() -> None:
             HOST_BROAD_SYNONYMS[synonym] = (canonical, taxid)
         else:
             HOST_SYNONYMS[synonym] = (canonical, taxid)
+
+    corrections = {
+        (row["canonical"], row["wrong_taxid"]): (row["name"], row["taxid"])
+        for row in load_standardization_csv(STANDARDIZATION_DIR / "host_taxid_corrections.csv")
+    }
+    for hosts in (HOST_SYNONYMS, HOST_BROAD_SYNONYMS, HOST_CONTEXT_SYNONYMS, HOST_SUBSTRING_SYNONYMS):
+        for synonym, host in list(hosts.items()):
+            name, taxid = corrections.get(host, host)
+            if taxid:
+                hosts[synonym] = (name, taxid)
+            else:
+                del hosts[synonym]
 
     for row in load_standardization_csv(STANDARDIZATION_DIR / "host_context_rules.csv"):
         synonym = normalize_standardization_lookup(row.get("synonym"))
