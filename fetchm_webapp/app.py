@@ -772,6 +772,7 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Source_Category_SD",
     "Source_Category_SD_Method",
     "Source_Text_Field",
+    "Fields From Earlier Record",
     "Sample Type",
     "Sample_Type_SD",
     "Isolation Site",
@@ -2212,6 +2213,9 @@ def normalize_managed_metadata_row(
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
         normalized[column] = host_standardization[column]
+    if normalized["Host_TaxID"] and normalized["Host_SD"][:1].islower():
+        # A few dictionary names were entered as "ulva" or "sesbania".
+        normalized["Host_SD"] = normalized["Host_SD"][0].upper() + normalized["Host_SD"][1:]
     source_host_context = extract_source_host_context_fields(normalized.get("Isolation Source"))
     for column, value in source_host_context.items():
         if value and not str(normalized.get(column) or "").strip():
