@@ -54,6 +54,7 @@ from phrase_context import (
     drop_negated, food_facility_specimen, is_body_site_phrase, is_food_facility, is_not_a_source,
     resolve_phrases, without_animal_habitat,
 )
+from host_disease import finalize_host_disease
 from source_category import categorize_source
 from source_review import finalize_isolation_source
 from external_tools.quality_check import (
@@ -73,7 +74,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-source-categories-v1"
+APP_VERSION = "2026.12-source-categories-v1.1"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -2101,6 +2102,8 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
 
     # Semantic rules can be keyed on the submitted text, so review comes after them.
     completed = complete(row)
+    # The disease is evidence for the clinical groups, so it is settled first.
+    finalize_host_disease(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
     before = completed.get("Isolation_Source_SD")
     filled = finalize_isolation_source(completed, broad=broad_standardization_category, ontology_ids=CONTROLLED_CATEGORY_ONTOLOGY_IDS)
     if filled:
@@ -20273,7 +20276,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "Annotation Count Gene Total", "Annotation Count Gene Protein-coding", "Annotation Count Gene Pseudogene",
         "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
         "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
-        "Host Health State", "Isolation Site",
+        "Host Health State", "Isolation Site", "Source_Category_SD",
     }
     path = Path(species.metadata_clean_path or "")
     with path.open(encoding="utf-8", newline="") as handle:

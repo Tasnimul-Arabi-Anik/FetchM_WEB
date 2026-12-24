@@ -1,0 +1,302 @@
+"""Named diseases that the dictionary misses, and labels that contradict a "non-" or "no".
+
+Follows docs/METADATA_SEMANTIC_FIELD_CONTRACT.md: Host_Disease_SD holds a named
+disease or a defensible disease class only. Healthy, carrier, colonized, patient,
+an organism name alone, a symptom alone or a food stays blank.
+
+Only blank and generic labels are changed. A value naming two different diseases
+stays as it was, because one label would hide the other.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Mapping
+
+from source_review import _set
+
+GENERIC = {"infectious disease", "respiratory disease", "neoplasm/cancer"}
+_MISSING = {"", "absent", "missing", "unknown", "not applicable", "not collected", "not provided", "not available", "na", "n/a", "none", "other", "null", "-"}
+
+# Not a disease statement about this host, or too unsure to name one.
+_NOT_STATED = re.compile(
+    r"\b(?:health|healthy|healt\w*|carriers?|carriage|coloni[sz]\w*|colonies|colony|like|suspicion|asympt\w*|screen\w*|surveillance|controls?|commensal|(?<!gram )negative|disease free|uninfected|"
+    r"no (?:known|history|disease|evidence|symptoms?|information)|not (?:present|detected|known|collected|applicable|informed)|history|contacts?|suspect\w*|possible|rule[sd]? out|"
+    r"vaccin\w*|monitoring|incidental|land animals?|meat|dairy|beverages?|supplement|environmental|mock|exposed|recovered|previous|prior|post|after|risk)\b"
+)
+# "Non-CF" and "no-sepsis" name the disease the host does not have.
+_NEGATED = re.compile(
+    # A growth medium named after the disease is not the disease either.
+    r"\bsynthetic (?:cf|cystic fibrosis)\b|\b(?:non|no|not|without)\s+(?:a\s+|an\s+|any\s+)?(?:cf\b|cystic fibrosis|sepsis|septic\w*|bacter(?:a)?emia|tubercul\w*(?:\s+mycobacteri\w*)?|tb\b|diarrh\w*|pneumonia|mastitis|cancer\w*|neoplas\w*|malignan\w*|tumou?rs?|infect\w*|ipd\b|cardia)"
+)
+_NTM = re.compile(r"\bnon\s?tubercul\w*|\bntm\b|\bmac (?:lung|pulmonary|disease|infection)|\bmycobacterium avium complex\b|\bm(?:ycobacterium)? abscessus (?:lung|pulmonary|infection|disease)")
+_INFECTION = r"(?:infections?|infected|infecti?on|disease|abscess(?:es)?)"
+
+# Ordered: a longer or more specific name is taken out of the text before a shorter one is tried.
+_RULES = tuple((re.compile(pattern), label) for pattern, label in (
+    # Named infections
+    (r"\binvasive pneumococcal\b(?: disease| infections?)?|\bipd\b", "invasive pneumococcal disease"),
+    (r"\bpneumococcal (?:disease|infections?|pneumonia)\b", "pneumococcal infection"),
+    (r"\binvasive (?:group a strep\w*|gas)\b(?: disease| infections?)?|\bigas\b", "invasive group A streptococcal disease"),
+    (r"\bgroup a strep\w* (?:disease|infections?)\b", "group A streptococcal infection"),
+    (r"\bgroup b strep\w* (?:disease|infections?)\b", "group B streptococcal infection"),
+    (r"\bscarlet fever\b", "scarlet fever"),
+    (r"\b(?:invasive )?meningococc(?:al|emia|aemia)\b(?: disease| infections?)?|\bneisseria meningitidis infections?\b", "meningococcal disease"),
+    (r"\bgono(?:r|rr)h(?:o)?ea\b|\bgonococcal (?:disease|infections?)\b", "gonorrhea"),
+    (r"\bsexually transmitted (?:diseases?|infections?)\b|\bst[id]s?\b", "sexually transmitted infection"),
+    (r"\blymphogranuloma venereum\b", "lymphogranuloma venereum"),
+    (r"\btrachoma\b", "trachoma"),
+    (r"\bchlamydiosis\b", "chlamydiosis"),
+    (r"\bpsittacosis\b|\bornithosis\b", "psittacosis"),
+    (r"\bfowl typhoid\b", "fowl typhoid"),
+    (r"\bpullorum(?: disease)?\b", "pullorum disease"),
+    (r"\bparatyphoid(?: fever)?\b", "paratyphoid fever"),
+    (r"\btyphoid(?: fever)?\b|\benteric fever\b", "typhoid fever"),
+    (r"\b(?:fowl|avian|duck|chicken|poultry) cholera\b", "fowl cholera"),
+    (r"\bcholera\b", "cholera"),
+    (r"\bshigellosis\b|\bbacillary dysentery\b", "shigellosis"),
+    (r"\bswine dysentery\b", "swine dysentery"),
+    (r"\bh(?:a)?emolytic ur(?:a)?emic syndrome\b|^hus$", "hemolytic uremic syndrome"),
+    (r"\bfood ?(?:borne )?(?:poisoning|illness|disease|infection)\b", "foodborne illness"),
+    (r"\bbotulism\b", "botulism"),
+    (r"\btetanus\b", "tetanus"),
+    (r"\banthrax\b", "anthrax"),
+    (r"^(?:(?:bubonic|pneumonic|septicemic|human) )?plague$", "plague"),
+    (r"\bvibriosis\b", "vibriosis"),
+    (r"\baeromon(?:iasis|osis)\b", "aeromoniasis"),
+    (r"\b(?:pneumonic |human )?pasteurellosis\b", "pasteurellosis"),
+    (r"\bbartonellosis\b|\bcat scratch disease\b", "bartonellosis"),
+    (r"\bglanders\b", "glanders"),
+    (r"\bnocardiosis\b", "nocardiosis"),
+    (r"\bactinomycetoma\b", "actinomycetoma"),
+    (r"\bactinomycosis\b", "actinomycosis"),
+    (r"\bactinobacillosis\b", "actinobacillosis"),
+    (r"\bscrub typhus\b", "scrub typhus"),
+    (r"\bq fever\b", "Q fever"),
+    (r"\brelapsing fever\b", "relapsing fever"),
+    (r"\brhodococcosis\b", "rhodococcosis"),
+    (r"\bedwardsiellosis\b", "edwardsiellosis"),
+    (r"\bleprosy\b", "leprosy"),
+    (r"\byaws\b", "yaws"),
+    (r"\bbrucell?i?osis\b|\bbrucella disease\b", "brucellosis"),
+    (r"\blepto(?:s)?pirosis\b", "leptospirosis"),
+    (r"\btular(?:a)?emia\b", "tularemia"),
+    (r"\blyme (?:disease|borreliosis)\b|\berythema migrans\b", "Lyme disease"),
+    (r"\blegionn?aire'?s'?(?: disease)?\b|\blegionellosis\b", "legionellosis"),
+    (r"\bwhooping cough\b|\bpertussis\b", "pertussis"),
+    (r"\bdiphtheria\b", "diphtheria"),
+    (r"\bsyphilis\b", "syphilis"),
+    (r"\bmelioidosis\b", "melioidosis"),
+    (r"\b(?:neonatal |human |invasive )?listeriosis\b", "listeriosis"),
+    (r"\bsalmonellosis\b", "salmonellosis"),
+    (r"\b(?:covid ?(?:19|2019)|sars cov 2 infection)\b", "COVID-19"),
+    (r"\binfluenza a?\b(?! ?e)|^(?:influenza a? ?)?h[1579]n[1-9]$", "influenza"),
+    (r"^(?:aids|hiv(?: infection)?|hiv/aids|hiv aids)$", "HIV infection"),
+    (r"\bclostridioides (?:difficile )?infections?\b|\bcdi\b|\bcdad\b|\bc\.? ?diff\w* infections?\b|\bpseudomembranous colitis\b", "Clostridioides difficile infection"),
+    # Tuberculosis after the non-tuberculous forms, which are handled first
+    (r"\bpara ?tuberculosis\b|\bjohne'?s(?: disease)?\b", "paratuberculosis"),
+    (r"\b(?:pulmonary |bovine |latent |mdr |tb )?tubercul(?:osis|ous)(?: infection| lymphadenitis| meningitis)?\b|\b(?:pulmonary )?tb\b(?: lymphadenitis)?", "tuberculosis"),
+    (r"\bmycobacteriosis\b", "mycobacteriosis"),
+    # Animals
+    (r"\bwatery mouth\b", "watery mouth disease"),
+    (r"\benterotox(?:a)?emia\b", "enterotoxemia"),
+    (r"\bornithobacteriosis\b", "ornithobacteriosis"),
+    (r"\binfectious coryza\b", "infectious coryza"),
+    (r"\b(?:infectious |poly ?)?serositis\b|\bpolyserositis\b", "serositis"),
+    (r"\bcaseous lymphadenitis\b", "caseous lymphadenitis"),
+    (r"\b(?:avian )?colibacillosis\b|\bescherichiosis\b", "colibacillosis"),
+    (r"\bgl(?:a|ä)sser'?s? disease\b", "Glasser disease"),
+    (r"\bcontagious equine metritis\b", "contagious equine metritis"),
+    (r"\bbovine respiratory disease(?: complex)?\b|^brd$", "bovine respiratory disease"),
+    (r"\bhemorrhagic bowel syndrome\b", "hemorrhagic bowel syndrome"),
+    (r"\b(?:bacterial )?cold ?water disease\b", "bacterial cold water disease"),
+    (r"\bstreptococcosis\b", "streptococcosis"),
+    (r"\blac\w*coc\w*sis\b", "lactococcosis"),
+    (r"\btenacibaculosis\b", "tenacibaculosis"),
+    (r"\bweissellosis\b", "weissellosis"),
+    (r"\bfrancisellosis\b", "francisellosis"),
+    (r"\bcolumnaris(?: disease)?\b", "columnaris disease"),
+    (r"\bfurunculosis\b", "furunculosis"),
+    (r"^ahpnd$|\bacute hepatopancreatic necrosis\b(?: disease)?", "acute hepatopancreatic necrosis disease"),
+    # Plants
+    (r"\bbacterial (?:leaf |cassava |and |panicle )*blight\b", "bacterial blight"),
+    (r"\bbacterial wilt\b", "bacterial wilt"),
+    (r"\bbacterial (?:black |leaf )?spots?\b", "bacterial spot"),
+    (r"\bbacterial leaf streak\b", "bacterial leaf streak"),
+    (r"\bbacterial fruit blotch\b", "bacterial fruit blotch"),
+    (r"\bbacterial pustule\b", "bacterial pustule"),
+    (r"\b(?:citrus|bacterial) canker\b|^canker type [a-z*]+$", "bacterial canker"),
+    (r"^black rot(?: disease)?$", "black rot"),
+    (r"\bsoft rot\b", "soft rot"),
+    (r"\bcrown gall\b(?: disease)?", "crown gall"),
+    (r"\bfire blight\b", "fire blight"),
+    # Bloodstream, deep and organ infections
+    (r"\bsepsis\b|\bsepticemia\b|\bsepticaemia\b|\bseptic shock\b|\bbacteri?[ae]*mi?a\b|\b(?:blood ?stream|blood) infections?\b|^bsi$|\burosepsis\b", "sepsis/bacteremia"),
+    (r"\bendocarditis\b", "endocarditis"),
+    (r"\bmeningitis\b|\bmeningoencephalitis\b", "meningitis"),
+    (r"\bbrain abscess(?:es)?\b", "brain abscess"),
+    (r"\b(?:pyogenic |severe )*liver abscess(?:es)?\b", "liver abscess"),
+    (r"\bosteomyelitis\b", "osteomyelitis"),
+    (r"\b(?:prosthe(?:tic|sis)(?: and)? joint|joint prosthesis|orthop(?:a)?edic implant(?: associated)?|prosthesis) infections?\b|^pji$", "prosthetic joint infection"),
+    (r"\bseptic arthritis\b", "septic arthritis"),
+    (r"\bsurgical (?:site|wound) infections?\b|\binfection of surgical site\b|^ssi$", "surgical site infection"),
+    (r"\bdiabetic foot\b(?: ulcers?| infections?| wounds?)*", "diabetic foot"),
+    (r"\bnecroti[sz]ing fasciitis\b", "necrotizing fasciitis"),
+    (r"\b(?:skin(?:,|/| and| or)? ?(?:soft|toft)[ -]?(?:tissues?)?(?: structure)?|skin/soft tissue|soft tissue) infections?\b|\bssti\b|\bcellulitis\b|\berysipelas\b|\bimpetigo\b|\bskin abscess(?:es)?\b|\bpyoderma(?:titis)?\b", "skin and soft tissue infection"),
+    (r"\bskin infect\w*\b", "skin infection"),
+    (r"\bwound infections?\b|\binfected wounds?\b", "wound infection"),
+    (r"\b(?:intra ?abdominal|abdominal) infections?\b|^iai$", "intra-abdominal infection"),
+    (r"\b(?:egg |septic )?peritonitis\b", "peritonitis"),
+    (r"\bappendicitis\b", "appendicitis"),
+    (r"\bcholecystitis\b", "cholecystitis"),
+    (r"\bcholangitis\b", "cholangitis"),
+    (r"\bpancreatitis\b", "pancreatitis"),
+    (r"\b(?:urinary (?:tract|track)|urinary|genitourinary) infections?\b|\binfection,? urinary tract\b|^c?utis?$|\bcystitis\b|\bpyelonephritis\b|\bcatheter associated uti\b|^complicated itu$", "urinary tract infection"),
+    (r"\bbacteriuria\b", "bacteriuria"),
+    (r"\burethritis\b", "urethritis"),
+    (r"\bbacterial vaginosis\b|^bv$", "bacterial vaginosis"),
+    (r"\b(?:vulvo)?vaginitis\b|\bvulvitis\b", "vaginitis"),
+    (r"\bpyometra\b", "pyometra"),
+    (r"\bendometritis\b", "endometritis"),
+    (r"\bmetritis\b", "metritis"),
+    (r"\bplacentitis\b", "placentitis"),
+    (r"^(?:spontaneous )?abortions?$", "abortion/reproductive disorder"),
+    (r"\bmastitis\b", "mastitis"),
+    # Airways, ear, eye, mouth
+    (r"\bcystic fibr?i?ro?sis\b|\bcystic fiborsis\b|\bcf\b", "cystic fibrosis"),
+    (r"\bbronchiectasis\b", "bronchiectasis"),
+    (r"\bchronic obstructive pulmonary(?: disease)?\b|\bcopd\b", "chronic obstructive pulmonary disease"),
+    (r"\basthma\b", "asthma"),
+    (r"\bbronchitis\b", "bronchitis"),
+    (r"\b(?:broncho ?|pleuro ?)?pneumonia\b|\bbronchopnuemonia\b", "pneumonia"),
+    (r"\bempyema\b|\bpyothorax\b", "empyema"),
+    (r"\b(?:pharyngitis|phayngitis)\b", "pharyngitis"),
+    (r"\btonsil(?:l)?itis\b", "tonsillitis"),
+    (r"\bepiglottitis\b", "epiglottitis"),
+    (r"\b(?:chronic )?(?:rhino ?)?sinusitis\b", "sinusitis"),
+    (r"\brhinitis\b", "rhinitis"),
+    (r"\bmastoiditis\b", "mastoiditis"),
+    (r"\b(?:upper |lower |low |acute )*respiratory(?: tract)? infections?\b|^[lu]rti$|\bpulmonary infections?\b", "respiratory infection"),
+    (r"\botitis media\b", "otitis media"),
+    (r"\botitis externa\b", "otitis externa"),
+    (r"\botitis\b", "otitis"),
+    (r"\bkerato ?conjunctivitis\b|\bconjunctivitis\b", "conjunctivitis"),
+    (r"\bkeratitis\b", "keratitis"),
+    (r"\bendophthalmitis\b", "endophthalmitis"),
+    (r"\b(?:ocular|eye) infections?\b", "eye infection"),
+    (r"\bnoma\b", "noma"),
+    (r"\bgingivitis\b|\bperiodontitis\b", "periodontal disease"),
+    # Gut and liver
+    (r"\bnecroti[sz]ing enteritis\b|\bnecrotic enteritis\b|\bnecro hemorrhagic enteritis\b", "necrotic enteritis"),
+    (r"\bgastro ?enteritis\b", "gastroenteritis"),
+    (r"\bdia+r+h?o?e+r?[ai]a?\b|\bdiaherria\b", "diarrheal disease"),
+    (r"\bentero ?colitis\b", "enterocolitis"),
+    (r"\benteritis\b", "enteritis"),
+    (r"\bcrohn'?s?(?: disease)?\b|\bulcerative colitis\b|\binflammatory bowel disease\b", "inflammatory bowel disease"),
+    (r"\bc(?:o)?eliac disease\b", "celiac disease"),
+    (r"\b(?:peptic|gastric|duodenal|stomach) ulcers?\b(?: disease)?(?: \(?pud\)?)?", "peptic ulcer disease"),
+    (r"\bintestinal metaplasia\b", "intestinal metaplasia"),
+    (r"\b(?:gastric|stomach) (?:diseases?|deseases?)\b", "gastric disease, unspecified"),
+    (r"\bdyspepsia\b", "dyspepsia"),
+    (r"^(?:nash|nafld?|mash|masld)\b.*", "fatty liver disease"),
+    (r"\bhepatitis b\b", "hepatitis B"),
+    (r"\bhepatitis c\b", "hepatitis C"),
+    (r"\balcoholic (?:hepatitis|liver disease)\b", "alcoholic liver disease"),
+    (r"\b(?:liver )?cirrhosis\b", "liver cirrhosis"),
+    # Cancer
+    (r"\b(?:gastric|stomach) (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b", "gastric neoplasm"),
+    (r"\b(?:colorectal|colon|rectal) (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b|^crc$", "colorectal neoplasm"),
+    (r"\blung (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b", "lung neoplasm"),
+    (r"\bbladder (?:cancer|carcinoma|neoplasms?)\b", "bladder neoplasm"),
+    (r"\bcervical (?:cancer|carcinoma|neoplasms?)\b", "cervical neoplasm"),
+    (r"\bhepatocellular carcinoma\b|\bliver (?:cancer|neoplasms?)\b", "liver neoplasm"),
+    (r"\bmelanoma\b", "melanoma"),
+    (r"\bmultiple myeloma\b", "multiple myeloma"),
+    (r"\bleuk(?:a)?emia\b", "leukemia"),
+    (r"\blymphoma\b", "lymphoma"),
+    # Other named conditions
+    (r"\batopic dermatitis\b", "atopic dermatitis"),
+    (r"\bhidradenitis suppurativa\b", "hidradenitis suppurativa"),
+    (r"\bpsoriasis\b", "psoriasis"),
+    (r"\b(?:podo ?)?dermatitis\b", "dermatitis"),
+    (r"\bsarcoidosis\b", "sarcoidosis"),
+    (r"\balzheimer'?s?(?: disease)?\b", "Alzheimer disease"),
+    (r"\bdementia\b", "dementia"),
+    (r"\bparkinson'?s?(?: disease)?\b", "Parkinson disease"),
+    (r"\bschizophrenia\b", "schizophrenia"),
+    (r"\bautis(?:m|tic)\b(?: spectrum)?(?: disorder)?", "autism spectrum disorder"),
+    (r"\bcerebral (?:infarction|h(?:a)?emorrhage)\b|\bstroke\b|\bcerebrovascular disease\b", "stroke/cerebrovascular disease"),
+    (r"\bmyocardial infarction\b|\bcoronary (?:artery disease|atherosclerosis|atherosclerotic heart disease)\b", "coronary artery disease"),
+    (r"\baortic aneurysms?\b", "aortic aneurysm"),
+    (r"^(?:arterial |essential )?hypertension$", "hypertension"),
+    (r"\b(?:type (?:1|2|i|ii) )?diabetes(?: mellitus)?\b(?:,? type (?:1|2|i|ii))?", "diabetes mellitus"),
+    (r"\bchronic kidney disease\b", "chronic kidney disease"),
+    (r"\brheumatoid arthritis\b|\barthritis,? rheumatoid\b", "rheumatoid arthritis"),
+    (r"\barthritis\b|\bpolyarthritis\b", "arthritis"),
+    (r"\balcoholism\b", "alcohol-related disorder"),
+    (r"\bcataract\b", "cataract"),
+    (r"\bmacular degeneration\b", "macular degeneration"),
+    (r"\bmetabolic syndrome\b(?: x)?", "metabolic syndrome"),
+    (r"\blemierre'?s? syndrome\b", "Lemierre syndrome"),
+    (r"\bspina bifida\b", "spina bifida"),
+    (r"\bhaemonchosis\b", "haemonchosis"),
+    (r"\bsour skin\b(?: disease)?", "sour skin"),
+    (r"^hepatitis$", "hepatitis"),
+    (r"^(?:internal |perianal |cutan(?:eous)? )?abscess(?:es)?$", "abscess"),
+))
+_CLASSES = tuple((re.compile(pattern), label) for pattern, label in (
+    (r"\b(?:nosocomial|h(?:ospital|opsital) (?:acquired|aqcuired)|health ?care associated) infections?\b|^hai$", "healthcare-associated infection"),
+    (r"\b(?:cancers?|carcinoma|neoplasms?|tumou?rs?|malignancies)\b", "neoplasm/cancer"),
+    (r"^(?:respiratory|lung|pulmonary|chronic lung) diseases?$", "respiratory disease"),
+    (r"\binfections?\b|\binfectious diseases?\b|\binfectious agent\b|^infec(?:ti|i)on$|^invasive disease$", "infectious disease"),
+))
+
+
+def _clean(value: Any) -> str:
+    text = re.sub(r"[_\-–\s]+", " ", str(value or "").strip().lower().replace("’", "'"))
+    return "" if text in _MISSING else text
+
+
+def diseases_in(value: Any) -> list[str]:
+    """Every disease named in the text, most specific names first."""
+    text = _clean(value)
+    found: list[str] = []
+    if _NTM.search(text):
+        found.append("nontuberculous mycobacterial disease")
+        text = _NTM.sub(" ", text)
+        text = re.sub(r"\bmycobacteri\w*|\bpulmonary disease\b|\blung disease\b|\binfections?\b", " ", text)
+    text = _NEGATED.sub(" ", text)
+    for rules in (_RULES, _CLASSES):
+        if rules is _CLASSES and found:
+            break
+        for pattern, label in rules:
+            if pattern.search(text):
+                found.append(label)
+                text = pattern.sub(" ", text)
+                if rules is _CLASSES:
+                    break
+    return list(dict.fromkeys(found))
+
+
+def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[str, str]) -> None:
+    label = str(row.get("Host_Disease_SD") or "").strip()
+    submitted = _clean(row.get("Host Disease"))
+    source = _clean(row.get("Isolation Source"))
+    evidence = submitted or source
+    if label and _NEGATED.search(evidence) and label not in diseases_in(evidence):
+        # The words gave the opposite of what was submitted.
+        named = [name for name in diseases_in(evidence) if name not in GENERIC]
+        _set(row, "Host_Disease_SD", named[0] if len(named) == 1 else "", "negated_disease_corrected", broad, ontology_ids)
+        return
+    if label and label not in GENERIC:
+        return
+    text = submitted if not label else evidence
+    if not text or _NOT_STATED.search(text):
+        return
+    named = diseases_in(text)
+    if len(named) != 1 or named[0] == label or (label and named[0] in GENERIC):
+        return
+    name = named[0]
+    if name == "cholera" and str(row.get("Host_Class") or "") == "Aves":
+        name = "fowl cholera"
+    _set(row, "Host_Disease_SD", name, "named_disease_review", broad, ontology_ids)

@@ -4,6 +4,15 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-24, later the same day: `2026.12-source-categories-v1.1`
+
+Rule version `sha256:56198aa2ada49be4`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`. It replaces v1 below, which was live for a few hours.
+
+- Host disease: about 17,000 genomes with a named disease that was left blank now have a label, for example gonorrhea, invasive pneumococcal disease, anthrax, typhoid fever and fowl cholera. About 5,000 general labels ("infectious disease") become specific.
+- Labels that said the opposite of the text are removed or corrected, for example "non-CF patient" as cystic fibrosis, "no-sepsis" as sepsis, and nontuberculous mycobacteria as tuberculosis.
+- Healthy, carrier, colonized, an organism name alone and a symptom alone still have no disease label. A value that names two diseases is left as it was.
+- Isolation source: about 3,300 genomes whose label contradicted the submitted text, for example pork chops without a food label, red panda feces under Plant, and bioreactors as host material.
+
 ## 2026-12-24: `2026.12-source-categories-v1`
 
 Rule version `sha256:d9dc0afc5af3c155`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`.
