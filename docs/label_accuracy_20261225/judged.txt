@@ -1,0 +1,92 @@
+# field ids verdict reason ; verdicts: R FetchM right, P both possible, G too general, W wrong, B blank although stated
+country A170,A247,A264 R the record says "missing"; the reader's mistake
+country B72 R same country, other spelling
+year A61 P only an unexplained "year=2004"
+host A26 G isolation source says seagull
+host A36,A143,A152,A179,A187,A194,A275,A279 P food: the animal it came from, not submitted as host
+host A210 W a dog treat, not a dog
+host A63 R the submitted name
+host A122 B banana rhizosphere
+host B20 R more exact than the reader
+host B50 W whitefly submitted; "female abdomens" was read as human
+host B64 P a cyanobacterium was submitted as host
+disease A4,C18 P only the word "invasive"
+disease A29,A56,A87,A120,A246,C4,C16,C30,C54 G "invasive disease" of a named species has its own label
+disease A76 G lung infection
+disease A172 G streptococcal infections
+disease A212 B clinical manifestation is pneumonia, in a field FetchM does not read
+disease B3,B40 B myelodysplastic syndrome
+disease B5,C9 P Salmonella gastroenteritis fits both labels
+disease B35 G urinary tract infection with a typing mistake
+disease B36 G bloodstream infection with a typing mistake
+disease B38 G invasive Salmonella infection
+disease B52 B lung abscess
+disease B59 B endometrial inflammation
+disease B62 G peritoneal fluid infection
+disease B68 B cystitis and pyometra
+disease B75 P only suspected
+disease B96 B enteritis, misspelled
+disease C14 B rickettsiosis
+genome A11,A18,A32,A38,A173,A186,A195,A197,A201,A239,A259,A276,B66 B the record names an isolate
+genome A7,A61,A74,A109,A159,A183,A199,A212,A250,A287,B70 R the record does not say; the reader assumed it
+genome B1 P "single cell" for a cultured Vibrio
+genome B32 W insect tissue with an endosymbiont, not an isolate
+category A38 W title says chicken meat
+category A43,A206,A209,B5,B33 P the text allows both
+category A251 W chicken thigh with skin is food
+category A261 W dried senna leaves submitted as food
+category A270 G trash bin
+category B19 W ready-to-eat ham became clinical/host-associated
+category B50 W whitefly became human
+category B51 G lava tube
+category B57 W the material is an alga
+category B65 B PC-CHOPS (pork chops)
+category B95 W pasteurized milk became clinical/host-associated
+source A2,A4,A8,A10,A12,A51,A53,A54,A59,A64,A66,A73,A78,A89,A94,A115,A117,A118,A141,A164,A169,A185,A188,A193,A198,A201,A207,A208,A211,A225,A235,A237,A242,A244,A267,A269,A285,A288,A289,A290,A298,B8,B24,B44,B66 R no source submitted; by definition the category comes from the host and this field stays blank
+source A33,B43,B61,B68 G a disease is recorded, so it is clinical
+source A38 B chicken meat, only in the title
+source A43,A187,A206,A209,B5,B33,B41,B72,B78,B91 P the text allows both
+source A90 G colonization is stated
+source A93 G a patient is named
+source A149,A218,B94 R healthcare facility is the defined label for "hospital"
+source A153,A217 W mangrove sediment became soil
+source A224 G distilled-spirit cellar
+source A231 G lake sediment
+source A243 G note says clinical sample
+source A251 W chicken thigh is food
+source A261 W senna leaves submitted as food
+source A270 G trash bin
+source A281 B screening swab, in a field FetchM does not read
+source B19 W ready-to-eat ham
+source B30 G perilla leaf
+source B50 W whitefly became human
+source B51 B lava tube
+source B53 G franks are meat
+source B56 G soybean paste is fermented
+source B57 W the material is an alga
+source B65 B pork chops
+source B95 W pasteurized milk
+source B100 G clinical isolate, cholesteatoma
+sample A11 B surface sponge, only in the description
+sample A22,A80,A106,A153,A159,A173,A217,A224,A261,A274,A287,B5,B13,B19,B30,B36,B37,B41,B42,B45,B50,B69,B81,B91 P the text allows both
+sample A24 R aquifer
+sample A38 B chicken meat, only in the title
+sample A79 W a water tank is not a pond
+sample A109,A198,B94 R says too little
+sample A124,B22 G activated sludge is named
+sample A148 G water column of the sea
+sample A187 W chicken salad became leafy greens
+sample A210 B dog treat
+sample A251 W thigh with skin became a skin specimen
+sample A281 B nose/throat swab, in a field FetchM does not read
+sample A284 G forest soil
+sample B7 B incision
+sample B31 G tracheal aspirate
+sample B53 G sausage
+sample B56 B soybean paste
+sample B57 W freshwater alga became fresh water
+sample B65 B pork
+sample B88 B air sac
+sample B97 W one of several specimens was picked
+sample B99 B peritoneal fluid
+sample B100 B mastoid

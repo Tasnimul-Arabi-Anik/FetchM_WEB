@@ -1,0 +1,223 @@
+record,assembly,field,reader,FetchM,judgement,reason
+A2,GCA_017325045.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A4,GCA_034801625.1,source,human clinical material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A4,GCA_034801625.1,disease,invasive group A streptococcal disease,,both possible,"only the word ""invasive"""
+A7,GCA_001128705.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A8,GCA_006500055.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A10,GCA_053693455.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A11,GCA_051245375.1,sample,environmental surface/swab,,blank although stated,"surface sponge, only in the description"
+A11,GCA_051245375.1,genome,isolate genome,,blank although stated,the record names an isolate
+A12,GCA_008467705.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A18,GCA_956477425.1,genome,isolate genome,,blank although stated,the record names an isolate
+A22,GCA_046736325.1,sample,fresh water,aquaculture/pond water,both possible,the text allows both
+A24,GCA_002402225.1,sample,,groundwater,FetchM right,aquifer
+A26,GCA_032796145.1,host,Laridae,Aves,too general,isolation source says seagull
+A29,GCA_044798175.1,disease,group B streptococcal infection,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+A32,GCA_043896725.1,genome,isolate genome,,blank although stated,the record names an isolate
+A33,GCA_001639835.1,source,animal clinical material,animal-associated material,too general,"a disease is recorded, so it is clinical"
+A36,GCA_007628595.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A38,GCA_019810575.1,category,Food,Animal,FetchM wrong,title says chicken meat
+A38,GCA_019810575.1,source,poultry meat/product,,blank although stated,"chicken meat, only in the title"
+A38,GCA_019810575.1,sample,chicken meat,,blank although stated,"chicken meat, only in the title"
+A38,GCA_019810575.1,genome,isolate genome,,blank although stated,the record names an isolate
+A43,GCA_015087075.1,category,Natural environment,Wastewater and engineered,both possible,the text allows both
+A43,GCA_015087075.1,source,freshwater/inland water,built environment,both possible,the text allows both
+A51,GCA_020069065.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A53,GCA_013853265.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A54,GCA_019627235.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A56,GCA_045370115.1,disease,invasive pneumococcal disease,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+A59,GCA_051750445.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A61,GCA_917134285.1,year,2004,,both possible,"only an unexplained ""year=2004"""
+A61,GCA_917134285.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A63,GCA_963675105.2,host,Trimyema,Trimyema sp. strain FRESH,FetchM right,the submitted name
+A64,GCA_015526785.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A66,GCA_021753545.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A73,GCA_005566295.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A74,GCA_044973025.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A76,GCA_000815105.2,disease,respiratory infection,infectious disease,too general,lung infection
+A78,GCA_025157105.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A79,GCA_058662665.1,sample,water,aquaculture/pond water,FetchM wrong,a water tank is not a pond
+A80,GCA_015395325.1,sample,,environmental material (type not stated),both possible,the text allows both
+A87,GCA_045779685.1,disease,invasive pneumococcal disease,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+A89,GCA_012224775.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A90,GCA_050754615.1,source,human non-clinical material,human material (clinical status not stated),too general,colonization is stated
+A93,GCA_984834195.1,source,human clinical material,human material (clinical status not stated),too general,a patient is named
+A94,GCA_046490315.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A106,GCA_028302185.1,sample,carcass swab/rinse,chicken carcass,both possible,the text allows both
+A109,GCA_900598465.1,sample,,environmental material (type not stated),FetchM right,says too little
+A109,GCA_900598465.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A115,GCA_036628115.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A117,GCA_008389375.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A118,GCA_012783575.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A120,GCA_045298445.1,disease,group B streptococcal infection,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+A122,GCA_001562525.1,host,Musa,,blank although stated,banana rhizosphere
+A124,GCA_035324795.1,sample,activated sludge,sludge,too general,activated sludge is named
+A141,GCA_012860935.2,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A143,GCA_011699355.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A148,GCA_977793675.1,sample,seawater,water,too general,water column of the sea
+A149,GCA_046862795.1,source,human clinical material,healthcare facility,FetchM right,"healthcare facility is the defined label for ""hospital"""
+A152,GCA_038032105.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A153,GCA_975972015.1,source,marine/coastal environment,soil/terrestrial environment,FetchM wrong,mangrove sediment became soil
+A153,GCA_975972015.1,sample,coastal/tidal sediment,soil,both possible,the text allows both
+A159,GCA_040429255.1,sample,plant tissue,biopsy/tissue,both possible,the text allows both
+A159,GCA_040429255.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A164,GCA_008089605.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A169,GCA_008839925.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A170,GCA_041716025.1,country,United States,,FetchM right,"the record says ""missing""; the reader's mistake"
+A172,GCA_043136905.1,disease,streptococcosis,infectious disease,too general,streptococcal infections
+A173,GCA_058155395.1,sample,fish,,both possible,the text allows both
+A173,GCA_058155395.1,genome,isolate genome,,blank although stated,the record names an isolate
+A179,GCA_021560935.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A183,GCA_000354915.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A185,GCA_013716505.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A186,GCA_060472245.1,genome,isolate genome,,blank although stated,the record names an isolate
+A187,GCA_032440845.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A187,GCA_032440845.1,source,food/food product,poultry meat/product,both possible,the text allows both
+A187,GCA_032440845.1,sample,ready-to-eat/mixed food,leafy greens (other),FetchM wrong,chicken salad became leafy greens
+A188,GCA_029958385.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A193,GCA_032426475.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A194,GCA_009334455.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A195,GCA_043436705.1,genome,isolate genome,,blank although stated,the record names an isolate
+A197,GCA_055622505.1,genome,isolate genome,,blank although stated,the record names an isolate
+A198,GCA_036021035.1,source,soil/terrestrial environment,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A198,GCA_036021035.1,sample,soil,,FetchM right,says too little
+A199,GCA_060381255.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A201,GCA_033228245.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A201,GCA_033228245.1,genome,isolate genome,,blank although stated,the record names an isolate
+A206,GCA_029285275.1,category,Animal,Natural environment,both possible,the text allows both
+A206,GCA_029285275.1,source,animal-associated material,marine/coastal environment,both possible,the text allows both
+A207,GCA_024426425.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A208,GCA_013013985.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A209,GCA_044000235.1,category,Food,Animal,both possible,the text allows both
+A209,GCA_044000235.1,source,dairy food,animal-associated material,both possible,the text allows both
+A210,GCA_016565725.1,host,,Canis lupus familiaris,FetchM wrong,"a dog treat, not a dog"
+A210,GCA_016565725.1,sample,pet food/treat,,blank although stated,dog treat
+A211,GCA_006596465.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A212,GCA_901316825.1,disease,pneumonia,,blank although stated,"clinical manifestation is pneumonia, in a field FetchM does not read"
+A212,GCA_901316825.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A217,GCA_975965905.1,source,marine/coastal environment,soil/terrestrial environment,FetchM wrong,mangrove sediment became soil
+A217,GCA_975965905.1,sample,coastal/tidal sediment,soil,both possible,the text allows both
+A218,GCA_046777815.1,source,human clinical material,healthcare facility,FetchM right,"healthcare facility is the defined label for ""hospital"""
+A224,GCA_001438655.1,source,fermented food/beverage,food/food product,too general,distilled-spirit cellar
+A224,GCA_001438655.1,sample,alcoholic beverage/ferment,fermented food (type not stated),both possible,the text allows both
+A225,GCA_980703595.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A231,GCA_011390675.1,source,freshwater/inland water,sediment (setting not stated),too general,lake sediment
+A235,GCA_028582435.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A237,GCA_031638255.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A239,GCA_017970185.1,genome,isolate genome,,blank although stated,the record names an isolate
+A242,GCA_020451505.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A243,GCA_041079225.1,source,human clinical material,human material (clinical status not stated),too general,note says clinical sample
+A244,GCA_030479195.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A246,GCA_045769185.1,disease,invasive pneumococcal disease,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+A247,GCA_032758215.1,country,United States,,FetchM right,"the record says ""missing""; the reader's mistake"
+A250,GCA_902719735.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A251,GCA_028730575.1,category,Food,Animal,FetchM wrong,chicken thigh with skin is food
+A251,GCA_028730575.1,source,poultry meat/product,animal-associated material,FetchM wrong,chicken thigh is food
+A251,GCA_028730575.1,sample,chicken meat,skin specimen,FetchM wrong,thigh with skin became a skin specimen
+A259,GCA_017738135.1,genome,isolate genome,,blank although stated,the record names an isolate
+A261,GCA_008010725.1,category,Food,Plant,FetchM wrong,dried senna leaves submitted as food
+A261,GCA_008010725.1,source,plant/produce food product,plant-associated material,FetchM wrong,senna leaves submitted as food
+A261,GCA_008010725.1,sample,herb,plant leaf,both possible,the text allows both
+A264,GCA_032233235.1,country,United States,,FetchM right,"the record says ""missing""; the reader's mistake"
+A267,GCA_004242775.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A269,GCA_006616365.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A270,GCA_047259465.1,category,Wastewater and engineered,Environment type not stated,too general,trash bin
+A270,GCA_047259465.1,source,built environment,environmental material,too general,trash bin
+A274,GCA_049418365.1,sample,surface water,estuarine/brackish water,both possible,the text allows both
+A275,GCA_041869665.1,host,,Gallus gallus,both possible,"food: the animal it came from, not submitted as host"
+A276,GCA_062062220.1,genome,isolate genome,,blank although stated,the record names an isolate
+A279,GCA_057788755.1,host,,Meleagris gallopavo,both possible,"food: the animal it came from, not submitted as host"
+A281,GCA_027632005.1,source,human non-clinical material,,blank although stated,"screening swab, in a field FetchM does not read"
+A281,GCA_027632005.1,sample,swab (site not stated),,blank although stated,"nose/throat swab, in a field FetchM does not read"
+A284,GCA_036268025.1,sample,forest soil,soil,too general,forest soil
+A285,GCA_036283665.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A287,GCA_062064966.1,sample,ear specimen,body fluid/aspirate (not specified),both possible,the text allows both
+A287,GCA_062064966.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+A288,GCA_033755875.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A289,GCA_008392095.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A290,GCA_042061455.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+A298,GCA_040987285.1,source,human material (clinical status not stated),,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+B1,GCA_014116745.1,genome,isolate genome,,both possible,"""single cell"" for a cultured Vibrio"
+B3,GCA_030738585.1,disease,neoplasm/cancer,,blank although stated,myelodysplastic syndrome
+B5,GCA_005222465.1,category,Farm and food production,Food,both possible,the text allows both
+B5,GCA_005222465.1,source,animal feed,poultry meat/product,both possible,the text allows both
+B5,GCA_005222465.1,sample,animal feed,chicken meat,both possible,the text allows both
+B5,GCA_005222465.1,disease,salmonellosis,gastroenteritis,both possible,Salmonella gastroenteritis fits both labels
+B7,GCA_048651825.1,sample,wound/lesion specimen,,blank although stated,incision
+B8,GCA_019101465.1,source,human clinical material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+B13,GCA_002209565.1,sample,compost,sludge,both possible,the text allows both
+B19,GCA_004394825.1,category,Food,Host type not stated,FetchM wrong,ready-to-eat ham became clinical/host-associated
+B19,GCA_004394825.1,source,pork/meat product,clinical/host-associated material,FetchM wrong,ready-to-eat ham
+B19,GCA_004394825.1,sample,pork,ready-to-eat/mixed food,both possible,the text allows both
+B20,GCA_031119625.1,host,Triticum turgidum,Triticum turgidum subsp. durum,FetchM right,more exact than the reader
+B22,GCA_035440755.1,sample,activated sludge,wastewater,too general,activated sludge is named
+B24,GCA_014605875.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+B30,GCA_060812605.1,source,plant/produce food product,food/food product,too general,perilla leaf
+B30,GCA_060812605.1,sample,leafy greens (other),plant leaf,both possible,the text allows both
+B31,GCA_001612215.1,sample,tracheal/bronchial aspirate,body fluid/aspirate (not specified),too general,tracheal aspirate
+B32,GCA_014251515.1,genome,,isolate genome,FetchM wrong,"insect tissue with an endosymbiont, not an isolate"
+B33,GCA_050908755.1,category,Farm and food production,Wastewater and engineered,both possible,the text allows both
+B33,GCA_050908755.1,source,food processing environment,built environment,both possible,the text allows both
+B35,GCA_056730675.1,disease,urinary tract infection,infectious disease,too general,urinary tract infection with a typing mistake
+B36,GCA_058241935.1,sample,blood,,both possible,the text allows both
+B36,GCA_058241935.1,disease,sepsis/bacteremia,infectious disease,too general,bloodstream infection with a typing mistake
+B37,GCA_022809835.2,sample,soil,desert soil/sand,both possible,the text allows both
+B38,GCA_046553895.1,disease,salmonellosis,infectious disease,too general,invasive Salmonella infection
+B40,GCA_036761735.1,disease,neoplasm/cancer,,blank although stated,myelodysplastic syndrome
+B41,GCA_004715145.1,source,food/food product,beef/meat product,both possible,the text allows both
+B41,GCA_004715145.1,sample,ready-to-eat/mixed food,beef,both possible,the text allows both
+B42,GCA_037573815.1,sample,activated sludge,sewage,both possible,the text allows both
+B43,GCA_029659545.1,source,animal clinical material,animal-associated material,too general,"a disease is recorded, so it is clinical"
+B44,GCA_000334405.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+B45,GCA_042691815.1,sample,skin specimen,biopsy/tissue,both possible,the text allows both
+B50,GCA_902713745.1,host,Singhiella simplex,Homo sapiens,FetchM wrong,"whitefly submitted; ""female abdomens"" was read as human"
+B50,GCA_902713745.1,category,Animal,Human,FetchM wrong,whitefly became human
+B50,GCA_902713745.1,source,animal-associated material,human material (clinical status not stated),FetchM wrong,whitefly became human
+B50,GCA_902713745.1,sample,biopsy/tissue,,both possible,the text allows both
+B51,GCA_007280575.1,category,Natural environment,Environment type not stated,too general,lava tube
+B51,GCA_007280575.1,source,geothermal/geologic environment,,blank although stated,lava tube
+B52,GCA_050428555.1,disease,abscess,,blank although stated,lung abscess
+B53,GCA_004648385.1,source,meat product,food/food product,too general,franks are meat
+B53,GCA_004648385.1,sample,sausage/processed meat,ready-to-eat/mixed food,too general,sausage
+B56,GCA_001639945.1,source,fermented food/beverage,food/food product,too general,soybean paste is fermented
+B56,GCA_001639945.1,sample,fermented soybean/legume food,,blank although stated,soybean paste
+B57,GCA_056140495.1,category,"Other host (alga, fungus, protist)",Natural environment,FetchM wrong,the material is an alga
+B57,GCA_056140495.1,source,alga/fungus/protist-associated material,freshwater/inland water,FetchM wrong,the material is an alga
+B57,GCA_056140495.1,sample,algal/seaweed tissue,fresh water,FetchM wrong,freshwater alga became fresh water
+B59,GCA_021861045.1,disease,endometritis,,blank although stated,endometrial inflammation
+B61,GCA_000488935.1,source,animal clinical material,animal-associated material,too general,"a disease is recorded, so it is clinical"
+B62,GCA_016864915.1,disease,intra-abdominal infection,infectious disease,too general,peritoneal fluid infection
+B64,GCA_029691625.1,host,Nostoc linckia,,both possible,a cyanobacterium was submitted as host
+B65,GCA_009237105.2,category,Food,,blank although stated,PC-CHOPS (pork chops)
+B65,GCA_009237105.2,source,pork/meat product,,blank although stated,pork chops
+B65,GCA_009237105.2,sample,pork,,blank although stated,pork
+B66,GCA_027496295.1,source,animal-associated material,,FetchM right,no source submitted; by definition the category comes from the host and this field stays blank
+B66,GCA_027496295.1,genome,isolate genome,,blank although stated,the record names an isolate
+B68,GCA_029457995.1,source,animal clinical material,animal-associated material,too general,"a disease is recorded, so it is clinical"
+B68,GCA_029457995.1,disease,pyometra,,blank although stated,cystitis and pyometra
+B69,GCA_024399395.1,sample,,pus/abscess material,both possible,the text allows both
+B70,GCA_059160635.1,genome,isolate genome,,FetchM right,the record does not say; the reader assumed it
+B72,GCA_002803235.1,country,Viet Nam,Vietnam,FetchM right,"same country, other spelling"
+B72,GCA_002803235.1,source,water (type not stated),freshwater/inland water,both possible,the text allows both
+B75,GCA_021425245.1,disease,enteritis,,both possible,only suspected
+B78,GCA_020768875.1,source,animal clinical material,animal-associated material,both possible,the text allows both
+B81,GCA_057764985.1,sample,biopsy/tissue,,both possible,the text allows both
+B88,GCA_021357705.1,sample,respiratory specimen,,blank although stated,air sac
+B91,GCA_039542445.1,source,soil/terrestrial environment,marine/coastal environment,both possible,the text allows both
+B91,GCA_039542445.1,sample,soil,coastal/tidal sediment,both possible,the text allows both
+B94,GCA_022352045.1,source,human clinical material,healthcare facility,FetchM right,"healthcare facility is the defined label for ""hospital"""
+B94,GCA_022352045.1,sample,clinical specimen (type not stated),,FetchM right,says too little
+B95,GCA_010095565.1,category,Food,Host type not stated,FetchM wrong,pasteurized milk became clinical/host-associated
+B95,GCA_010095565.1,source,dairy food,clinical/host-associated material,FetchM wrong,pasteurized milk
+B96,GCA_003945815.1,disease,enteritis,,blank although stated,"enteritis, misspelled"
+B97,GCA_056117985.1,sample,clinical specimen (type not stated),bronchoalveolar lavage fluid,FetchM wrong,one of several specimens was picked
+B99,GCA_008629815.1,sample,peritoneal/ascitic fluid,,blank although stated,peritoneal fluid
+B100,GCA_002209185.2,source,human clinical material,human material (clinical status not stated),too general,"clinical isolate, cholesteatoma"
+B100,GCA_002209185.2,sample,ear specimen,,blank although stated,mastoid
+C4,GCA_045269425.1,disease,group B streptococcal infection,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+C9,GCA_044650065.1,disease,salmonellosis,gastroenteritis,both possible,Salmonella gastroenteritis fits both labels
+C14,GCA_043099335.2,disease,infectious disease,,blank although stated,rickettsiosis
+C16,GCA_034886085.1,disease,invasive group A streptococcal disease,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+C18,GCA_045550155.1,disease,invasive group A streptococcal disease,,both possible,"only the word ""invasive"""
+C30,GCA_035203745.1,disease,invasive group A streptococcal disease,infectious disease,too general,"""invasive disease"" of a named species has its own label"
+C54,GCA_044788995.1,disease,group B streptococcal infection,infectious disease,too general,"""invasive disease"" of a named species has its own label"

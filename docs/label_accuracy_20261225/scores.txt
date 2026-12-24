@@ -1,0 +1,18 @@
+A country   agree 297/300 | labels 267 | right 267 = 100.0% (98.6-100.0) | general 0 wrong 0 | not wrong 100.0% (98.6-100.0) | strict 100.0% | stated 267 found right 100.0% (98.6-100.0) blank 0
+A year      agree 299/300 | labels 257 | right 257 = 100.0% (98.5-100.0) | general 0 wrong 0 | not wrong 100.0% (98.5-100.0) | strict 100.0% | stated 257 found right 100.0% (98.5-100.0) blank 0
+A host      agree 288/300 | labels 215 | right 213 = 99.1% (96.7-99.7) | general 1 wrong 1 | not wrong 99.5% (97.4-99.9) | strict 95.3% | stated 216 found right 98.6% (96.0-99.5) blank 1
+A category  agree 293/300 | labels 289 | right 285 = 98.6% (96.5-99.5) | general 1 wrong 3 | not wrong 99.0% (97.0-99.6) | strict 97.6% | stated 289 found right 98.6% (96.5-99.5) blank 0
+A source    agree 240/300 | labels 243 | right 232 = 95.5% (92.1-97.5) | general 7 wrong 4 | not wrong 98.4% (95.8-99.4) | strict 93.8% | stated 245 found right 94.7% (91.1-96.9) blank 2
+A sample    agree 276/300 | labels 187 | right 181 = 96.8% (93.2-98.5) | general 3 wrong 3 | not wrong 98.4% (95.4-99.5) | strict 91.4% | stated 191 found right 94.8% (90.6-97.1) blank 4
+A disease   agree 291/300 | labels 26 | right 19 = 73.1% (53.9-86.3) | general 7 wrong 0 | not wrong 100.0% (87.1-100.0) | strict 73.1% | stated 27 found right 70.4% (51.5-84.1) blank 1
+A genome    agree 278/300 | labels 278 | right 278 = 100.0% (98.6-100.0) | general 0 wrong 0 | not wrong 100.0% (98.6-100.0) | strict 100.0% | stated 290 found right 95.9% (92.9-97.6) blank 12
+B country   agree 99/100 | labels 94 | right 94 = 100.0% (96.1-100.0) | general 0 wrong 0 | not wrong 100.0% (96.1-100.0) | strict 100.0% | stated 94 found right 100.0% (96.1-100.0) blank 0
+B year      agree 100/100 | labels 94 | right 94 = 100.0% (96.1-100.0) | general 0 wrong 0 | not wrong 100.0% (96.1-100.0) | strict 100.0% | stated 94 found right 100.0% (96.1-100.0) blank 0
+B host      agree 97/100 | labels 60 | right 59 = 98.3% (91.1-99.7) | general 0 wrong 1 | not wrong 98.3% (91.1-99.7) | strict 98.3% | stated 60 found right 98.3% (91.1-99.7) blank 0
+B category  agree 92/100 | labels 98 | right 93 = 94.9% (88.6-97.8) | general 1 wrong 4 | not wrong 95.9% (90.0-98.4) | strict 92.9% | stated 99 found right 93.9% (87.4-97.2) blank 1
+B source    agree 76/100 | labels 93 | right 82 = 88.2% (80.0-93.3) | general 7 wrong 4 | not wrong 95.7% (89.5-98.3) | strict 81.7% | stated 95 found right 86.3% (78.0-91.8) blank 2
+B sample    agree 75/100 | labels 81 | right 76 = 93.8% (86.4-97.3) | general 3 wrong 2 | not wrong 97.5% (91.4-99.3) | strict 81.5% | stated 87 found right 87.4% (78.8-92.8) blank 6
+B disease   agree 88/100 | labels 21 | right 17 = 81.0% (60.0-92.3) | general 4 wrong 0 | not wrong 100.0% (84.5-100.0) | strict 76.2% | stated 27 found right 63.0% (44.2-78.5) blank 6
+B genome    agree 96/100 | labels 95 | right 94 = 98.9% (94.3-99.8) | general 0 wrong 1 | not wrong 98.9% (94.3-99.8) | strict 98.9% | stated 96 found right 97.9% (92.7-99.4) blank 1
+C disease   agree 53/60 | labels 50 | right 46 = 92.0% (81.2-96.8) | general 4 wrong 0 | not wrong 100.0% (92.9-100.0) | strict 90.0% | stated 51 found right 90.2% (79.0-95.7) blank 1
+222
