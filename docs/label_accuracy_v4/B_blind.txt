@@ -1,0 +1,100 @@
+1|Australia|2012||dairy food|dairy product (type not stated)||I
+2|Turkey|2021|Trichogaster lalius|aa|||I
+3|China|2019||soil|soil||I
+4|US|2021|Hs|hc|blood||I
+5|Israel|2023|Bt|aa|rumen content||M
+6|Norway|2012||seafood/aquatic food product|fish||I
+7|Ireland|2014|Hs|hc|blood|sepsis/bacteremia|I
+8|US|2015||plant/produce food product|spice/seasoning||I
+9|Italy|2014|Hs|hn|skin swab||I
+10|Japan|2015||waste|activated sludge||M
+11|Germany|2020||soil|soil||M
+12|US|2004||seafood/aquatic food product|fish||I
+13|US|2026|Hs|hc|wound/lesion specimen||I
+14|US|2016|Hs|hc|blood||I
+15|Australia|2022|Hs|hc|ear swab|invasive pneumococcal disease|I
+16|US|2018||seafood/aquatic food product|ready-to-eat/mixed food||I
+17|Spain|2002|Aquila chrysaetos|aa|nasal specimen||I
+18|Thailand|2020|Pinus kesiya|pl|plant tissue||I
+19|US|2020|Hs|hs|feces||I
+20|US|2024|Hs|hs|||I
+21|US|2018||plant/produce food product|cabbage/kale||I
+22|China|2018||marine|seawater||I
+23|Japan|2007||waste|compost||I
+24|China|2016|Hs|hc|bile|cholecystitis|I
+25|France|1997|Capra hircus|aa|rumen content||I
+26|UK|2023|Eunicella verrucosa|aa|coral tissue||M
+27|US|2007|Bt|aa|biopsy/tissue||I
+28|China|2019|Hs|hc|blood|pneumonia|I
+29|US|2022|Hs|hs|feces||I
+30|China|2018|Gallus gallus|aa|rectal/perianal swab||I
+31|Lebanon|2022||fresh|river/stream water||I
+32|China|2024|Morchella sextelata|ot|fungal/mushroom tissue||I
+33|Peru|2018|Oncorhynchus mykiss|fresh|fresh water|furunculosis|I
+34|US|2018|Hs|hs|saliva||I
+35|Atlantic Ocean|2014||marine|marine sediment||M
+36|Argentina|2016|Hs|hc|biopsy/tissue||I
+37|US|2017||seafood/aquatic food product|fish||I
+38|Portugal|2022|Hs|hc|pus/abscess material||I
+39|China|2022||marine|marine sediment||M
+40|US|2024|Hs|hc|tracheal/bronchial aspirate||I
+41|US|2024|Hs|hc|wound/lesion specimen||I
+42|US|2023||plant/produce food product|melon||I
+43|Japan|2019|Hs|hs|feces||M
+44|South Korea|2020|Dog|ac|urine|urinary tract infection|I
+45|US|1976|Apis mellifera|ac|||I
+46|Micronesia|2012|Porifera|aa|sponge tissue||I
+47||1976|Manihot esculenta|pl|plant tuber/bulb||I
+48|Australia|2016|Dog|ac|medical device/catheter|surgical site infection|I
+49|South Africa|2017|Hs|hc|bronchoalveolar lavage fluid|nontuberculous mycobacterial disease|I
+50|US|2022|Symbiodinium natans|ot|||M
+51|China|2023||NS:|||E
+52|Canada|2014||meat product|meat (type not stated)||I
+53|Switzerland|2023|Zophobas morio|aa|biopsy/tissue||I
+54|Australia|2011||eng|bioreactor content||M
+55|US|2025|Gallus gallus|ac|biopsy/tissue|salmonellosis|I
+56|Australia|2018|Hs|hs|skin swab||I
+57|Spain|2015|Hs|hc|gastric tissue/biopsy|gastritis|I
+58|China|2010|Hs|hn|feces||I
+59|US|2010||animal feed|animal feed||I
+60|Germany|2016|Alopochen aegyptiaca|aa|||I
+61|US|2004|Hs|hc|throat/oropharyngeal specimen|cystic fibrosis|I
+62|China|2019||NS:|||I
+63|US|2018||lab|||I
+64|Pacific Ocean|2009||marine|seawater||M
+65|Japan|1999||marine|||I
+66|Malaysia|2017||water|water||I
+67|China|2018|Anthozoa|aa|||I
+68|US|2020||fresh|lake/reservoir water||I
+69|Taiwan|2019|Hs|hs|gut content||I
+70|Japan|2020||fresh|lake/reservoir water||S
+71|China|2020||food processing environment|||I
+72|US|2015||eng|||M
+73|Germany|2019|Lotus burttii|pl|root nodule||I
+74|Japan|2015||waste|activated sludge||M
+75|Italy|2020||food processing environment|environmental surface/swab|listeriosis|I
+76|Germany|2002||soil|soil||I
+77|China|2019|Carassius auratus|aa|gut content||I
+78|Antarctica|2018||marine|coastal/tidal sediment||I
+79|US|1990|Anas rubripes|poultry meat/product|duck/goose meat||I
+80|China|2017|Tyrophagus putrescentiae|aa|||M
+81|Russia|2023|Hs|hc|ear specimen|otitis externa|I
+82|China|2019||fresh|aquaculture/pond water||I
+83|US|2016|Hs|hs|feces||I
+84|US|2012||built|||I
+85|Germany|2020||env|dust||I
+86|China|2021|Hs|hc|bronchoalveolar lavage fluid|pneumonia|I
+87|UK|1984|Sciuridae|aa|skin specimen||I
+88|US|2010|Hs|hn|skin swab||I
+89|Canada|2013||meat product|meat (type not stated)||I
+90|South Korea|||soil|soil||I
+91|India|2025|Gallus gallus|aa|gut content||I
+92|US|2022|Hs|hc|urine||I
+93||2020|Gallus gallus|aa|cecal content||I
+94|Portugal|1991||fresh|aquaculture/pond water||I
+95|Germany|2010||meat product|sausage/processed meat||I
+96|US|2015||food/food product|ready-to-eat/mixed food||I
+97|Japan|2023||fresh|river/stream water||I
+98|US|2009||marine|marine sediment||I
+99|Norway|2018||soil|soil||I
+100|US|2021|Hs|hs|feces||I

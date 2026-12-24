@@ -1,0 +1,300 @@
+1|US||Hs|hs|oral specimen||M
+2|Australia|1996|Hs|hs|nasopharyngeal swab||I
+3|Poland|2020|Hs|hc|blood||I
+4|Brazil|2021|Hs|hc|clinical specimen (type not stated)||I
+5|US|2018|Hs|hc|urine||I
+6|China|2022||geo|sediment||I
+7|Switzerland|2019||fresh|river/stream sediment||M
+8||2023|Hs|hs|feces||I
+9|China|2019|Hs|hs|||I
+10|China|2024|Gallus gallus|ac||infectious disease|I
+11|Taiwan|2020|Hs|hc|blood||I
+12|US|2023|Hs|hs|rectal/perianal swab||I
+13|US|2018|Meleagris gallopavo|aa|||I
+14|France|2022|Hs|hc|clinical specimen (type not stated)||I
+15|US|2018||env|||I
+16|China|2019||soil|soil||I
+17|China|2024||cl|feces||E
+18|Mexico|2021||food/food product|honey/confectionery/sugar||I
+19|Australia|2020||marine|estuarine/brackish water||M
+20|US|2015||waste|activated sludge||M
+21|US|2019||poultry meat/product|chicken meat||I
+22|France|2019||agricultural environment|poultry litter/bedding||I
+23|US|2015||dairy food|milk||I
+24|US|2015|Mus musculus|aa|feces||M
+25|US|2018|Hs|hs|feces||M
+26|France|2021|Hs|hc|clinical specimen (type not stated)||I
+27|India|2013|Hs|hc|blood|pneumonia|I
+28|US|2018|Hs|hs|||I
+29|US|2019|Hs|hs|||I
+30|China|||env|||I
+31|US|2019|Dog|aa|urine||I
+32|||Hs|hs|feces||I
+33|US|2018|Hs|hs|feces||M
+34||||cl|gut content||M
+35|China|||soil|soil||M
+36|Pacific Ocean|2013||marine|||M
+37|US|1998||seafood/aquatic food product|squid/octopus/snail||I
+38|US|2025|Hs|hc|clinical specimen (type not stated)|healthcare-associated infection|I
+39|US|2022|Crassostrea virginica|aa|biopsy/tissue||I
+40|Sweden|1996|Hs|hc|blood||I
+41|Botswana|2020|Hs|hs|rectal/perianal swab||I
+42|US|2014|Hs|hs|feces||I
+43|Australia|2016||marine|seawater||M
+44|China|||NS:|||I
+45|UK|||NS:|||I
+46|China|2018||marine|||M
+47|US|2022|Hs|hs|||I
+48|Germany|2019|Hs|hs|feces||M
+49|US|2020|Hs|hs|||I
+50|US|||soil|soil||M
+51||||NS:|||I
+52|China|2022||soil|agricultural soil||M
+53|US|2020|Hs|hs|||I
+54||2022|Hs|hs|feces||I
+55||||marine|seawater||M
+56||||marine|||M
+57|US|2021|Hs|hc|urine||I
+58|Belgium|2025|Hs|hs|||I
+59|UK|2021|Hs|hs|||I
+60|US|2011||ground|groundwater||M
+61|US|2009|Hs|hc|blood|sepsis/bacteremia|I
+62|US|2015|Hs|hs|feces||I
+63|South Africa|1936|Glycine max|pl|||I
+64|US|2023|Hs|hs|||I
+65|||Hs|hs|gut content||M
+66|UK|2015|Sus scrofa|aa|feces||I
+67|US|2021|Hs|hs|||I
+68|US|2019|Hs|hs|||I
+69||||NS:|||I
+70|China|2023|Hs|hc|sputum||I
+71|China|2023|Sus scrofa|aa|oral specimen||M
+72|US|||ground|||I
+73|US|2018|Hs|hs|||I
+74|France|2008|Primates|ac||tularemia|I
+75|US|2019||soil|soil||M
+76|Japan|2024|Hs|hs|oral specimen||M
+77|US|2015||lab|||I
+78|US|2025||food processing environment|environmental surface/swab||I
+79|China|2024||ground|groundwater||M
+80|Pacific Ocean|2012||marine|||M
+81|US|2023||geo|microbial mat||M
+82|US|2022|Bt|aa|liver tissue||I
+83|China|2023|Dog|aa|feces||M
+84|China|2015|Hs|hc|blood|healthcare-associated infection|I
+85|South Africa|2023|Hs|hc|blood||I
+86|US|2023|Hs|hs|||I
+87||||NS:|||I
+88|Netherlands|2023|Hs|hc|urine||I
+89||||NS:|||I
+90|US|2020|Hs|hs|||I
+91|Canada|2019|Sus scrofa|aa|feces||M
+92|China||Mus musculus|aa|feces||M
+93|US|2020|Hs|hs|||I
+94|UK|2020|Hs|hs|||I
+95|Japan|2014|Hs|hs|gut content||M
+96|China|2021||geo|||M
+97||2018|Capra hircus|aa|gut content||M
+98|China|2023|Hs|hc|pus/abscess material|skin and soft tissue infection|I
+99|China|2021|Hs|hc||group B streptococcal infection|I
+100|China|2015||NS:|||I
+101|Austria||Hs|hs|gut content||M
+102|Australia|2023|Hs|hs|||I
+103|China|2019||eng|anaerobic digester sludge||I
+104|US|2021|Hs|hc|sterile site specimen|invasive group A streptococcal disease|I
+105|Philippines|2022|Gallus gallus|poultry meat/product|chicken meat||I
+106|Antarctica|2019||soil|soil||M
+107|Australia|2015|Hs|env|||I
+108|Germany|2019||food/food product|food (type not stated)||I
+109|US|2019|Hs|hs|||I
+110|Finland|2015||fresh|lake/reservoir water||M
+111|Nigeria|2017||waste|||I
+112|Ireland|2022|Hs|hs|||I
+113|US|2019|Hs|hs|feces||M
+114|US|2020|Hs|hc|urine||I
+115|New Zealand|2018||marine|coastal/tidal sediment||M
+116||||marine|||M
+117|US|2026||poultry meat/product|chicken meat||I
+118|China|2020||marine|coastal/tidal sediment||M
+119|Switzerland|2016||fresh|fresh water||M
+120||||marine|||M
+121|US|2019|Hs|hs|||I
+122|US|2021|Sus scrofa|aa|cecal content||I
+123|US|2014||marine|coastal/tidal sediment||M
+124|Peru|2010||NS:|||I
+125|Canada|2013||marine|||M
+126|US|2017|Hs|hc|respiratory specimen|cystic fibrosis|I
+127|Australia|2019|Hs|hs|rectal/perianal swab||I
+128|US|2016|Hs|hs|||I
+129||||NS:|||M
+130|Germany|2016|Hs|hs|||I
+131|US|2014||ot|||I
+132|US|2017|Hs|hs|feces||M
+133|Italy|2010||dairy food|cheese||I
+134|UK|2010|Hs|hc|blood||I
+135|North Sea|2018||marine|||M
+136|China|2020|Pantholops hodgsonii|aa|feces||M
+137|Canada|2024|Sus scrofa|aa|feces||I
+138|China|2023|Diploderma laeviventre|aa|gut content||M
+139|China|2018|Hs|hc|urine|stroke/cerebrovascular disease|I
+140|US|2026||poultry meat/product|carcass swab/rinse||I
+141|China|2017||marine|||M
+142|US||Mus musculus|aa|feces||M
+143|Germany|2017|Hs|hc|pus/abscess material|abscess|I
+144|Netherlands|2003|Hs|hc||cystic fibrosis|I
+145|US|2017|Hs|hs|feces||I
+146|Australia|2019|Hs|hs|feces||I
+147|||Hs|hs|feces||I
+148|US|2008||marine|marine sediment||M
+149|Norway|2015|Hs|hs|feces||I
+150|US|2024|Hs|hc|sputum||I
+151|US||Mus musculus|aa|feces||M
+152|India|2017||geo|microbial mat||M
+153|Ireland|2025|Hs|hs|||I
+154|Russia|2023|Hs|hc|spleen tissue|listeriosis|I
+155|Japan|2016|Hs|hs|nasal specimen||I
+156|China|2015|Bt|aa|rumen content||M
+157|UK||Mus musculus|aa|gut content||M
+158|Italy|2002|Zea mays|pl|||I
+159|US|2026|Hs|hc|tracheal/bronchial aspirate||I
+160|US|2021|Hs|hs|||I
+161|Brazil|2015|Hs|hc|nasal specimen|infectious disease|I
+162|US|2021|Hs|hc|rectal/perianal specimen|gonorrhea|I
+163|US|2021|Hs|hc|swab (site not stated)|cystic fibrosis|I
+164|Finland|2021|Meleagris gallopavo|aa|cecal content||I
+165|||Mus musculus|aa|feces||M
+166|||Hs|hs|gut content||M
+167|Canada|2017|Mus musculus|aa|feces||M
+168|US|2023|Hs|hc|urethral swab|gonorrhea|I
+169|US|2019||poultry meat/product|chicken meat||I
+170|China|2023|Hs|hs|feces||I
+171|Germany|2020|Hs|hn|||I
+172|Norway|2009|Hs|hc|blood||I
+173|||Hs|hs|feces||I
+174|US|2022|Hs|hs|||I
+175|US|2014||soil|soil||M
+176|US|2019|Hs|hs|||I
+177|Pacific Ocean|2011||marine|seawater||M
+178|UK|2022|Hs|hs|||I
+179|Canada|2018||waste|biofilm||M
+180|US|1998|Hs|hc|sterile site specimen|invasive group A streptococcal disease|I
+181|Hungary|2018|Meleagris gallopavo|ac|respiratory specimen|ornithobacteriosis|I
+182|UK|2016|Hs|hs|||I
+183|Bhutan|2014|Hs|hs|||I
+184|Atlantic Ocean|2012||marine|||M
+185|China|2022||soil|agricultural soil||M
+186|US|2003||soil|agricultural soil||I
+187|US|2017||marine|seawater||S
+188|US|2020|Hs|hc|sterile site specimen|invasive pneumococcal disease|I
+189|US|2016||marine|||M
+190||||food/food product|food (type not stated)||I
+191|Australia|2020|Hs|hc||gonorrhea|I
+192|US|2021|Bt|aa|cecal content||I
+193|Kazakhstan|2015|Hs|hs|feces||M
+194|US|1977||water|water||I
+195|United Arab Emirates|2025||aa|rectal/perianal swab||I
+196|France|2004|Hs|hs|feces||M
+197|Italy|2014|Hs|hs|||I
+198|US|2005||plant/produce food product|spice/seasoning||I
+199|Canada|2012||marine|seawater||M
+200|Pacific Ocean|2000||marine|hydrothermal vent deposit/chimney||M
+201|UK|2012|Hs|hs|||I
+202|Madagascar|2018|Hs|hn|||I
+203|US|2017|Hs|hc|rectal/perianal swab|infectious disease|I
+204|Atlantic Ocean|2010||marine|||M
+205|US|2020||soil|forest soil||M
+206|New Zealand|2018||geo|microbial mat||M
+207|US|2019||NS:|||I
+208|Japan|2017||waste|sewage||I
+209||||NS:|||I
+210|Czech Republic|1997||hcf|||I
+211|France|1996||plant/produce food product|carrot||I
+212|Thailand|2016|Oryza sativa|pl|||I
+213|US|2021||plant/produce food product|tree nut||I
+214|UK|2018||plant/produce food product|leafy greens (other)||I
+215|Germany|2017|Hs|hc|||I
+216|Australia|2015|Hs|hs|feces||M
+217|US|2025||turkey meat/product|turkey meat||I
+218|US||Hs|hs|||I
+219|Russia|2017|Hs|hs|gut content||M
+220|UK|2020|Hs|hc||pneumonia|I
+221|US|2007||plant/produce food product|nut/seed butter||I
+222|Ecuador|2014|Hs|hc|||I
+223|Spain|2008|Hs|hs|feces||M
+224|US|2024|Hs|hs|feces||I
+225|US|2018|Hs|hc|blood|sepsis/bacteremia|I
+226|US|2013||eng|anaerobic digester sludge||M
+227|US|2022|Hs|hc|urine||I
+228|Brazil|2017||geo|rock/mineral||M
+229|Finland|2015||fresh|lake/reservoir water||M
+230|US|2014|Glycine max|pl|plant root||I
+231|Israel|2004|Bt|aa|milk||I
+232|Switzerland|2008||fresh|lake/reservoir water||M
+233|France|2014||animal or animal food (not stated)|||I
+234|Sweden|2016||fresh|lake/reservoir water||M
+235|UK|2017|Hs|hs|||I
+236|US|2008|Hs|hn|||I
+237|Israel|2018|Hs|hc|||I
+238||2023|Hs|hs|feces||I
+239|US|2006||food processing environment|environmental surface/swab||I
+240|US|2017|Hs|hf|||I
+241|US|2016||poultry meat/product|chicken meat||I
+242|US|2025||food/food product|food (type not stated)||I
+243|China|2016|Hs|hs|||M
+244|US|2022|Hs|hs|||I
+245|US|2012|Hs|hc|urine|infectious disease|I
+246|Japan|2019|Hs|hc|urine||I
+247|Switzerland|2020|Hs|hc|swab (site not stated)||I
+248|Bangladesh|2019|Hs|hs|feces||I
+249|Israel|2021|Hs|hc|blood||I
+250|US|2024|Hs|hc|urine||I
+251|US|2018|Equus caballus|aa|feces||I
+252|US|2021|Hs|hs|||I
+253|China|2023|Dog|aa|feces||M
+254|US|2005||env|||I
+255||2015||NS:|||M
+256|Czech Republic|2020||fresh|lake/reservoir water||M
+257|US|2014||poultry meat/product|chicken meat||I
+258|China|2018||seafood/aquatic food product|seafood (type not stated)||I
+259|Russia|2018|Oxytropis pumilio|pl|root nodule||I
+260|Canada|2013||fresh|lake/reservoir water||M
+261|China|2014|Hs|hs|||I
+262|Denmark|2021||soil|soil||M
+263|South Africa|2018|Hs|hs|||I
+264|US|2022|Hs|hc|sterile site specimen|invasive group A streptococcal disease|I
+265|US|2022|Hs|hs|||I
+266|Sweden|2018||fresh|lake/reservoir water||M
+267|China|2024||aa|feces||M
+268|China||Hs|hs|||I
+269|Baltic Sea|2012||marine|||M
+270|US|2022||poultry meat/product|chicken meat||I
+271|US|2018|Hs|hs|||I
+272|US|2014||soil|soil||M
+273|Canada|2016||fresh|aquaculture/pond water||M
+274|China|2021||marine|coastal/tidal sediment||M
+275|US|2013|Equus caballus|ac|feces|salmonellosis|I
+276||||NS:|||I
+277|US|2019|Hs|hc|sterile site specimen|invasive group A streptococcal disease|I
+278|Canada|2015|Hs|hc|blood|sepsis/bacteremia|I
+279|Greece|2007|Seriola|aa|||I
+280|US|2007|Hs|hs|||I
+281|Taiwan|2020|Hs|hc|blood|sepsis/bacteremia|I
+282|Germany||Hs|hs|feces||I
+283|UK|2026||food/food product|food (type not stated)||I
+284|US||Hs|hs|feces||I
+285|Belgium|2016|Hs|hc|blood|invasive pneumococcal disease|I
+286|Paraguay|2020|Hs|hc|urine||I
+287|China|2018|Hs|hs|||I
+288|China|2020|Pantholops hodgsonii|aa|feces||M
+289|China|||ground|groundwater||M
+290|Spain|2023||ground|subsurface rock/core||I
+291|US|2026|Hs|hs|||I
+292|US|2023|Hs|hc|blood||I
+293|US|2026||poultry meat/product|carcass swab/rinse||I
+294|France|2017|Hs|hc|urine|urinary tract infection|I
+295|US|2013||plant/produce food product|mushroom||I
+296||||NS:|||I
+297|Germany|2008|Hs|hs|||I
+298|China|2017|Hs|hs|||I
+299|US|2014|Hs|hn|nasopharyngeal specimen||I
+300|China|2020|Pantholops hodgsonii|aa|feces||M
