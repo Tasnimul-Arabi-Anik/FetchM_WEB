@@ -2456,7 +2456,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 ("/about", "Resource overview"),
                 ("/help", "How to use FetchM"),
                 ("/tutorial", "Worked examples"),
-                ("/browse", "Browse prepared bacterial taxa"),
+                ("/browse", "Browse bacterial taxa"),
                 ("/downloads", "Bulk downloads"),
                 ("/api", "Programmatic Access"),
                 ("/citation", "How to cite"),

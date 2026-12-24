@@ -54,6 +54,7 @@ from phrase_context import (
     drop_negated, food_facility_specimen, is_body_site_phrase, is_food_facility, is_not_a_source,
     resolve_phrases, without_animal_habitat,
 )
+import report_charts
 from host_disease import finalize_host_disease
 from source_category import categorize_source
 from source_review import finalize_isolation_source
@@ -19675,26 +19676,14 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
     if not completeness.empty:
         add_plot(
             "completeness_hist",
-                px.histogram(
-                    x=completeness,
-                    nbins=30,
-                    title="CheckM completeness distribution",
-                    labels={"x": "CheckM completeness", "y": "Genomes"},
-                    color_discrete_sequence=["#165c4e"],
-            ).update_traces(texttemplate="%{y}", textposition="outside").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
+            report_charts.histogram(completeness, title="CheckM completeness distribution", x_title="CheckM completeness", color="#165c4e").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
         )
 
     genome_length = metadata_numeric_series(frame, "Assembly Stats Total Sequence Length")
     if not genome_length.empty:
         add_plot(
             "genome_length_hist",
-                px.histogram(
-                    x=genome_length,
-                    nbins=30,
-                    title="Genome length distribution",
-                    labels={"x": "Assembly sequence length", "y": "Genomes"},
-                    color_discrete_sequence=["#b56a11"],
-            ).update_traces(texttemplate="%{y}", textposition="outside").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
+            report_charts.histogram(genome_length, title="Genome length distribution", x_title="Assembly sequence length", color="#b56a11").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
         )
 
     for key, field, title, color in [
@@ -19706,13 +19695,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
             continue
         add_plot(
             key,
-            px.histogram(
-                x=values,
-                nbins=30,
-                title=title,
-                labels={"x": field, "y": "Genomes"},
-                color_discrete_sequence=[color],
-            ).update_traces(texttemplate="%{y}", textposition="outside").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
+            report_charts.histogram(values, title=title, x_title=field, color=color).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
         )
 
     if "Collection Date" in frame.columns:
@@ -19720,13 +19703,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
         if not years.empty:
             add_plot(
                 "collection_year_hist",
-                px.histogram(
-                    x=years,
-                    nbins=min(30, max(10, int(years.nunique()))),
-                    title="Collection year distribution",
-                    labels={"x": "Collection year", "y": "Genomes"},
-                    color_discrete_sequence=["#2b6f62"],
-                ).update_traces(texttemplate="%{y}", textposition="outside").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
+                report_charts.histogram(years, title="Collection year distribution", x_title="Collection year", color="#2b6f62", nbins=min(30, max(10, int(years.nunique()))), year=True).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
             )
 
             year_counts = years.value_counts().sort_index().reset_index()
@@ -19749,14 +19726,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
         if len(trend_frame) >= 5:
             add_plot(
                 "year_length_scatter",
-                add_temporal_overlay(px.scatter(
-                    trend_frame,
-                    x="Year",
-                    y="Genome length",
-                    title="Genome length over collection time",
-                    color_discrete_sequence=["#7b2d1d"],
-                    opacity=0.7,
-                ).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field="Genome length", color="#8a3e22"),
+                add_temporal_overlay(report_charts.value_by_year(trend_frame, "Genome length", title="Genome length over collection time", color="#7b2d1d", opacity=0.7).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field="Genome length", color="#8a3e22"),
             )
 
     for key, field, title, color in [
@@ -19772,14 +19742,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
         if len(trend_frame) >= 5:
             add_plot(
                 key,
-                add_temporal_overlay(px.scatter(
-                    trend_frame,
-                    x="Year",
-                    y=field,
-                    title=title,
-                    color_discrete_sequence=[color],
-                    opacity=0.72,
-                ).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field=field, color=color),
+                add_temporal_overlay(report_charts.value_by_year(trend_frame, field, title=title, color=color, opacity=0.72).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field=field, color=color),
             )
 
     for key, field, title, color in [
@@ -19792,13 +19755,7 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
             continue
         add_plot(
             key,
-            px.histogram(
-                x=values,
-                nbins=30,
-                title=title,
-                labels={"x": field, "y": "Genomes"},
-                color_discrete_sequence=[color],
-            ).update_traces(texttemplate="%{y}", textposition="outside").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
+            report_charts.histogram(values, title=title, x_title=field, color=color).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
         )
 
     return plots
@@ -27394,72 +27351,112 @@ def downloads() -> str:
     )
 
 
-def public_browse_rows(query: str, rank: str, sort: str, limit: int) -> list[dict[str, Any]]:
-    clauses = [
-        "is_live = 1",
-        "COALESCE(live_status, status) = 'ready'",
-        "COALESCE(live_tsv_path, tsv_path) IS NOT NULL",
-    ]
-    params: list[Any] = []
-    if rank in {"species", "genus"}:
-        clauses.append("taxon_rank = ?")
-        params.append(rank)
-    if query:
-        clauses.append("lower(species_name) LIKE ?")
-        params.append(f"%{species_search_name(query)}%")
-    order_sql = {
-        "name": "species_name COLLATE NOCASE ASC",
-        "rank": "taxon_rank COLLATE NOCASE ASC, species_name COLLATE NOCASE ASC",
-        "genomes": "COALESCE(live_genome_count, genome_count, 0) DESC, species_name COLLATE NOCASE ASC",
-    }.get(sort, "COALESCE(live_genome_count, genome_count, 0) DESC, species_name COLLATE NOCASE ASC")
-    params.append(limit)
-    rows = get_db().execute(
-        f"""
-        SELECT id, species_name, taxon_rank, COALESCE(live_taxon_id, taxon_id) AS taxon_id,
-               COALESCE(live_genome_count, genome_count, 0) AS genome_count,
-               COALESCE(live_metadata_status, metadata_status) AS metadata_status,
-               COALESCE(live_metadata_clean_path, metadata_clean_path) AS metadata_clean_path
-        FROM species
-        WHERE {' AND '.join(clauses)}
-        ORDER BY {order_sql}
-        LIMIT ?
-        """,
-        params,
-    ).fetchall()
-    return [
-        {
-            "id": int(row["id"]),
-            "name": str(row["species_name"]),
-            "rank": str(row["taxon_rank"]),
-            "taxon_id": row["taxon_id"],
-            "genome_count": int(row["genome_count"] or 0),
-            "metadata_ready": bool(row["metadata_clean_path"]),
-            "metadata_status": str(row["metadata_status"] or "missing"),
-            "metadata_url": url_for("taxon_metadata", species_id=int(row["id"])),
-        }
-        for row in rows
-    ]
+PUBLIC_BROWSE_RANKS = ("genus", "species")
+# Genus names as published; labels such as "uncultured" or strain codes stay in the search.
+_PUBLISHED_GENUS = re.compile(r"^(?:Candidatus )?[A-Z][a-z]+(?:-[A-Z]?[a-z]+)*$")
+_public_browse_taxa: tuple[str, list[dict[str, Any]]] | None = None
+_public_browse_taxa_lock = threading.Lock()
+
+
+def public_browse_taxa(snapshot_id: str) -> list[dict[str, Any]]:
+    """Named species and genera of a snapshot with their genome counts, largest first.
+
+    A snapshot's genomes do not change once it is active, so each process counts them once.
+    """
+    global _public_browse_taxa
+    cached = _public_browse_taxa
+    if cached is not None and cached[0] == snapshot_id:
+        return cached[1]
+    with _public_browse_taxa_lock:
+        cached = _public_browse_taxa
+        if cached is not None and cached[0] == snapshot_id:
+            return cached[1]
+        from dataset_production_store import connect as connect_dataset_store
+        taxa: list[dict[str, Any]] = []
+        genera: set[str] = set()
+        with connect_dataset_store() as connection:
+            for rank in PUBLIC_BROWSE_RANKS:
+                column = canonical_rank_column(rank)
+                for name, count in connection.execute(
+                    f"SELECT {column}, COUNT(*) FROM assembly_taxonomy_lineage WHERE snapshot_id = %s AND {column} <> '' GROUP BY {column}",
+                    (snapshot_id,),
+                ).fetchall():
+                    name = str(name)
+                    if rank == "genus":
+                        published = bool(_PUBLISHED_GENUS.match(name))
+                        genera.add(name)
+                    else:
+                        # "Microcystaceae cyanobacterium" has two words, but a family is not a genus.
+                        first, _space, rest = name.partition(" ")
+                        published = first in genera and not re.match(r"\w*(?:bacterium|archaeon)\b", rest) and taxonomy_label_metadata(name, "species")["key"] == "canonical_species"
+                    if published:
+                        taxa.append({"name": name, "rank": rank, "genome_count": int(count)})
+        taxa.sort(key=lambda row: (-row["genome_count"], row["name"].casefold(), row["rank"]))
+        _public_browse_taxa = (snapshot_id, taxa)
+        return taxa
+
+
+def public_browse_page(query: str, rank: str, sort: str, limit: int, page: int) -> dict[str, Any]:
+    empty = {"rows": [], "total": 0, "page": 1, "pages": 1, "first": 0, "last": 0, "snapshot": None}
+    snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
+    if not snapshot:
+        return empty
+    try:
+        taxa = public_browse_taxa(str(snapshot["snapshot_id"]))
+    except Exception:
+        logging.exception("Could not list the taxa of %s", snapshot["snapshot_id"])
+        return empty
+    key = query.casefold()
+    rows = [row for row in taxa if (not rank or row["rank"] == rank) and (not key or key in row["name"].casefold())]
+    if sort == "name":
+        rows.sort(key=lambda row: (row["name"].casefold(), row["rank"]))
+    elif sort == "rank":
+        rows.sort(key=lambda row: (row["rank"], row["name"].casefold()))
+    pages = max(1, -(-len(rows) // limit))
+    page = min(max(1, page), pages)
+    first = (page - 1) * limit
+    shown = [{**row, "metadata_url": canonical_taxon_url(row["rank"], row["name"])} for row in rows[first:first + limit]]
+    return {"rows": shown, "total": len(rows), "page": page, "pages": pages, "first": first + 1 if shown else 0, "last": first + len(shown), "snapshot": snapshot}
+
+
+def snapshot_display_date(snapshot: Mapping[str, Any] | None) -> str:
+    """The day the genome list was collected, for example 21 December 2026."""
+    match = re.match(r"(\d{8})T", str((snapshot or {}).get("snapshot_id") or ""))
+    if not match:
+        return ""
+    day = datetime.strptime(match[1], "%Y%m%d")
+    return f"{day.day} {day:%B %Y}"
 
 
 @app.route("/browse")
 def public_browse() -> str:
     query = normalize_species_name(request.args.get("q") or "")
-    rank = normalize_taxon_rank(request.args.get("rank") or "")
+    rank = normalize_taxon_rank(request.args.get("rank") or "") if request.args.get("rank") in PUBLIC_BROWSE_RANKS else ""
     sort = (request.args.get("sort") or "genomes").strip().lower()
-    try:
-        limit = max(10, min(250, int(request.args.get("limit") or "100")))
-    except ValueError:
-        limit = 100
-    rows = public_browse_rows(query, rank, sort, limit)
-    summary, _snapshot_dir = load_latest_global_insights_summary()
+    sort = sort if sort in {"genomes", "name", "rank"} else "genomes"
+
+    def number(name: str, default: int) -> int:
+        try:
+            return int(request.args.get(name) or default)
+        except ValueError:
+            return default
+
+    limit = max(10, min(250, number("limit", 100)))
+    listing = public_browse_page(query, rank, sort, limit, number("page", 1))
+
+    def page_url(page: int) -> str:
+        return url_for("public_browse", q=query or None, rank=rank or None, sort=sort if sort != "genomes" else None, limit=limit if limit != 100 else None, page=page if page > 1 else None)
+
     return render_template(
         "public_browse.html",
-        rows=rows,
+        listing=listing,
+        rows=listing["rows"],
         query=query,
-        rank=rank if rank in {"species", "genus"} else "",
-        sort=sort if sort in {"genomes", "name", "rank"} else "genomes",
-        limit=limit,
-        summary=summary,
+        rank=rank,
+        sort=sort,
+        previous_url=page_url(listing["page"] - 1) if listing["page"] > 1 else "",
+        next_url=page_url(listing["page"] + 1) if listing["page"] < listing["pages"] else "",
+        data_date=snapshot_display_date(listing["snapshot"]),
         fmt=format_display_count,
         canonical_url=url_for("public_browse", _external=True),
     )
@@ -29896,18 +29893,40 @@ def render_taxon_metadata_section(species_id: int, section: str) -> str:
     )
 
 
+def current_report_redirect(species_id: int, section: str = "") -> Any | None:
+    """The old catalogue stopped in May 2026, so its pages lead to the current report of the same taxon."""
+    try:
+        species = require_public_species(species_id)
+        snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
+        rank = normalize_species_name(species.taxon_rank).lower()
+        name = normalize_species_name(species.species_name)
+        if not snapshot or snapshot.get("release_state") != "active" or rank not in PUBLIC_BROWSE_RANKS or not canonical_taxon_count(snapshot["snapshot_id"], rank, name):
+            return None
+    except FileNotFoundError:
+        return None
+    except Exception:
+        logging.exception("Could not look up the current report for taxon %s", species_id)
+        return None
+    return redirect(canonical_taxon_url(rank, name, section if section in metadata_sections_for_rank(rank) and section != "summary" else None))
+
+
 @app.route("/taxa/<int:species_id>/metadata")
 def taxon_metadata(species_id: int) -> str:
-    return render_taxon_metadata_section(species_id, "summary")
+    return current_report_redirect(species_id) or render_taxon_metadata_section(species_id, "summary")
 
 
 @app.route("/taxa/<int:species_id>/metadata/<section>")
 def taxon_metadata_section(species_id: int, section: str) -> str:
-    return render_taxon_metadata_section(species_id, section)
+    if section not in METADATA_SECTIONS:
+        abort(404)
+    return current_report_redirect(species_id, section) or render_taxon_metadata_section(species_id, section)
 
 
 @app.route("/taxa/<int:species_id>/metadata/download")
 def download_taxon_metadata(species_id: int):
+    current = current_report_redirect(species_id, "explore")
+    if current:
+        return current
     try:
         species = require_public_species(species_id)
     except FileNotFoundError:
@@ -29923,6 +29942,9 @@ def download_taxon_metadata(species_id: int):
 
 @app.route("/taxa/<int:species_id>/metadata/download-bundle")
 def download_taxon_metadata_bundle(species_id: int):
+    current = current_report_redirect(species_id, "explore")
+    if current:
+        return current
     try:
         species = require_public_species(species_id)
     except FileNotFoundError:

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Browse Taxa | FetchM{% endblock %}
-{% block meta_description %}Browse public FetchM bacterial taxa with prepared metadata reports and genome counts.{% endblock %}
+{% block meta_description %}Browse bacterial species and genera in FetchM with current genome counts and metadata reports.{% endblock %}
 {% block canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
 {% block content %}
 <main class="public-page">
   <section class="public-hero">
     <p class="eyebrow">Browse without searching</p>
-    <h1>Browse prepared bacterial taxa</h1>
-    <p class="lede">This page exposes the live public taxa catalog for first-time visitors. Full canonical snapshot outputs remain available through Global Insights and Downloads.</p>
+    <h1>Browse bacterial taxa</h1>
+    <p class="lede">Every named species and genus in the current GenBank genome set{% if data_date %}, as of {{ data_date }}{% endif %}. Placeholder names such as "uncultured bacterium" are left out here. You can still find them with the taxon search.</p>
   </section>
 
   <section class="panel">
@@ -19,7 +19,7 @@
       <label>
         <span>Rank</span>
         <select name="rank">
-          <option value="" {% if not rank %}selected{% endif %}>All public ranks</option>
+          <option value="" {% if not rank %}selected{% endif %}>Both</option>
           <option value="species" {% if rank == "species" %}selected{% endif %}>Species</option>
           <option value="genus" {% if rank == "genus" %}selected{% endif %}>Genus</option>
         </select>
@@ -39,38 +39,41 @@
   <section class="panel">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">{{ rows|length }} shown</p>
-        <h2>Public taxa</h2>
+        <p class="eyebrow">{% if rows %}{{ fmt(listing.first) }} to {{ fmt(listing.last) }} of {{ fmt(listing.total) }}{% else %}0 found{% endif %}</p>
+        <h2>Taxa</h2>
       </div>
       <a class="ghost-link" href="{{ url_for('index') }}">Use taxon search</a>
     </div>
     <div class="sequence-table-shell" tabindex="0" aria-label="Scrollable public taxa table">
       <table class="sequence-table public-table">
-        <caption>Prepared public bacterial taxa available in FetchM Web</caption>
+        <caption>Bacterial taxa with their genome counts and links to their metadata reports</caption>
         <thead>
           <tr>
             <th scope="col">Taxon</th>
             <th scope="col">Rank</th>
-            <th scope="col">TaxID</th>
-            <th scope="col">Assemblies</th>
-            <th scope="col">Metadata</th>
+            <th scope="col">Genomes</th>
           </tr>
         </thead>
         <tbody>
           {% for row in rows %}
             <tr>
-              <th scope="row"><a href="{{ row.metadata_url }}">{{ row.name }}</a></th>
+              <th scope="row" class="taxon-name"><a href="{{ row.metadata_url }}"><em>{{ row.name }}</em></a></th>
               <td>{{ row.rank }}</td>
-              <td>{{ row.taxon_id or "" }}</td>
               <td>{{ fmt(row.genome_count) }}</td>
-              <td>{{ "ready" if row.metadata_ready else row.metadata_status }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="5">No public taxa matched the current filters.</td></tr>
+            <tr><td colspan="3">{% if listing.snapshot %}No species or genus matches these filters.{% else %}The list of taxa is not available right now. Please try again in a few minutes.{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    {% if listing.pages > 1 %}
+      <nav class="browse-pages" aria-label="Pages of taxa">
+        {% if previous_url %}<a class="ghost-link" rel="prev" href="{{ previous_url }}">Previous</a>{% endif %}
+        <span>Page {{ fmt(listing.page) }} of {{ fmt(listing.pages) }}</span>
+        {% if next_url %}<a class="ghost-link" rel="next" href="{{ next_url }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
   </section>
 </main>
 {% endblock %}

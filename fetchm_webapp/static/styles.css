@@ -3311,3 +3311,19 @@ a.button-like.ghost {
     grid-template-columns: 1fr;
   }
 }
+
+/* Browse: names in sentence case, as in taxonomy, and page links. */
+.public-table .taxon-name {
+  position: static;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+
+.browse-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}

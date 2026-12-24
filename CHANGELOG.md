@@ -4,6 +4,11 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live
+
+- Browse lists all 27,261 named species and genera of the current genome set, with pages. It had shown 100 taxa from May 2026. Links to the old May reports lead to the current report of the same taxon.
+- Charts in large reports send counts instead of every genome: the Salmonella enterica charts shrink from 78 MB to 0.5 MB. Every genome is still counted. In charts over time, genomes of the same year with a similar value share one square when a taxon has more than 3,000 dated genomes. No label changes.
+
 ## 2026-12-24, later the same day: `2026.12-source-categories-v1.1`
 
 Rule version `sha256:56198aa2ada49be4`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`. It replaces v1 below, which was live for a few hours.
