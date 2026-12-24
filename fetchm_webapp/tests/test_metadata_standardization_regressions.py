@@ -2488,7 +2488,8 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             {"Host": "", "Isolation Source": "benzene-degrading enrichment culture", "Sample Type": "culture"}
         )
         self.assertEqual(benzene_culture_sample["Isolation_Source_SD"], "")
-        self.assertEqual(benzene_culture_sample["Sample_Type_SD"], "culture")
+        # "Culture" alone is a laboratory form, so the more specific source text names the sample.
+        self.assertEqual(benzene_culture_sample["Sample_Type_SD"], "enrichment culture")
 
         dental = standardized("dental biofilm")
         self.assertEqual(dental["Environment_Medium_SD"], "biofilm")
