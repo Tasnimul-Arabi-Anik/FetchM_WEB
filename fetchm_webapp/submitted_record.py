@@ -129,6 +129,11 @@ def submitted_details(biosample: Mapping[str, Any]) -> dict[str, str]:
     for item in biosample.get("attributes") or []:
         if isinstance(item, Mapping) and not is_missing(item.get("value")):
             attributes.setdefault(attribute_key(item.get("name")), re.sub(r"\s+", " ", str(item["value"])).strip())
+    # NCBI repeats the most used attributes next to the list; some reports carry only those.
+    for names in COLUMNS.values():
+        for name in names:
+            if name != "package" and isinstance(biosample.get(name), str) and not is_missing(biosample[name]):
+                attributes.setdefault(name, re.sub(r"\s+", " ", biosample[name]).strip())
     details = {}
     for column, names in COLUMNS.items():
         value = next((attributes[name] for name in names if name in attributes), "")
