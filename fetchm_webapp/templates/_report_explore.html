@@ -43,8 +43,16 @@
     </div>
     {% if explore.matched %}
     <div class="explore-downloads">
-      <a class="button-like" href="{{ explore.short_url }}">Download {{ "these genomes" if explore.chips else "all genomes" }} (CSV)</a>
+      {% if explore.table_limit %}
+      <a class="button-like" href="#sequences">Get sequences</a>
+      <p>Add a filter to download a table. It can hold up to {{ n(explore.table_limit) }} genomes. <a href="{{ url_for('column_guide_page') }}">What the columns mean</a></p>
+      {% else %}
+      <div class="explore-buttons">
+        <a class="button-like" href="{{ explore.short_url }}">Download table (CSV)</a>
+        <a class="button-like ghost" href="#sequences">Get sequences</a>
+      </div>
       <p>{{ explore.short_columns }} standardized columns. <a href="{{ explore.full_url }}">All {{ explore.all_columns }} columns</a>, with the text as submitted. <a href="{{ url_for('column_guide_page') }}">What the columns mean</a></p>
+      {% endif %}
     </div>
     {% endif %}
   </div>
@@ -94,3 +102,37 @@
   </nav>
   {% endif %}
 </section>
+
+{% if explore.matched %}
+{% macro size(bytes) %}{% if bytes >= 1e12 %}{{ "%.1f"|format(bytes / 1e12) }} TB{% elif bytes >= 1e10 %}{{ n((bytes / 1e9)|round) }} GB{% elif bytes >= 1e9 %}{{ "%.1f"|format(bytes / 1e9) }} GB{% elif bytes >= 1e7 %}{{ n((bytes / 1e6)|round) }} MB{% else %}{{ "%.1f"|format(bytes / 1e6) }} MB{% endif %}{% endmacro %}
+{% set seq = explore.sequences %}
+{% macro commands() %}
+<ol class="command-steps">
+  <li>Get the <a href="{{ explore.accessions_url }}">list of {{ n(seq.count) }} {{ "accession" if seq.count == 1 else "accessions" }}</a> (text file).</li>
+  <li>Install NCBI's free program <a href="https://www.ncbi.nlm.nih.gov/datasets/docs/v2/command-line-tools/download-and-install/" target="_blank" rel="noopener">Datasets</a>, if you do not have it.</li>
+  <li>Run this in the folder with the list. If the download stops, run the last line again: it goes on where it stopped. On Windows, unpack the ZIP with Extract All instead of the second line.
+    <div class="command-box"><pre id="ncbi-command">datasets download genome accession --inputfile {{ explore.list_name }}_accessions.txt --include genome --dehydrated --filename {{ explore.list_name }}.zip
+unzip {{ explore.list_name }}.zip -d {{ explore.list_name }}
+datasets rehydrate --directory {{ explore.list_name }}</pre><button type="button" class="ghost" data-copy="ncbi-command">Copy commands</button></div>
+  </li>
+</ol>
+{% endmacro %}
+<section class="panel sequence-panel" id="sequences">
+  <h2>Sequences of {{ "this genome" if seq.count == 1 else "these " ~ n(seq.count) ~ " genomes" }}</h2>
+  <p>They come from NCBI straight to your computer. You need no account.{% if seq.size %} Expect about {{ size(seq.size) }} compressed.{% endif %}</p>
+  {% if seq.large %}
+  <p>A browser can fetch up to {{ n(seq.limit) }} genomes. Filter further above, or get all of these with NCBI's own program:</p>
+  {{ commands() }}
+  {% else %}
+    {% if seq.links|length == 1 %}
+    <p class="sequence-links"><a class="button-like" href="{{ seq.links[0].url }}" rel="noopener">Download {{ "1 genome" if seq.count == 1 else n(seq.count) ~ " genomes" }} (ZIP)</a></p>
+    {% else %}
+    <p>NCBI packs up to 100 genomes at a time, so there are {{ seq.links|length }} files. Start the next one when the last has finished.</p>
+    <p class="sequence-links">{% for link in seq.links %}<a class="button-like ghost" href="{{ link.url }}" rel="noopener" data-part>{{ link.first }} to {{ link.last }}</a>{% endfor %}</p>
+    {% endif %}
+  <p class="plot-note">NCBI makes the file while it sends it, so your browser cannot show how much is left. If the ZIP does not open, the download was cut: get it again.</p>
+  <details class="method-details"><summary>Use commands instead</summary>{{ commands() }}</details>
+  {% endif %}
+  <p class="plot-note">NCBI leaves out genomes that were withdrawn after our data was collected.{% if explore.quality_url %} To check the quality of genomes with CheckM2 or QUAST, use the <a href="{{ explore.quality_url }}">quality check on our server</a> (account needed).{% endif %}</p>
+</section>
+{% endif %}

@@ -97,7 +97,7 @@
     <div class="report-actions">
       {% if is_canonical %}
         <a class="button-like" href="{{ metadata_target.short_download_url }}">Download table (CSV)</a>
-        <a class="button-like ghost" href="{{ metadata_target.sequence_url }}">{% if g.current_user %}Get sequences{% else %}Sign in to get sequences{% endif %}{% if metadata_target.country %} (all countries){% endif %}</a>
+        <a class="button-like ghost" href="{{ metadata_target.sequence_url }}">Get sequences</a>
         <p>Standardized columns only. <a href="{{ metadata_target.download_url }}">Download all {{ analysis.column_total }} columns</a>, with the text as submitted.</p>
       {% else %}
         <a class="button-like ghost" href="{{ url_for('taxon_sequences', species_id=species.id) }}">{% if g.current_user %}Get sequences{% else %}Sign in to get sequences{% endif %}</a>

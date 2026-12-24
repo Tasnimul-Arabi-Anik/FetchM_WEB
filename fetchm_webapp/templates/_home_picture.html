@@ -1,0 +1,59 @@
+{% macro icon(name) %}<svg class="group-icon" viewBox="0 0 48 48" aria-hidden="true">{% if name == "human" %}<circle cx="24" cy="14" r="7.5"/><path d="M9.5 41c0-9.5 6-15 14.5-15s14.5 5.5 14.5 15"/>{% elif name == "animal" %}<ellipse cx="17.5" cy="13" rx="3.6" ry="5"/><ellipse cx="30.5" cy="13" rx="3.6" ry="5"/><ellipse cx="9.5" cy="22.5" rx="3.2" ry="4.6"/><ellipse cx="38.5" cy="22.5" rx="3.2" ry="4.6"/><path d="M24 23c-6 0-11 6.5-11 11.5 0 3.5 2.5 5.5 5.5 5.5 2.2 0 3.5-1.2 5.5-1.200s3.3 1.2 5.5 1.200c3 0 5.5-2 5.5-5.500C35 29.5 30 23 24 23z"/>{% elif name == "food" %}<path d="M13 7v10.500a4.5 4.5 0 0 0 9 0V7M17.5 7v34M34 41V7c-4.5 2.5-7 8-7 14 0 4 2 6 7 6"/>{% elif name == "plant" %}<path d="M24 42V21M24 27c0-9-6-14-15-14 0 9 6 14 15 14zM24 21c0-8 5.5-13 15-13 0 8.5-5.5 13-15 13z"/>{% elif name == "sea" %}<path d="M5 17c3.2-4 6.3-4 9.5 0s6.3 4 9.5 0 6.3-4 9.5 0 6.3 4 9.5 0M5 27c3.2-4 6.3-4 9.5 0s6.3 4 9.5 0 6.3-4 9.5 0 6.3 4 9.5 0M5 37c3.2-4 6.3-4 9.5 0s6.3 4 9.5 0 6.3-4 9.5 0 6.3 4 9.5 0"/>{% elif name == "water" %}<path d="M24 6c7 9 12 15 12 22.500a12 12 0 0 1-24 0C12 21 17 15 24 6zM18 29.500a6 6 0 0 0 5 5.8"/>{% elif name == "soil" %}<path d="M5 19c6-3 13-3 19 0s13 3 19 0M5 29c6-3 13-3 19 0s13 3 19 0M5 39c6-3 13-3 19 0s13 3 19 0M24 18V8M24 12c-1-3-3.5-4.5-7-4.5 0 3.3 2.5 5 7 4.500zM24 10c.8-2.7 3-4 6.5-4 0 3-2.5 4.5-6.5 4z"/>{% elif name == "wastewater" %}<path d="M5 11h17a11 11 0 0 1 11 11v3H22v-2.500a1.5 1.5 0 0 0-1.5-1.500H5zM19.5 25h16v4h-16zM27.5 34c2.2 2.8 3.2 4.4 3.2 6a3.2 3.2 0 0 1-6.4 0c0-1.6 1-3.2 3.2-6z"/>{% endif %}</svg>{% endmacro %}
+{# The map and the groups are links into the page of all genomes. The list under the map gives the same links to keyboards and screen readers. #}
+<section class="panel home-map" aria-labelledby="home-map-title">
+  <div class="home-map-head">
+    <div>
+      <h2 id="home-map-title">Where they were collected</h2>
+      <p>Choose a country to see its genomes. {{ "{:,}".format(picture.known) }} of {{ "{:,}".format(picture.total) }} genomes name a country or a sea.</p>
+    </div>
+    <form action="{{ url_for('explore_all_genomes') }}#genomes" method="get">
+      <label for="home-country" class="visually-hidden">Country or sea</label>
+      <select id="home-country" name="f_country" required>
+        <option value="">Country or sea</option>
+        {% for name, count in picture.countries %}<option value="{{ name }}">{{ name }} ({{ "{:,}".format(count) }})</option>{% endfor %}
+      </select>
+      <button type="submit">Show</button>
+    </form>
+  </div>
+  <div class="world-map" id="world-map">
+    <svg viewBox="0 0 {{ picture.width }} {{ picture.height }}" aria-hidden="true" focusable="false">
+      {% for area in picture.areas %}{% if area.name %}<a href="{{ url_for('explore_all_genomes', f_country=area.name) }}#genomes" tabindex="-1" data-name="{{ area.name }}" data-count="{{ '{:,}'.format(area.count) }}"><path class="s{{ area.step }}" d="{{ area.d }}"/></a>{% else %}<path class="s0" d="{{ area.d }}"/>{% endif %}
+      {% endfor %}
+      {% for point in picture.points %}<a href="{{ url_for('explore_all_genomes', f_country=point.name) }}#genomes" tabindex="-1" data-name="{{ point.name }}" data-count="{{ '{:,}'.format(point.count) }}"><circle class="s{{ point.step }}" cx="{{ point.x }}" cy="{{ point.y }}" r="4.5"/></a>
+      {% endfor %}
+    </svg>
+    <div class="map-label" id="map-label" hidden></div>
+  </div>
+  <ul class="map-key" aria-label="Colours of the map, number of genomes">
+    {% for text in picture.steps %}<li><i class="s{{ loop.index }}"></i>{{ text }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="home-groups" aria-labelledby="home-groups-title">
+  <h2 id="home-groups-title">What they came from</h2>
+  <ul>
+    {% for group in picture.groups %}
+    <li><a href="{{ url_for('explore_all_genomes', **{'f_' ~ group.field: group.label}) }}#genomes">{{ icon(group.icon) }}<span>{{ group.name }}</span><b>{{ "{:,}".format(group.count) }}</b></a></li>
+    {% endfor %}
+  </ul>
+  <p class="plot-note">Counts show what was sequenced and submitted, not how common bacteria are in each place.</p>
+</section>
+<script>
+  (() => {
+    const map = document.getElementById("world-map");
+    const label = document.getElementById("map-label");
+    map.addEventListener("pointermove", (event) => {
+      const area = event.target.closest("a[data-name]");
+      label.hidden = !area;
+      if (!area) return;
+      label.innerHTML = "<b></b> <span></span>";
+      label.firstChild.textContent = area.dataset.name;
+      label.lastChild.textContent = `${area.dataset.count} genomes`;
+      const box = map.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      label.style.left = `${Math.min(Math.max(x, label.offsetWidth / 2), box.width - label.offsetWidth / 2)}px`;
+      label.style.top = `${event.clientY - box.top - 14}px`;
+    });
+    map.addEventListener("pointerleave", () => { label.hidden = true; });
+  })();
+</script>

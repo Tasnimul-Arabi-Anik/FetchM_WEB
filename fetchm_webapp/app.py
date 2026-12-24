@@ -30,7 +30,7 @@ from types import SimpleNamespace
 from urllib.parse import unquote
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
-from functools import lru_cache
+from functools import lru_cache, partial
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -54,6 +54,7 @@ from phrase_context import (
 )
 import report_charts
 import report_explore
+import world_map
 import taxon_search
 from report_facts import build_key_facts
 from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
@@ -139,6 +140,8 @@ PUBLIC_ENDPOINTS = {
     "help_page",
     "tutorial",
     "public_browse",
+    "explore_all_genomes",
+    "download_all_genomes",
     "column_guide_page",
     "downloads",
     "api_docs",
@@ -10575,6 +10578,49 @@ def claim_next_global_insight_task(worker_name: str) -> sqlite3.Row | None:
         return task
 
 
+ALL_GENOMES_POINTER = "all_genomes.json"
+# A longer table is a file for the Downloads page, not something to build while a visitor waits.
+ALL_GENOMES_TABLE_LIMIT = 500_000
+
+
+def all_genomes_record() -> dict[str, Any]:
+    """Which table the page of all genomes uses now. Empty when none was made yet."""
+    try:
+        record = json.loads((DATA_DIR / ALL_GENOMES_POINTER).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+    folder = str(record.get("folder") or "") if isinstance(record, dict) else ""
+    return record if re.fullmatch(r"[0-9a-f]{24}", folder) else {}
+
+
+def all_genomes() -> tuple[dict[str, Any], Path, report_explore.Index] | None:
+    record = all_genomes_record()
+    if not record:
+        return None
+    paths = canonical_report_paths(CANONICAL_METADATA_REPORTS_DIR / record["folder"])
+    index = report_explore.load(paths["explore"])
+    return (record, paths["metadata_csv"], index) if index is not None and paths["metadata_csv"].is_file() else None
+
+
+def publish_all_genomes(snapshot: Mapping[str, Any], metadata_csv: Path) -> None:
+    """Let the page of all genomes use a new table. The earlier table serves until the new one is ready and is then removed."""
+    folder = metadata_csv.parent
+    before = all_genomes_record()
+    explore = canonical_report_paths(folder)["explore"]
+    if before.get("folder") == folder.name and (explore / "labels.json").is_file():
+        return
+    if not (explore / "labels.json").is_file():
+        report_explore.build(metadata_csv, explore)
+    record = {"folder": folder.name, "snapshot_id": str(snapshot["snapshot_id"]), "rule_fingerprint": str(snapshot.get("rule_fingerprint") or "unknown"), "made_at": utc_now()}
+    pointer = DATA_DIR / ALL_GENOMES_POINTER
+    draft = pointer.with_suffix(".tmp")
+    draft.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    draft.replace(pointer)
+    if before and before["folder"] != folder.name:
+        # Only the table of all genomes that this one replaces. It can be made again from the database.
+        shutil.rmtree(CANONICAL_METADATA_REPORTS_DIR / before["folder"], ignore_errors=True)
+
+
 def canonical_global_insights_taxa() -> tuple[list[dict[str, Any]] | None, dict[str, Any] | None]:
     """Return a single non-redundant canonical root metadata source when activated."""
     # The fingerprint names the export file, so a remembered value could reuse one made with older rules.
@@ -10590,6 +10636,11 @@ def canonical_global_insights_taxa() -> tuple[list[dict[str, Any]] | None, dict[
         row_count = write_canonical_metadata_csv(snapshot_id, "domain", "Bacteria", metadata_csv)
     else:
         row_count = canonical_taxon_count(snapshot_id, "domain", "Bacteria")
+    try:
+        publish_all_genomes(snapshot, metadata_csv)
+    except Exception:
+        # The earlier table keeps serving, and Global Insights does not depend on this one.
+        logging.exception("Could not prepare the page of all genomes")
     return ([{
         "id": 0,
         "species_name": "Bacteria",
@@ -20478,7 +20529,7 @@ def canonical_search_results(query: str, *, limit: int = 20) -> list[dict[str, A
         results.append({
             "id": f"canonical:{taxon.rank}:{taxon.name}", "species_name": taxon.name, "taxon_rank": taxon.rank, "rank_label": CANONICAL_METADATA_RANKS[taxon.rank]["label"],
             "genome_count": taxon.genomes, "assembly_source": "genbank", "source": "canonical", "note": note,
-            "metadata_url": canonical_taxon_url(taxon.rank, taxon.name), "sequence_url": url_for("canonical_taxon_sequences", rank=taxon.rank, name=taxon.name),
+            "metadata_url": canonical_taxon_url(taxon.rank, taxon.name), "sequence_url": canonical_taxon_url(taxon.rank, taxon.name, "explore") + "#sequences",
             "snapshot_id": snapshot_id, "data_date": snapshot_display_date(snapshot), "release_state": snapshot["release_state"],
             "taxon_label_class": label_meta["key"], "taxon_label": label_meta["label"], "taxon_label_description": label_meta["description"],
         })
@@ -27462,9 +27513,19 @@ def index() -> str:
         jobs=jobs,
         modes=MODES,
         home_metrics=build_public_home_metrics(),
+        picture=home_picture(),
         taxon_recent_hours=TAXON_RECENT_HOURS,
         taxon_very_old_hours=TAXON_VERY_OLD_HOURS,
     )
+
+
+def home_picture() -> dict[str, Any] | None:
+    try:
+        found = all_genomes()
+        return world_map.picture(found[2]) if found else None
+    except Exception:
+        logging.exception("Could not draw the map of the home page")
+        return None
 
 
 PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
@@ -27483,7 +27544,8 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                     "A report for every species, genus and higher rank, with charts you can save.",
                     "An Explore tab that filters and counts genomes and downloads the ones you chose.",
                     "Global Insights: what the whole collection holds and what is missing.",
-                    "Sequence downloads and quality checks, after signing in.",
+                    "Sequences straight from NCBI to your computer, without an account.",
+                    "Quality checks of the genomes you chose, after signing in.",
                 ],
             },
             {
@@ -27496,7 +27558,7 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
             {
                 "heading": "Access policy",
                 "body": [
-                    "Search, reports, Global Insights and metadata downloads are open without an account. You need to sign in only to download sequences and run quality checks.",
+                    "Search, reports, Global Insights and metadata downloads are open without an account. Sequences come straight from NCBI, also without an account. You need to sign in only to run quality checks and other jobs on our server.",
                 ],
             },
             {
@@ -27532,7 +27594,8 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                     "The search also finds short names (E. coli), earlier names (Clostridium difficile), names with a typing mistake, and a single genome by its GCA number.",
                     "Open the report to see host, source, country, date, disease and quality. Charts show standardized labels first; the switch above a chart shows the text as submitted.",
                     "Use the Explore tab to filter genomes, count them by any field and download only the ones you need.",
-                    "Sign in to download the sequences of the genomes you chose.",
+                    "Get the sequences of the genomes you chose straight from NCBI, at the end of the Explore tab. Up to 100 genomes are one ZIP file, up to 1,000 are several, and for more you get a list and the commands for NCBI's own program.",
+                    "Open Explore in the menu to filter all bacteria at once.",
                 ],
             },
             {
@@ -27546,7 +27609,8 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                 "heading": "Troubleshooting",
                 "items": [
                     "If search suggestions do not appear, wait for the Searching status to clear and try a broader rank such as a genus or order.",
-                    "If a long-running sequence job is needed, sign in so the job can be tracked safely.",
+                    "If a ZIP file from NCBI does not open, the download was cut. Get it again, or use the commands below the button.",
+                    "Sign in to run quality checks, so the job can be tracked safely.",
                     f"The files of a sequence download or quality check are kept for {JOB_FILE_DAYS} days after it finishes. Download them before then. You can run the same job again at any time.",
                     "Use Feedback / Report on the homepage to report unclear metadata, broken pages, or missing documentation. Public feedback can be submitted without signing in; an email address is optional.",
                 ],
@@ -27602,6 +27666,8 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                     "/api/taxa/search?q=salmonella returns taxon suggestions as JSON.",
                     "/metadata-analysis-download/species/Vibrio%20cholerae?columns=standardized returns a metadata table as CSV. Leave out columns=standardized for all columns. Open the report once first, so the table is ready.",
                     "Filters of the Explore tab work in the same address, for example &f_host=Homo%20sapiens&from=2015&to=2020.",
+                    "columns=accessions in the same address returns only the genome accessions, one per line.",
+                    f"/explore/download?f_country=Bangladesh&columns=standardized does the same for all bacteria, up to {ALL_GENOMES_TABLE_LIMIT:,} genomes at a time.",
                     "/global-insights and /global-insights/snapshots/<snapshot-id> show the latest snapshot and earlier ones, which never change.",
                     "/global-insights/citation/txt, /bibtex, and /ris provide machine-readable citation files.",
                     "/global-insights/download/<artifact> returns a file of a snapshot: a table, checksum list, report or figure set.",
@@ -27611,7 +27677,7 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                 "heading": "Usage notes",
                 "body": [
                     "There is no need to read the web pages with a script. The same tables, figures and checksums are files on the Downloads page.",
-                    "Only sequence downloads need an account, because each one creates files for you on the server.",
+                    "Sequences come from NCBI: use its Datasets service with the accession list. Only quality checks and other jobs on our server need an account.",
                 ],
             },
         ],
@@ -30615,15 +30681,29 @@ def explore_context(output_dir: Path, target: Any) -> dict[str, Any] | None:
     index = report_explore.load(canonical_report_paths(output_dir)["explore"])
     if index is None:
         return None
+    base = {"rank": target.rank, "name": target.name, "country": target.country or None}
+    return explore_answer(index, target, partial(url_for, "canonical_metadata_analysis_section", section="explore", **base), partial(url_for, "download_canonical_metadata", **base),
+                          quality_url=url_for("canonical_taxon_quality_check", rank=target.rank, name=target.name))
+
+
+def genome_list_name(name: str, country: str, selection: report_explore.Selection | None) -> str:
+    filtered = selection is not None and selection.active
+    if filtered and name == "Bacteria":
+        # In the page of all genomes the filters say more than the word Bacteria.
+        chosen = {key: value for key, value in selection.filters.items() if value != report_explore.NOT_GIVEN}
+        name, country = chosen.get("species", name), chosen.get("country", "")
+    return secure_filename("_".join(part for part in (name, country, "filtered" if filtered else "") if part))
+
+
+def explore_answer(index: report_explore.Index, target: Any, page_address: Callable[..., str], file_address: Callable[..., str], table_limit: int | None = None, quality_url: str = "") -> dict[str, Any]:
     selection = report_explore.read_selection(request.args, index)
     answer = report_explore.answer(index, selection)
-    base = {"rank": target.rank, "name": target.name, "country": target.country or None}
 
     def page_url(**changes: Any) -> str:
-        return url_for("canonical_metadata_analysis_section", section="explore", **base, **selection.query(**changes)) + "#genomes"
+        return page_address(**selection.query(**changes)) + "#genomes"
 
     def download(columns: str | None) -> str:
-        return url_for("download_canonical_metadata", **base, **selection.query(by=None), columns=columns)
+        return file_address(**selection.query(by=None), columns=columns)
 
     # A label that covers every genome says nothing here, and a country report already has its country.
     fields = [field for field in index.fields if not (field.key == "species" and target.rank == "species") and not (field.key == "country" and target.country)]
@@ -30644,9 +30724,33 @@ def explore_context(output_dir: Path, target: Any) -> dict[str, Any] | None:
         "options": {field.key: index.counts(field.key)[:300] for field in fields},
         "count_fields": [(field.key, field.label) for field in fields] + [("year", "Collection year")],
         "previous_url": page_url(page=answer["page"] - 1) if answer["page"] > 1 else "", "next_url": page_url(page=answer["page"] + 1) if answer["page"] < answer["pages"] else "",
-        "clear_url": url_for("canonical_metadata_analysis_section", section="explore", **base), "short_url": download("standardized"), "full_url": download(None),
+        "clear_url": page_address(), "short_url": download("standardized"), "full_url": download(None),
+        "table_limit": table_limit if table_limit and answer["matched"] > table_limit else 0, "accessions_url": download("accessions"), "quality_url": quality_url,
+        "sequences": report_explore.direct_downloads(index, answer["mask"], genome_list_name(target.name, target.country, selection)), "list_name": genome_list_name(target.name, target.country, selection),
         "short_columns": len(standardized_columns(CANONICAL_METADATA_CSV_COLUMNS)), "all_columns": len(CANONICAL_METADATA_CSV_COLUMNS),
     }
+
+
+@app.route("/explore")
+def explore_all_genomes() -> Any:
+    """Filter, count and list every genome of the release at once."""
+    found = all_genomes()
+    if found is None:
+        flash("The page of all genomes is being prepared. Choose one group of bacteria here meanwhile.", "info")
+        return redirect(url_for("public_browse"))
+    record, _, index = found
+    target = SimpleNamespace(rank="domain", name="Bacteria", country="")
+    context = explore_answer(index, target, partial(url_for, "explore_all_genomes"), partial(url_for, "download_all_genomes"), ALL_GENOMES_TABLE_LIMIT)
+    return render_template("explore_all.html", explore=context, metadata_target=target, data_date=snapshot_display_date(record))
+
+
+@app.route("/explore/download")
+def download_all_genomes() -> Any:
+    found = all_genomes()
+    if found is None:
+        abort(404)
+    record, csv_path, index = found
+    return explore_file(csv_path, index, "Bacteria", "", str(record["snapshot_id"]), ALL_GENOMES_TABLE_LIMIT)
 
 
 def render_canonical_metadata_section(rank: str, name: str, section: str) -> str:
@@ -30714,7 +30818,7 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
         metadata_url=canonical_taxon_url(rank, name, country=country),
         download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None),
         short_download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None, columns="standardized"),
-        sequence_url=url_for("canonical_taxon_sequences", rank=rank, name=name),
+        sequence_url=canonical_taxon_url(rank, name, "explore", country=country) + "#sequences",
     )
     record_audit_event(
         "metadata.view",
@@ -30785,23 +30889,35 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     if not csv_path.exists():
         abort(404)
     record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}", metadata={"country": task["country"]})
+    return explore_file(csv_path, report_explore.load(canonical_report_paths(output_dir)["explore"]), name, task["country"], str(snapshot["snapshot_id"]))
+
+
+def explore_file(csv_path: Path, index: report_explore.Index | None, name: str, country: str, snapshot_id: str, table_limit: int | None = None) -> Any:
+    """The table or the accession list of the genomes that the address asks for."""
     # Vibrio_cholerae_Bangladesh_filtered_standardized_2026-12-21.csv
-    collected = re.match(r"(\d{4})(\d{2})(\d{2})T", str(snapshot["snapshot_id"]))
-    day = "-".join(collected.groups()) if collected else str(snapshot["snapshot_id"])
-    short = request.args.get("columns") == "standardized"
-    index = report_explore.load(canonical_report_paths(output_dir)["explore"])
+    collected = re.match(r"(\d{4})(\d{2})(\d{2})T", snapshot_id)
+    day = "-".join(collected.groups()) if collected else snapshot_id
+    columns = request.args.get("columns")
     selection = report_explore.read_selection(request.args, index) if index is not None else None
     filtered = selection is not None and selection.active
     if not filtered and any(value and (key.startswith("f_") or key in {"from", "to"}) for key, value in request.args.items()):
         abort(400, "These filters are not available for this report.")
-    filename = secure_filename("_".join(part for part in (name, task["country"], "filtered" if filtered else "", "standardized" if short else "", day) if part)) + ".csv"
+    mask = report_explore.matching(index, selection) if filtered else None
+    stem = genome_list_name(name, country, selection)
+    if columns == "accessions":
+        if index is None:
+            abort(404)
+        return app.response_class(report_explore.accession_lines(index, mask), mimetype="text/plain", headers={"Content-Disposition": f'attachment; filename="{stem}_accessions.txt"'})
+    short = columns == "standardized"
+    if table_limit and index is not None and (index.total if mask is None else int(mask.sum())) > table_limit:
+        abort(400, f"A table can hold up to {table_limit:,} genomes. Add a filter first.")
+    filename = secure_filename("_".join(part for part in (stem, "standardized" if short else "", day) if part)) + ".csv"
     if short or filtered:
         with csv_path.open(encoding="utf-8", newline="") as handle:
             header = next(csv.reader(handle))
-        lines = report_explore.filtered_lines(csv_path, report_explore.matching(index, selection) if filtered else None, standardized_columns(header) if short else None)
+        lines = report_explore.filtered_lines(csv_path, mask, standardized_columns(header) if short else None, index.starts if index is not None else None)
         return app.response_class(lines, mimetype="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
-    return send_from_directory(output_dir, csv_path.name, as_attachment=True, download_name=filename)
-
+    return send_from_directory(csv_path.parent, csv_path.name, as_attachment=True, download_name=filename)
 
 
 def render_taxon_metadata_section(species_id: int, section: str) -> str:
@@ -30940,6 +31056,7 @@ def canonical_workflow_species(rank: str, name: str) -> tuple[SpeciesRecord | No
         rank_label=CANONICAL_METADATA_RANKS[rank]["label"],
         snapshot_id=str(snapshot["snapshot_id"]),
         release_state="active",
+        sequence_url=canonical_taxon_url(rank, name, "explore") + "#sequences",
     )
     return species, target
 

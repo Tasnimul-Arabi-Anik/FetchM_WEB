@@ -128,6 +128,24 @@
     });
   }
 
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", async () => {
+      const source = document.getElementById(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = "Copied";
+      } catch {
+        getSelection().selectAllChildren(source);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy commands"; }, 2500);
+    });
+  }
+  // Which parts were already started, so nobody loses count.
+  for (const link of document.querySelectorAll("[data-part]")) {
+    link.addEventListener("click", () => link.classList.add("is-started"));
+  }
+
   for (const select of document.querySelectorAll("select[data-submit]")) {
     select.addEventListener("change", () => select.form.requestSubmit());
   }

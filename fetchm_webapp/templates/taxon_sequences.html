@@ -354,6 +354,7 @@
       </div>
       <a class="button-like ghost" href="{{ metadata_back_url }}">Back to metadata analysis</a>
     </div>
+    {% if is_canonical and metadata_target.sequence_url %}<p>Faster: <a href="{{ metadata_target.sequence_url }}">get the sequences straight from NCBI</a>, without a queue. Use this page when you want our server to sort the genomes into folders, for example one for each host or country.</p>{% endif %}
 
   </section>
 

@@ -100,6 +100,20 @@
 .filter-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 0; padding: 0; }
 .filter-chips a { display: inline-block; padding: .3rem .7rem; border-radius: 9px; background: var(--accent-soft); color: var(--accent-strong); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .filter-chips a:hover { background: #c9ebe4; }
+.explore-intro { padding: .8rem 0 .2rem; }
+.explore-intro h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.03em; }
+.explore-intro p { margin: .6rem 0 0; max-width: 68ch; line-height: 1.6; color: var(--ink-soft); }
+.explore-buttons, .sequence-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+.sequence-panel { scroll-margin-top: 5rem; }
+.sequence-panel > p { max-width: 75ch; line-height: 1.6; }
+.sequence-panel a:not(.button-like) { color: var(--accent-strong); text-underline-offset: .2em; }
+.sequence-links a.is-started { background: var(--accent-soft); }
+.command-steps { margin: .8rem 0 0; padding-left: 1.3rem; line-height: 1.7; }
+.command-steps li { margin-top: .4rem; }
+.command-box { margin-top: .5rem; }
+.sequence-panel .method-details { margin-top: .9rem; }
+.command-box pre { margin: 0; white-space: pre; padding: .9rem 1rem; overflow-x: auto; border-radius: 12px; background: var(--bg-deep); color: #e8f3f0; font-size: .86rem; line-height: 1.7; }
+.command-box button { margin-top: .5rem; min-height: 36px; padding: .3rem .8rem; font-size: .86rem; }
 #genomes { scroll-margin-top: 5rem; }
 #genomes .chart-head { align-items: flex-start; }
 .explore-downloads { max-width: 25rem; }

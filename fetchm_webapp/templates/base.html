@@ -21,6 +21,7 @@
         <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-expanded="false" aria-controls="primary-navigation">Menu</button>
         <nav class="topbar-actions" id="primary-navigation" aria-label="Primary navigation">
           <a class="tag ghost-link" href="{{ url_for('index') }}" {% if request.endpoint == "index" %}aria-current="page"{% endif %}><strong>Home</strong></a>
+          <a class="tag ghost-link" href="{{ url_for('explore_all_genomes') }}" {% if request.endpoint == "explore_all_genomes" %}aria-current="page"{% endif %}><strong>Explore</strong></a>
           <a class="tag ghost-link" href="{{ url_for('about') }}" {% if request.endpoint == "about" %}aria-current="page"{% endif %}><strong>About</strong></a>
           <a class="tag ghost-link" href="{{ url_for('global_insights') }}" {% if request.endpoint in ["global_insights", "global_insights_snapshot"] %}aria-current="page"{% endif %}><strong>Global Insights</strong></a>
           <a class="tag ghost-link" href="{{ url_for('public_browse') }}" {% if request.endpoint == "public_browse" %}aria-current="page"{% endif %}><strong>Browse</strong></a>

@@ -80,17 +80,25 @@
     {% endfor %}
   </dl>
 
+  {% if picture %}{% include "_home_picture.html" %}{% endif %}
+
   <section class="panel home-example">
     <h2>Many wordings, one label</h2>
     <p>Real text from <em>Vibrio cholerae</em> records, and the label FetchM gives it.</p>
-    <table>
-      <thead><tr><th scope="col">Field</th><th scope="col">As submitted</th><th scope="col">Standardized</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Host</th><td><q>Homo sapiens</q> <q>Homosapiens</q> <q>homo saliens</q></td><td><span class="kind kind-standardized">Homo sapiens</span></td></tr>
-        <tr><th scope="row">Sample</th><td><q>stool</q> <q>Stool, Clinical</q> <q>Faecal sample</q> <q>rice-water stool</q></td><td><span class="kind kind-standardized">feces/stool</span></td></tr>
-        <tr><th scope="row">Disease</th><td><q>Diarrhoea</q> <q>watery diarrhea</q> <q>diarheal</q></td><td><span class="kind kind-standardized">diarrheal disease</span></td></tr>
-      </tbody>
-    </table>
+    <div class="word-flows">
+      {% for field, words, label in [
+        ("Host", ["Homo sapiens", "Homosapiens", "homo saliens"], "Homo sapiens"),
+        ("Sample", ["stool", "Stool, Clinical", "Faecal sample", "rice-water stool"], "feces/stool"),
+        ("Disease", ["Diarrhoea", "watery diarrhea", "diarheal", "Acute diarrhea"], "diarrheal disease"),
+      ] %}
+      <figure>
+        <figcaption>{{ field }}</figcaption>
+        <ul>{% for word in words %}<li><q>{{ word }}</q></li>{% endfor %}</ul>
+        <svg viewBox="0 0 100 {{ words|length * 40 }}" preserveAspectRatio="none" aria-hidden="true">{% for word in words %}<path d="M0 {{ loop.index0 * 40 + 20 }}C55 {{ loop.index0 * 40 + 20 }} 45 {{ words|length * 20 }} 100 {{ words|length * 20 }}"/>{% endfor %}</svg>
+        <p><span class="visually-hidden">all become </span>{{ label }}</p>
+      </figure>
+      {% endfor %}
+    </div>
     <p class="home-links"><a href="{{ url_for('global_insights') }}">See the whole collection in Global Insights</a> <a href="{{ url_for('column_guide_page') }}">What each column means</a></p>
   </section>
 

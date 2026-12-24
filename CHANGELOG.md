@@ -4,6 +4,17 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live: sequences straight from NCBI, a map, and one page for all genomes
+
+The labels do not change (rule version `sha256:1e075a1e2acabf21`).
+
+- **Sequences come from NCBI straight to your computer, without an account or a queue.** Every Explore tab has them for the genomes you filtered: one ZIP for up to 100 genomes, several for up to 1,000, and above that the accession list with the commands for NCBI's Datasets program. The page tells the expected size.
+- The signed-in page stays for quality checks and for files sorted into folders on our server.
+- **New page "Explore": all 3.8 million genomes at once,** with the same filters, counts, tables (up to 500,000 genomes each) and sequences.
+- The home page has a world map and eight groups (human, animal, food, plant, sea, fresh water, soil, wastewater). Each leads to its genomes. A drawing shows how different wordings become one label.
+- Downloads of a filtered table read only the chosen rows: Bangladesh out of all genomes takes half a second instead of 30.
+- The table behind the new page is made again with every refresh of the genomes. The earlier one serves until then and is removed afterwards.
+
 ## 2026-12-25, night: one app, and job files kept for a week
 
 Code `6f128b6`, live since 03:05. The labels do not change (rule version `sha256:1e075a1e2acabf21`).
