@@ -3,6 +3,7 @@
 import unittest
 
 import app
+from source_category import CATEGORY_BY_LABEL
 from source_category import ANIMAL, ANIMAL_CLINICAL, HUMAN_CLINICAL, HUMAN_NOT_STATED
 from source_review import COMBINED, review_unrecognised, reviewed_values, split_clinical
 
@@ -103,6 +104,7 @@ class ReviewedValueTests(unittest.TestCase):
                            app.ISOLATION_SOURCE_CONTEXT_OVERRIDES, app.STANDARDIZATION_BROAD_CATEGORIES):
             known |= {str(value) for value in dictionary.values()} | {str(key) for key in dictionary}
         known |= set(app.FOOD_CONTEXT_SOURCE_TERMS)
+        known |= set(CATEGORY_BY_LABEL)
         for key, rule in reviewed_values().items():
             for column in ("Isolation_Source_SD", "Sample_Type_SD", "Isolation_Site_SD", "Environment_Medium_SD", "Environment_Broad_Scale_SD"):
                 if rule[column]:

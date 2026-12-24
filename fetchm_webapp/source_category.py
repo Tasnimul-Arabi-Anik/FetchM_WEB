@@ -109,7 +109,7 @@ _ANIMAL_PHYLA = {
 }
 _OTHER_HOST_NAMES = re.compile(r"\b(?:fungi|phaeophyceae|macrocystis|sargassum|saccharina|laminaria|ectocarpus|fucus|undaria|ulva|algae?|diatoms?|lichens?)\b", re.I)
 _OTHER_HOST_TEXT = re.compile(r"\b(?:\w*algae?l?|macroalg\w*|seaweeds?|kelps?|lichens?|lobaria|cladonia|peltigera|ciliates?|dinoflagellates?|diatoms?|phycosphere|protists?)\b")
-_ANIMAL_TEXT = re.compile(r"\b(?:sponges?|corals?|oysters?|insects?|honeybees?|cetaceans?|molluscs?|crustaceans?|invertebrates?|fish|rimicaris|epibionts?|worms?|spiders?)\b")
+_ANIMAL_TEXT = re.compile(r"\b(?:sponges?|grubs?|corals?|oysters?|insects?|honeybees?|cetaceans?|molluscs?|crustaceans?|invertebrates?|fish|rimicaris|epibionts?|worms?|spiders?)\b")
 # Named in Isolation Source alone, these can be the living animal or meat, fish or shellfish on sale.
 _NAMED_HUMAN = re.compile(r"\b(?:humans?|homo sapiens|patients?|infants?|child(?:ren)?|adults?|women|woman|volunteers?|participants?|g dna)\b")
 _NAMED_ANIMAL = re.compile(
@@ -209,7 +209,7 @@ def human_status(row: Mapping[str, Any]) -> str:
         return HUMAN_CLINICAL
     # What the specimen suggests holds for a cultured isolate, not for a metagenome.
     if not _METAGENOME.search(_text(row, "Sample Type", "Isolation Source", "BioSample Title", "BioSample Description")) and (
-        str(row.get("Sample_Type_SD") or "") in _CLINICAL_SPECIMENS or str(row.get("Isolation_Site_SD") or "") in _CLINICAL_SITES
+        str(row.get("Sample_Type_SD") or "") in _CLINICAL_SPECIMENS or _text(row, "Isolation Source") in _CLINICAL_SPECIMENS or str(row.get("Isolation_Site_SD") or "") in _CLINICAL_SITES
     ):
         return HUMAN_CLINICAL
     return HUMAN_NOT_STATED
@@ -234,7 +234,8 @@ def environment_label(row: Mapping[str, Any]) -> str:
         return GEOLOGIC
     if _SOIL_TEXT.search(source) and re.search(r"\bsoils?\b.*\b(?:near|beside|adjacent|around)\b", source):
         return SOIL
-    if "factory/production facility" in _text(row, "Host Disease", "Submitted IFSAC Category"):
+    ifsac = _text(row, "Host Disease", "Submitted IFSAC Category")
+    if "factory/production facility" in ifsac and "environmental-water" not in ifsac:
         return FOOD_PROCESSING
     if medium in _WASTE_MEDIA or _WASTE_TEXT.search(source) or (broad == "wastewater/sewage" and not _REACTOR_TEXT.search(source)):
         return WASTE
@@ -349,6 +350,13 @@ def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: st
     environmental = category in {"Natural environment", "Wastewater and engineered", "Environment type not stated"}
     if _VESSEL.search(raw) and not kind and (label == COMBINED or (label == FOOD_PROCESSING and re.search(r"\b(?:anammox|nitritation)\b", raw))):
         return ENGINEERED, "environment_split"
+    if environmental and kind and not raw:
+        # Only the environment fields named this place; the source of the isolate is the host.
+        return "", "host_is_the_source"
+    if category == "Natural environment" and kind and re.fullmatch(rf"(?:\w+ ){{0,2}}{_MATERIAL.pattern}(?: \w+)?", raw) and not _SURROUNDINGS.search(raw) and not _NOT_THE_HOST.search(raw):
+        return _host_material(row, kind), "host_type_split"
+    if label == ANIMAL_CLINICAL and raw == "liquor" and "rumen" in _text(row, "Environment Medium", "Environment (Broad Scale)"):
+        return ANIMAL, "host_type_split"
     if label in {"", COMBINED, ANIMAL, PLANT} and "environmental" not in raw and "swab" not in raw:
         for pattern, food in _NAMED_FOOD:
             if pattern.search(raw):
@@ -362,6 +370,8 @@ def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: st
         re.search(r"\b(?:sponges?|corals?)\b", raw)
     ):
         return ANIMAL, "host_type_split"
+    if label == ANIMAL and re.search(r"\b(?:boot|drag|overshoes?|litter)\b", raw):
+        return AGRICULTURAL, "environment_split"
     if label == GROUND and re.search(r"\bsub ?seafloor\b|\bmarine sediment\b", _text(row, "Isolation Source", "Environment (Local Scale)", "Environment Medium")):
         return MARINE, "environment_split"
     if label == ANIMAL and _PEN_SURFACE.search(raw):
@@ -382,7 +392,7 @@ def correct_rare_label(row: Mapping[str, Any], label: str, raw: str, kind: str) 
     # "Feces little river basin raccoon" is an animal sample, not a river.
     if kind == "animal" and category == "Natural environment" and re.search(r"\bf(?:a)?ec(?:es|al)\b", raw) and not _SURROUNDINGS.search(raw):
         return ANIMAL, "host_type_split"
-    if kind == "animal" and label == AGRICULTURAL and re.search(r"\b(?:cloaca\w*|rectal|f(?:a)?eces)\b", raw) and not _SURROUNDINGS.search(raw):
+    if kind == "animal" and label == AGRICULTURAL and re.search(r"\b(?:cloaca\w*|rectal|f(?:a)?eces|f(?:a)?ecal)\b", raw) and not _SURROUNDINGS.search(raw):
         return ANIMAL, "host_type_split"
     if label == HUMAN_NOT_STATED and _HUMAN_ILLNESS.search(_NEGATED.sub(" ", raw)) and not _CELL_MODEL.search(raw):
         return HUMAN_CLINICAL, "clinical_evidence_split"
@@ -545,7 +555,9 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
     for text in (raw, host):
         if not text or _AMBIGUOUS.match(text):
             continue
-        if label := _setting_of({}, text):
+        label = _setting_of({}, text)
+        # The place where a known host was sampled, such as "Kiel Fjord" for a pipefish, is not the source.
+        if label and (not kind or CATEGORY_BY_LABEL.get(label) == "Food"):
             return label, "source_text"
         if (_MATERIAL.search(text) or (kind and _ANIMAL_PART.search(text))) and (kind == "human" or not re.search(r"\bmilk\b", text)) and not _SURROUNDINGS.search(text) and not _NOT_THE_HOST.search(text):
             return _host_material(row, kind), "source_text"
@@ -555,7 +567,11 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
         return ANIMAL, "host_text"
     if host and _OTHER_HOST_TEXT.search(host):
         return OTHER_HOST, "host_text"
-    for column, text in environment_texts(row):
+    fields = environment_texts(row)
+    if any(re.fullmatch(r"foods?(?: source| product| biome| sample)?|foodstuffs?|ready-to-eat foods?", text) for _, text in fields):
+        named = ifsac_source(" ".join(text for _, text in fields), "food")
+        return named or "food/food product", evidence_method(fields[0][0])
+    for column, text in fields:
         method = evidence_method(column)
         surroundings = _NOT_THE_HOST.search(text)
         if _MATERIAL.search(text) and not surroundings:
@@ -563,7 +579,7 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
         if _PLANT_WORDS.search(text) and not _FACTORY_PLANT.search(text) and (not surroundings or "rhizosphere" in text):
             return PLANT, method
         # A person or animal sampled in "terrestrial biome" is not a soil sample.
-        if kind in {"human", "animal"}:
+        if kind:
             continue
         place = _setting_of(row, text)
         if place:

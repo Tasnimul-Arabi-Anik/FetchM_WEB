@@ -294,6 +294,9 @@ def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapp
     if not text or _NOT_STATED.search(text):
         return
     named = diseases_in(text)
+    if label and submitted and source and not (len(named) == 1 and named[0] not in GENERIC) and not _NEGATED.search(source):
+        # "MRSA infection" as the disease and "skin and soft tissue infection" as the source: the source is more specific.
+        named = [name for name in diseases_in(source) if name not in GENERIC]
     if len(named) != 1 or named[0] == label or (label and named[0] in GENERIC):
         return
     name = named[0]

@@ -22,6 +22,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from submitted_evidence import _MATERIAL, is_laboratory_form
+
 COLUMNS: dict[str, tuple[str, ...]] = {
     # The laboratory host and the organism's own common name are not the host.
     "Host": ("host", "specific_host", "nat_host", "host_scientific_name", "host_common_name", "host_taxon_name", "host_organism", "host_species"),
@@ -65,6 +67,7 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "Submitted Latitude Longitude": ("lat_lon",),
 }
 EARLIER_HOST = "Host Earlier Name"
+EARLIER_FIELDS = "Fields From Earlier Record"
 KEPT_IN_FULL = {"Submitted Geographic Location": "Geographic Location", "Submitted Collection Date": "Collection Date"}
 SUBMITTED_COLUMNS = tuple(dict.fromkeys((
     *COLUMNS, *KEPT_IN_FULL, "Submitted Package", "BioSample Accession", "BioSample Title", "BioSample Description",
@@ -131,6 +134,9 @@ def submitted_details(biosample: Mapping[str, Any]) -> dict[str, str]:
         value = next((attributes[name] for name in names if name in attributes), "")
         if value:
             details[column] = value
+    if "Isolation Source" not in details and _MATERIAL.search(attributes.get("source", "").lower()):
+        # "Source" can also name the laboratory that sent the strain, so only a specimen counts.
+        details["Isolation Source"] = attributes["source"]
     latitude, longitude = (attributes.get(f"geographic_location_{part}", attributes.get(part, "")) for part in ("latitude", "longitude"))
     if latitude and longitude:
         details.setdefault("Submitted Latitude Longitude", f"{latitude} {longitude}")
@@ -171,6 +177,23 @@ def carries_other_sample(row: Mapping[str, Any]) -> bool:
     return bool(own and used and own != used)
 
 
+_KEPT_FROM_EARLIER_RECORD = ("Host", "Isolation Source", "Geographic Location", "Collection Date", "Host Disease")
+
+
+def _earlier_value(row: Mapping[str, Any], column: str, details: Mapping[str, str]) -> bool:
+    """True for a real value of the same sample that its present NCBI record no longer shows."""
+    value = row.get(column)
+    if is_missing(value):
+        return False
+    text = attribute_key(value)
+    if column == "Host":
+        return bool(row.get("Host_TaxID")) and value != row.get("BioSample LAB Host")
+    if column == "Isolation Source":
+        # Older copies filled this column from other fields, which now have columns of their own.
+        return bool(_MATERIAL.search(str(value).lower())) and not is_laboratory_form(value) and all(text not in attribute_key(other) for other in details.values())
+    return column != "Host Disease" or not row.get("BioSample Ifsac Category")
+
+
 def rebuild_row(row: Mapping[str, Any], details: Mapping[str, str] | None, *, assembly_columns: Iterable[str]) -> dict[str, Any]:
     """The assembly facts of a stored row with the submitted details of its own NCBI record."""
     if details is None and not carries_other_sample(row):
@@ -181,6 +204,10 @@ def rebuild_row(row: Mapping[str, Any], details: Mapping[str, str] | None, *, as
     if details and details.get("Host") and earlier and earlier != details["Host"] and row.get("Host_TaxID") and not carries_other_sample(row):
         # NCBI renames host species faster than the local taxonomy file learns the names.
         rebuilt[EARLIER_HOST] = earlier
+    if details and not carries_other_sample(row):
+        kept = [column for column in _KEPT_FROM_EARLIER_RECORD if column not in details and _earlier_value(row, column, details)]
+        rebuilt.update({column: row[column] for column in kept})
+        rebuilt[EARLIER_FIELDS] = ", ".join(kept)
     if details and details.get("BioSample Accession"):
         rebuilt["Assembly BioSample Accession"] = details["BioSample Accession"]
     return rebuilt

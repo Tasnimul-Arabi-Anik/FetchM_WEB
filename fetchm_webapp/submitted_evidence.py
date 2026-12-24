@@ -87,7 +87,7 @@ _IFSAC_FOODS = (
     ("pork/meat product", re.compile(r"\b(?:pork|swine|pig)\b")),
     ("beef/meat product", re.compile(r"\b(?:beef|cow|cattle)\b")),
     ("meat product", re.compile(r"\b(?:meat|game|lamb|goat|sheep|other animal|companion animal)\b")),
-    ("seafood/aquatic food product", re.compile(r"\b(?:mollus[ck]s?|crustaceans?|fish|shellfish|aquatic animals?|seafood)\b")),
+    ("seafood/aquatic food product", re.compile(r"\b(?:mollus[ck]s?|crustaceans?|salmon|trout|tuna|cod|catfish|tilapia|squid|shrimps?|prawns?|oysters?|mussels?|clams?|crabs?|lobsters?|scallops?|fish|shellfish|aquatic animals?|seafood)\b")),
     ("dairy food", re.compile(r"\bdairy\b")),
     ("egg product", re.compile(r"\beggs?\b")),
     ("plant/produce food product", re.compile(
@@ -123,7 +123,7 @@ _NO_SETTING = re.compile(
     r"^(?:(?:the )?(?:terrestrial|anthropogenic(?: terrestrial)?|temperate|tropical|natural|outdoor|bacteria\w*|organic|mixed|biome|environmental?(?: system| material)?|"
     r"laboratory|culture|host|host[- ]associated|animal[- ]associated|human[- ]associated)(?: habitat| biome| environment| metagenome)?|metagenome|sample|isolate|strain)$"
 )
-_MATERIAL = re.compile(rf"\b{_BODY}\b|\b(?:sputum|pus|abscess|swab|mucus|mucosa|hemolymph|biopsy|bile|gills?|ulcers?|lesions?|digestive tract)\b")
+_MATERIAL = re.compile(rf"\b{_BODY}\b|\b(?:sputum|pus|abscess|mucus|mucosa|hemolymph|biopsy|bile|gills?|ulcers?|lesions?|secretions?|exudates?|discharge|lavage|aspirates?|(?:internal )?organs?|ear|eye|nose|nares|throat|tonsils?|liver|spleen|kidneys?|heart|brain|bladder|stomach|placenta|f(?:o)?etus|joint|bones?|groin|axilla|perineum|genital|cervix|cervical|uter\w+|semen|prostate|pleural|synovial|peritone\w+|csf|cerebrospinal|digestive tract)\b")
 _HOST_WORDS = re.compile(r"\b(?:host|animal|insect|fish|coral|sponge|termite|bee|beetle|mosquito|tick|nematode|mollusc|invertebrate|bird|mammal)[- ]?(?:associated|metagenome|habitat)?\b")
 _PLANT_WORDS = re.compile(r"\b(?:plants?|rhizosphere|phyllosphere|root nodules?|roots?|leaf|leaves|endosphere|seeds?|stems?)\b")
 _PACKAGE_CATEGORY = {
@@ -150,8 +150,11 @@ def source_substitute(row: Mapping[str, Any]) -> tuple[str, str]:
     """
     if not re.sub(r"[\W_]", "", str(row.get("Isolation Source") or "")) or str(row.get("Isolation Source")).lower() in {"absent", "unknown", "missing"}:
         sample = _clean(row.get("Sample Type"))
-        if not is_laboratory_form(sample) and (_MATERIAL.search(sample) or re.search(r"\bclinical (?:sample|specimen|isolate|swab)s?\b", sample)):
+        if not is_laboratory_form(sample) and (_MATERIAL.search(sample) or re.search(r"\bclinical (?:sample|specimen|isolate|swab)s?\b|\b(?:screening|surveillance) swabs?\b", sample)):
             return "Sample Type", sample
+        site = _clean(row.get("Isolation Site"))
+        if _MATERIAL.search(site) and not _NOT_THE_HOST.search(site) and len(site) < 60:
+            return "Isolation Site", site
         for column, text in environment_texts(row):
             if column in ("Environment Medium", "Environment (Local Scale)") and _MATERIAL.search(text) and not _NOT_THE_HOST.search(text):
                 return column, text
@@ -161,7 +164,7 @@ def source_substitute(row: Mapping[str, Any]) -> tuple[str, str]:
 _LABORATORY_FORM = {
     "pure", "mixed", "single", "whole", "axenic", "bacterial", "bacteria", "bacterium", "microbial", "microbe", "cell", "cells", "clonal", "culture", "cultures", "cultured",
     "isolate", "isolates", "isolated", "strain", "colony", "organism", "dna", "genomic", "genome", "monoisolate", "monoculture", "of", "a", "from",
-    "type", "wgs", "amplified", "liquid", "broth", "plate", "pellet", "sample",
+    "type", "wgs", "culure", "culuture", "mono", "one", "species", "isolation", "amplified", "liquid", "broth", "plate", "pellet", "sample",
 }
 
 

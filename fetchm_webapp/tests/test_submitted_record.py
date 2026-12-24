@@ -99,6 +99,18 @@ class OtherSample(unittest.TestCase):
         row = {"Assembly BioSample Accession": "SAMN1", "BioSample Accession": "SAMN1", "Host": "cow"}
         self.assertEqual(row, rebuild_row(row, None, assembly_columns=app.SPECIES_TSV_COLUMNS))
 
+    def test_a_value_dropped_from_the_present_record_is_kept(self):
+        row = {"Assembly BioSample Accession": "SAMEA1", "BioSample Accession": "SAMEA1", "Host": "Homo sapiens", "Host_TaxID": "9606", "Isolation Source": "blood", "Collection Date": "2010"}
+        rebuilt = rebuild_row(row, submitted_details(biosample("SAMEA1", geo_loc_name="Netherlands")), assembly_columns=app.SPECIES_TSV_COLUMNS)
+        self.assertEqual(("Homo sapiens", "blood", "Host, Isolation Source, Collection Date"), (rebuilt["Host"], rebuilt["Isolation Source"], rebuilt["Fields From Earlier Record"]))
+        for other in ({"Isolation Source": "whole organism"}, {"Isolation Source": "blood", "BioSample Accession": "SAMN1"}):
+            rebuilt = rebuild_row({**row, **other}, submitted_details(biosample("SAMEA1")), assembly_columns=app.SPECIES_TSV_COLUMNS)
+            self.assertNotIn("Isolation Source", rebuilt)
+
+    def test_source_attribute_counts_only_for_a_specimen(self):
+        self.assertEqual("BLOOD", submitted_details(biosample(Source="BLOOD"))["Isolation Source"])
+        self.assertNotIn("Isolation Source", submitted_details(biosample(Source="Kansas State VDL")))
+
     def test_store(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "records.sqlite"
