@@ -37,10 +37,8 @@ from typing import Any, Callable, Mapping
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
-from scipy.stats import pearsonr, spearmanr
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -55,6 +53,10 @@ from phrase_context import (
     resolve_phrases, without_animal_habitat,
 )
 import report_charts
+import report_explore
+import taxon_search
+from report_facts import build_key_facts
+from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
 from host_names import exact_host, host_name_taxids, scientific_label
@@ -135,6 +137,7 @@ PUBLIC_ENDPOINTS = {
     "help_page",
     "tutorial",
     "public_browse",
+    "column_guide_page",
     "downloads",
     "api_docs",
     "citation_page",
@@ -1436,10 +1439,33 @@ def validate_csrf_token() -> None:
         abort(400, "Invalid or missing CSRF token.")
 
 
+@lru_cache(maxsize=1)
+def static_asset_version() -> str:
+    """Changes when a stylesheet or script changes, so browsers fetch the new one."""
+    digest = hashlib.sha256()
+    for path in sorted(Path(app.static_folder or "static").glob("*.*")):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+def readable_day(value: Any) -> str:
+    """"20261221T180038Z_genbank_bacteria_root" or "2026-12-24T17:04:15+00:00" as "21 December 2026"."""
+    match = re.search(r"(20\d{2})-?(\d{2})-?(\d{2})", str(value or ""))
+    if not match:
+        return ""
+    try:
+        day = datetime(*map(int, match.groups()))
+    except ValueError:
+        return ""
+    return f"{day.day} {day:%B %Y}"
+
+
 @app.context_processor
 def inject_security_context() -> dict[str, Any]:
     return {
         "app_version": APP_VERSION,
+        "asset_version": static_asset_version(),
+        "readable_day": readable_day,
         "csrf_token": get_csrf_token,
         "taxonomy_label_metadata": taxonomy_label_metadata,
     }
@@ -18038,8 +18064,10 @@ def metadata_years(frame: pd.DataFrame) -> pd.Series:
 def format_sequence_length(value: float | None) -> str:
     if value is None:
         return "N/A"
+    if value >= 1_000_000:
+        return f"{value / 1_000_000:,.2f} Mbp"
     if value >= 10000:
-        return f"{value / 1000:,.1f} Kbp"
+        return f"{value / 1000:,.1f} kbp"
     return f"{value:,.0f} bp"
 
 
@@ -18342,6 +18370,8 @@ def format_numeric_value(value: float | None, *, unit: str = "", sequence_length
         return format_sequence_length(value)
     if unit == "%":
         return f"{value:,.2f}%"
+    if not unit and float(value).is_integer():
+        return f"{value:,.0f}"
     if unit:
         return f"{value:,.2f}{unit}"
     return f"{value:,.2f}"
@@ -18354,7 +18384,6 @@ def emphasize_summary_text(text: str) -> str:
         ("High quality", "<strong>High quality</strong>"),
         ("Medium quality", "<strong>Medium quality</strong>"),
         ("Low quality", "<strong>Low quality</strong>"),
-        ("No CheckM mention", "<strong>No CheckM mention</strong>"),
         ("CheckM completeness", "<strong>CheckM completeness</strong>"),
         ("CheckM contamination", "<strong>CheckM contamination</strong>"),
         ("Genome-quality profiling", "<strong>Genome-quality profiling</strong>"),
@@ -18362,7 +18391,7 @@ def emphasize_summary_text(text: str) -> str:
     ]
     for source, target in replacements:
         emphasized = emphasized.replace(source, target)
-    emphasized = re.sub(r"(\b\d[\d,]*(?:\.\d+)?(?:\sKbp|%| genomes| metadata columns)?)", r"<strong>\1</strong>", emphasized)
+    emphasized = re.sub(r"(\b\d[\d,]*(?:\.\d+)?(?:\s[Mk]bp|%| genomes| metadata columns)?)", r"<strong>\1</strong>", emphasized)
     emphasized = re.sub(r"(\b(?:19|20)\d{2}\b)", r"<strong>\1</strong>", emphasized)
     return emphasized
 
@@ -18457,10 +18486,10 @@ def build_quality_bands(frame: pd.DataFrame) -> list[dict[str, Any]]:
     if total == 0:
         return []
     bands = [
-        ("High quality (>= 95)", int((completeness >= 95).sum())),
-        ("Medium quality (90-94.9)", int(((completeness >= 90) & (completeness < 95)).sum())),
-        ("Low quality (< 90)", int((completeness < 90).sum())),
-        ("No CheckM mention", int(completeness.isna().sum())),
+        ("95% or more complete", int((completeness >= 95).sum())),
+        ("90% to 95% complete", int(((completeness >= 90) & (completeness < 95)).sum())),
+        ("Less than 90% complete", int((completeness < 90).sum())),
+        ("Not reported by NCBI", int(completeness.isna().sum())),
     ]
     return [
         {
@@ -18513,7 +18542,7 @@ def build_numeric_findings(frame: pd.DataFrame) -> list[str]:
         ("Assembly Stats Number of Contigs", "Contig count", ""),
         ("Assembly Stats Number of Scaffolds", "Scaffold count", ""),
         ("Assembly Stats GC Percent", "GC percent", "%"),
-        ("CheckM contamination", "CheckM contamination", ""),
+        ("CheckM contamination", "CheckM contamination", "%"),
     ]
     for field, label, suffix in numeric_targets:
         series = metadata_numeric_series(frame, field)
@@ -19458,458 +19487,166 @@ def make_plot_html(figure: Any, *, include_js: bool = False) -> str:
             "displayModeBar": False,
             "responsive": True,
             "topojsonURL": "/static/plotly-topojson/",
+            "scrollZoom": False,
         },
     )
 
 
 def style_figure(figure: Any) -> Any:
-    figure.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(255,255,255,0.88)",
-        font={"family": "Georgia, Times New Roman, serif", "size": 14, "color": "#153b36"},
-        title={"font": {"size": 18, "family": "Georgia, Times New Roman, serif"}, "y": 0.96, "yanchor": "top"},
-        legend={"orientation": "h", "yanchor": "top", "y": -0.25},
-        margin={"l": 32, "r": 56, "t": 98 if figure.layout.annotations else 66, "b": 40},
-        coloraxis_colorbar={"title": "", "len": 0.8},
-    )
-    figure.update_xaxes(automargin=True, showgrid=True, gridcolor="rgba(31,42,31,0.12)", zeroline=False)
-    figure.update_yaxes(automargin=True, showgrid=False, zeroline=False)
-    return figure
-
-
-def add_temporal_overlay(figure: Any, frame: pd.DataFrame, *, x_field: str, y_field: str, color: str = "#184f46") -> Any:
-    if len(frame) < 5 or frame[x_field].nunique() < 2 or frame[y_field].nunique() < 2:
-        return figure
-    try:
-        pearson = pearsonr(frame[x_field], frame[y_field])
-        spearman = spearmanr(frame[x_field], frame[y_field])
-    except Exception:
-        return figure
-    if pd.isna(pearson.statistic) or pd.isna(spearman.statistic):
-        return figure
-    coefficients = pd.Series(frame[y_field]).astype(float)
-    fit = pd.Series(frame[x_field]).astype(float)
-    slope, intercept = np.polyfit(fit, coefficients, 1)
-    x_min = float(fit.min())
-    x_max = float(fit.max())
-    trend_x = [x_min, x_max]
-    trend_y = [slope * x_min + intercept, slope * x_max + intercept]
-    figure.add_trace(
-        go.Scatter(
-            x=trend_x,
-            y=trend_y,
-            mode="lines",
-            line={"color": color, "width": 3, "dash": "dash"},
-            name="Trend",
-            showlegend=False,
-        )
-    )
-    figure.add_annotation(
-        xref="paper",
-        yref="paper",
-        x=0.99,
-        y=0.99,
-        xanchor="right",
-        yanchor="top",
-        showarrow=False,
-        text=(
-            f"Pearson r={pearson.statistic:.2f} (p={pearson.pvalue:.2g})"
-            f"<br>Spearman ρ={spearman.statistic:.2f} (p={spearman.pvalue:.2g})"
-        ),
-        font={"size": 13, "color": "#36504a"},
-        bgcolor="rgba(255,250,242,0.9)",
-        bordercolor="rgba(31,42,31,0.08)",
-        borderwidth=1,
-        borderpad=6,
-    )
-    return figure
+    return report_charts.style(figure)
 
 
 def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
+    """Every chart of a report. "note" says how many genomes the chart stands on."""
     plots: dict[str, dict[str, Any]] = {}
+    total = len(frame)
 
-    def add_plot(key: str, figure: Any) -> None:
-        styled = style_figure(figure)
-        if len(frame) < 10:
-            if styled.layout.xaxis.title.text == "Genomes":
-                styled.update_xaxes(dtick=1)
-            if styled.layout.yaxis.title.text == "Genomes":
-                styled.update_yaxes(dtick=1)
-        plots[key] = {
-            "html": make_plot_html(styled, include_js=False),
-            "figure": styled,
-        }
+    def add_plot(key: str, figure: Any, note: str = "", *, styled: bool = False) -> None:
+        title = str(figure.layout.title.text or "")
+        if not styled:
+            height = figure.layout.height
+            figure = style_figure(figure)
+            figure.update_layout(height=height or 400)
+        # The page prints the title above the chart; the image download puts it back.
+        figure.update_layout(title={"text": ""})
+        plots[key] = {"html": make_plot_html(figure, include_js=False), "figure": figure, "title": title, "note": note}
 
-    def add_categorical_bar(
-        key: str,
-        field: str,
-        title: str,
-        scale: str,
-        *,
-        limit: int = 12,
-        label: str | None = None,
-    ) -> None:
+    def add_categories(key: str, field: str, title: str, *, limit: int = 12, submitted: bool = False, what: str = "value") -> None:
         if field not in frame.columns:
             return
-        values = frame[field].astype(str).str.strip()
-        values = values[
-            values.ne("")
-            & ~values.str.lower().isin({"absent", "unknown", "not provided", "not applicable", "missing", "none", "nan"})
-        ]
+        values = report_charts.usable(frame[field])
         if values.empty:
             return
         canonicalizer = ANALYSIS_VALUE_CANONICALIZERS.get(field)
         if canonicalizer:
             values = values.map(lambda value: canonicalizer.get(str(value).strip().lower(), value))
-        counts = values.value_counts().head(limit).reset_index()
-        display_label = label or field
-        counts.columns = [display_label, "Genomes"]
-        add_plot(
-            key,
-            px.bar(
-                counts,
-                x="Genomes",
-                y=display_label,
-                orientation="h",
-                title=title,
-                color="Genomes",
-                color_continuous_scale=scale,
-                text="Genomes",
-            ).update_traces(textposition="outside", cliponaxis=False).update_layout(
-                yaxis={"categoryorder": "total ascending"},
-                margin={"l": 20, "r": 20, "t": 60, "b": 20},
-            ),
-        )
-
-    def add_standardized_coverage_plot(key: str, rows: list[dict[str, Any]], title: str) -> None:
-        if not rows:
-            return
-        coverage_frame = pd.DataFrame(rows)
-        if coverage_frame.empty:
-            return
-        melted = coverage_frame.melt(
-            id_vars=["label"],
-            value_vars=["raw_present", "standardized_present"],
-            var_name="Layer",
-            value_name="Genomes",
-        )
-        melted["Layer"] = melted["Layer"].replace(
-            {
-                "raw_present": "Raw field",
-                "standardized_present": "Standardized field",
-            }
-        )
-        add_plot(
-            key,
-            px.bar(
-                melted,
-                x="Genomes",
-                y="label",
-                color="Layer",
-                barmode="group",
-                orientation="h",
-                title=title,
-                text="Genomes",
-                color_discrete_map={"Raw field": "#a75a16", "Standardized field": "#11635c"},
-                labels={"label": "Metadata field"},
-            ).update_traces(textposition="outside", cliponaxis=False).update_layout(
-                yaxis={"categoryorder": "total ascending"},
-                margin={"l": 20, "r": 20, "t": 60, "b": 20},
-            ),
-        )
+        counts = values.value_counts()
+        shown = [(str(label), int(count)) for label, count in counts.head(limit).items()]
+        add_plot(key, report_charts.ranked_bar(shown, title=title, submitted=submitted, total=total),
+                 report_charts.note(len(values), total, len(shown), len(counts), what), styled=True)
 
     species_counts = species_value_counts(frame)
     if species_counts:
-        top_species = species_counts[:20]
-        species_frame = pd.DataFrame(top_species, columns=["Species", "Genomes"])
-        if len(species_counts) > 20:
-            other_total = sum(count for _, count in species_counts[20:])
-            species_frame = pd.concat(
-                [species_frame, pd.DataFrame([{"Species": "Other", "Genomes": other_total}])],
-                ignore_index=True,
-            )
-        add_plot(
-            "species_diversity_bar",
-            px.bar(
-                species_frame,
-                x="Genomes",
-                y="Species",
-                orientation="h",
-                title="Species distribution across the selected taxon",
-                color="Genomes",
-                color_continuous_scale="Tealgrn",
-                text="Genomes",
-            ).update_traces(textposition="outside", cliponaxis=False).update_layout(
-                yaxis={"categoryorder": "total ascending"},
-                margin={"l": 20, "r": 20, "t": 60, "b": 20},
-            ),
-        )
-        cumulative = pd.DataFrame(top_species, columns=["Species", "Genomes"])
-        cumulative["Rank"] = range(1, len(cumulative) + 1)
-        cumulative["Cumulative share"] = (cumulative["Genomes"].cumsum() / sum(count for _, count in species_counts)) * 100
-        add_plot(
-            "species_cumulative_line",
-            px.line(
-                cumulative,
-                x="Rank",
-                y="Cumulative share",
-                markers=True,
-                title="Cumulative coverage by ranked species",
-                labels={"Cumulative share": "Cumulative genome share (%)"},
-            ).update_traces(line={"color": "#165c4e", "width": 4}, marker={"size": 8}).update_layout(
-                margin={"l": 20, "r": 20, "t": 60, "b": 20}
-            ),
-        )
+        labelled = sum(count for _, count in species_counts)
+        add_plot("species_diversity_bar", report_charts.ranked_bar(species_counts[:20], title="Most common species-level labels", total=total),
+                 report_charts.note(labelled, total, min(20, len(species_counts)), len(species_counts), "species-level label"), styled=True)
+        running = np.cumsum([count for _, count in species_counts[:20]]) / labelled * 100
+        figure = go.Figure(go.Scatter(
+            x=list(range(1, len(running) + 1)), y=[round(float(value), 1) for value in running], mode="lines+markers", line={"color": report_charts.STANDARDIZED, "width": 3}, marker={"size": 7},
+            customdata=[name for name, _ in species_counts[:20]], hovertemplate="Top %{x}, up to %{customdata}<br>%{y}% of genomes<extra></extra>",
+        ))
+        figure.update_layout(title={"text": "Share of genomes in the most common species"}, xaxis_title="Number of species, largest first", yaxis_title="Share of genomes (%)")
+        figure.update_yaxes(range=[0, 104])
+        add_plot("species_cumulative_line", figure)
 
     if "Country" in frame.columns:
-        countries = (
-            frame["Country"]
-            .astype(str)
-            .str.strip()
-        )
-        countries = countries[
-            countries.ne("")
-            & ~countries.str.lower().isin({"absent", "unknown", "not provided", "not applicable", "missing"})
-        ]
+        countries = report_charts.usable(frame["Country"])
         if not countries.empty:
-            country_counts_all = countries.value_counts().reset_index()
-            country_counts_all.columns = ["Country", "Genomes"]
-            country_counts = country_counts_all.head(15)
-            add_plot(
-                "country_bar",
-                px.bar(
-                    country_counts,
-                    x="Country",
-                    y="Genomes",
-                    title="Top countries represented" if len(country_counts) > 1 else "Genomes by country",
-                    color="Genomes",
-                    color_continuous_scale="Tealgrn",
-                    text="Genomes",
-                ).update_traces(textposition="outside", cliponaxis=False).update_layout(
-                    xaxis={"categoryorder": "total descending", "tickangle": -55},
-                    coloraxis_showscale=len(country_counts) > 1,
-                    margin={"l": 20, "r": 20, "t": 60, "b": 110},
-                ),
-            )
-            add_plot(
-                "geography_map",
-                px.choropleth(
-                    country_counts_all,
-                    locations="Country",
-                    locationmode="country names",
-                    color="Genomes",
-                    color_continuous_scale=[
-                        (0.0, "#f8f4ea"),
-                        (0.2, "#d6e7d0"),
-                        (0.45, "#79b49e"),
-                        (0.7, "#2f7a69"),
-                        (1.0, "#173f45"),
-                    ],
-                    title="Geographic distribution",
-                )
-                .update_geos(
-                    projection_type="natural earth",
-                    showframe=False,
-                    showcoastlines=True,
-                    coastlinecolor="rgba(31,42,31,0.25)",
-                    showcountries=True,
-                    countrycolor="rgba(31,42,31,0.22)",
-                    showland=True,
-                    landcolor="#f7f1e3",
-                    showocean=True,
-                    oceancolor="#e8f0ed",
-                )
-                .update_layout(height=520, coloraxis_showscale=len(country_counts) > 1,
-                               margin={"l": 0, "r": 0, "t": 60, "b": 0}),
-            )
+            counts = [(str(name), int(count)) for name, count in countries.value_counts().items()]
+            country_note = report_charts.note(len(countries), total, len(counts), len(counts), "country")
+            add_plot("geography_map", report_charts.country_map(counts, title="Genomes by country of collection"), country_note + " Colours run in powers of ten. Dots are small islands and territories, seas and former states.", styled=True)
+            add_categories("country_bar", "Country", "Most common countries", limit=20, what="country")
+    add_categories("continent_bar", "Continent", "Continents")
+    add_categories("subcontinent_bar", "Subcontinent", "Regions", limit=20)
 
-    for key, field, title, scale in [
-        ("continent_bar", "Continent", "Geographic distribution by continent", "Tealgrn"),
-        ("subcontinent_bar", "Subcontinent", "Geographic distribution by subcontinent", "Viridis"),
+    for key, field, title, what in [
+        ("host_bar", "Host_SD", "Most common hosts", "host"),
+        ("host_phylum_bar", "Host_Phylum", "Host phylum", "host phylum"),
+        ("host_class_bar", "Host_Class", "Host class", "host class"),
+        ("host_order_bar", "Host_Order", "Host order", "host order"),
+        ("host_family_bar", "Host_Family", "Host family", "host family"),
+        ("host_genus_bar", "Host_Genus", "Host genus", "host genus"),
+        ("host_species_bar", "Host_Species", "Host species", "host species"),
+        ("host_rank_bar", "Host_Rank", "How exact the host name is", "host"),
+        ("host_confidence_bar", "Host_SD_Confidence", "Confidence of the host label", "host"),
+        ("host_method_bar", "Host_SD_Method", "How the host label was made", "record"),
+        ("host_disease_bar", "Host_Disease_SD", "Host diseases", "disease"),
+        ("host_health_state_bar", "Host_Health_State_SD", "Host health", "health state"),
+        ("source_category_bar", "Source_Category_SD", "Source category", "category"),
+        ("source_bar", "Isolation_Source_SD", "Isolation sources", "isolation source"),
+        ("sample_type_bar", "Sample_Type_SD", "Sample types", "sample type"),
+        ("sample_group_bar", "Sample_Type_SD_Broad", "Sample groups", "sample type"),
+        ("environment_medium_bar", "Environment_Medium_SD", "Environmental medium", "medium"),
+        ("environment_bar", "Environment_Broad_Scale_SD", "Broad environment", "broad environment"),
+        ("environment_local_bar", "Environment_Local_Scale_SD", "Local environment", "local environment"),
+        ("isolation_site_bar", "Isolation_Site_SD", "Isolation sites", "isolation site"),
+        ("genome_type_bar", "Genome_Type_SD", "Genome type", "genome type"),
+        ("assembly_level_bar", "Assembly Level", "Assembly level", "assembly level"),
     ]:
-        if field not in frame.columns:
-            continue
-        values = frame[field].astype(str).str.strip()
-        values = values[
-            values.ne("")
-            & ~values.str.lower().isin({"absent", "unknown", "not provided", "not applicable", "missing"})
-        ]
-        if values.empty:
-            continue
-        counts = values.value_counts().head(15).reset_index()
-        counts.columns = [field, "Genomes"]
-        add_plot(
-            key,
-            px.bar(
-                counts,
-                x="Genomes",
-                y=field,
-                orientation="h",
-                title=title,
-                color="Genomes",
-                color_continuous_scale=scale,
-                text="Genomes",
-            ).update_traces(textposition="outside", cliponaxis=False).update_layout(yaxis={"categoryorder": "total ascending"}, margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-        )
+        add_categories(key, field, title, limit=15, what=what)
 
-    host_analysis_field = metadata_analysis_field(frame, "Host_SD", "Host")
-    add_categorical_bar(
-        "host_bar",
-        host_analysis_field,
-        "Top standardized host annotations" if host_analysis_field == "Host_SD" else "Top host annotations",
-        "Sunsetdark",
-        label="Host",
-    )
-    add_categorical_bar("host_raw_bar", "Host", "Raw host annotations", "Sunsetdark", label="Raw host")
-    add_categorical_bar("host_rank_bar", "Host_Rank", "Host taxonomic rank distribution", "Tealgrn", label="Host rank")
-    add_categorical_bar("host_superkingdom_bar", "Host_Superkingdom", "Host superkingdom distribution", "Tealgrn", label="Host superkingdom")
-    add_categorical_bar("host_phylum_bar", "Host_Phylum", "Host phylum distribution", "Tealgrn", label="Host phylum")
-    add_categorical_bar("host_class_bar", "Host_Class", "Host class distribution", "Emrld", label="Host class")
-    add_categorical_bar("host_order_bar", "Host_Order", "Host order distribution", "Viridis", label="Host order")
-    add_categorical_bar("host_family_bar", "Host_Family", "Host family distribution", "Teal", label="Host family")
-    add_categorical_bar("host_genus_bar", "Host_Genus", "Host genus distribution", "Mint", label="Host genus")
-    add_categorical_bar("host_species_bar", "Host_Species", "Host species distribution", "Sunsetdark", label="Host species")
-    add_categorical_bar("host_confidence_bar", "Host_SD_Confidence", "Host standardization confidence", "Blues", label="Confidence")
-    add_categorical_bar("host_method_bar", "Host_SD_Method", "Host standardization method", "Mint", label="Method")
-
-    for key, standardized_field, raw_field, title, scale, label in [
-        ("source_category_bar", "Source_Category_SD", "Source_Category_SD", "Genomes by broad source category", "Mint", "Source category"),
-        ("source_bar", "Isolation_Source_SD", "Isolation Source", "Top standardized isolation sources", "Mint", "Isolation source"),
-        ("environment_bar", "Environment_Broad_Scale_SD", "Environment (Broad Scale)", "Standardized broad environmental contexts", "Teal", "Broad environment"),
-        ("sample_type_bar", "Sample_Type_SD", "Sample Type", "Standardized sample type distribution", "Burg", "Sample type"),
-        ("environment_local_bar", "Environment_Local_Scale_SD", "Environment (Local Scale)", "Standardized local environmental contexts", "Emrld", "Local environment"),
-        ("environment_medium_bar", "Environment_Medium_SD", "Environment Medium", "Standardized environmental medium distribution", "Darkmint", "Environmental medium"),
-        ("isolation_site_bar", "Isolation_Site_SD", "Isolation Site", "Standardized isolation site distribution", "Tealgrn", "Isolation site"),
+    for key, field, title in [
+        ("host_raw_bar", "Host", "Hosts as submitted"),
+        ("host_disease_raw_bar", "Host Disease", "Host diseases as submitted"),
+        ("host_health_state_raw_bar", "Host Health State", "Host health as submitted"),
+        ("source_raw_bar", "Isolation Source", "Isolation sources as submitted"),
+        ("sample_type_raw_bar", "Sample Type", "Sample types as submitted"),
+        ("environment_medium_raw_bar", "Environment Medium", "Environmental medium as submitted"),
+        ("environment_broad_raw_bar", "Environment (Broad Scale)", "Broad environment as submitted"),
+        ("environment_local_raw_bar", "Environment (Local Scale)", "Local environment as submitted"),
+        ("isolation_site_raw_bar", "Isolation Site", "Isolation sites as submitted"),
     ]:
-        add_categorical_bar(
-            key,
-            metadata_analysis_field(frame, standardized_field, raw_field),
-            title,
-            scale,
-            label=label,
-        )
+        add_categories(key, field, title, limit=15, submitted=True, what="submitted value")
 
-    for key, field, title, scale in [
-        ("source_raw_bar", "Isolation Source", "Raw isolation sources", "Mint"),
-        ("sample_type_raw_bar", "Sample Type", "Raw sample types", "Burg"),
-        ("environment_medium_raw_bar", "Environment Medium", "Raw environmental medium", "Darkmint"),
-        ("environment_broad_raw_bar", "Environment (Broad Scale)", "Raw broad environment", "Teal"),
-        ("environment_local_raw_bar", "Environment (Local Scale)", "Raw local environment", "Emrld"),
-        ("assembly_level_bar", "Assembly Level", "Assembly level distribution", "Blues"),
-    ]:
-        add_categorical_bar(key, field, title, scale)
+    add_plot("standardized_context_coverage", report_charts.coverage_bars(metadata_coverage_rows(frame), title="Genomes with a usable value"), styled=True)
 
-    add_categorical_bar(
-        "host_disease_bar",
-        metadata_analysis_field(frame, "Host_Disease_SD", "Host Disease"),
-        "Standardized host disease distribution",
-        "Sunset",
-        label="Host disease",
-    )
-    add_categorical_bar("host_health_state_bar", "Host_Health_State_SD", "Host health-state distribution", "Teal", label="Host health state")
-    add_categorical_bar("host_disease_raw_bar", "Host Disease", "Raw host disease distribution", "Sunset", label="Raw host disease")
-    add_categorical_bar("host_health_state_raw_bar", "Host Health State", "Raw host health-state distribution", "Teal", label="Raw host health state")
-
-    add_standardized_coverage_plot(
-        "standardized_context_coverage",
-        [
-            metadata_standardized_coverage(frame, "Host", "Host_SD", "Host"),
-            metadata_standardized_coverage(frame, "Isolation Source", "Isolation_Source_SD", "Isolation source"),
-            metadata_standardized_coverage(frame, "Sample Type", "Sample_Type_SD", "Sample type"),
-            metadata_standardized_coverage(frame, "Environment Medium", "Environment_Medium_SD", "Environment medium"),
-            metadata_standardized_coverage(frame, "Environment (Broad Scale)", "Environment_Broad_Scale_SD", "Broad environment"),
-            metadata_standardized_coverage(frame, "Environment (Local Scale)", "Environment_Local_Scale_SD", "Local environment"),
-        ],
-        "Raw vs standardized metadata coverage",
-    )
-
-    completeness = metadata_numeric_series(frame, "CheckM completeness")
-    if not completeness.empty:
-        add_plot(
-            "completeness_hist",
-            report_charts.histogram(completeness, title="CheckM completeness distribution", x_title="CheckM completeness", color="#165c4e").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-        )
-
-    genome_length = metadata_numeric_series(frame, "Assembly Stats Total Sequence Length")
-    if not genome_length.empty:
-        add_plot(
-            "genome_length_hist",
-            report_charts.histogram(genome_length, title="Genome length distribution", x_title="Assembly sequence length", color="#b56a11").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-        )
-
-    for key, field, title, color in [
-        ("contig_hist", "Assembly Stats Number of Contigs", "Contig count distribution", "#5b4b8a"),
-        ("scaffold_hist", "Assembly Stats Number of Scaffolds", "Scaffold count distribution", "#2b7a78"),
+    for key, field, title, axis, color, long_tail in [
+        ("completeness_hist", "CheckM completeness", "CheckM completeness", "Completeness (%)", "#0e6f65", False),
+        ("genome_length_hist", "Assembly Stats Total Sequence Length", "Genome length", "Assembly length (bp)", "#1d4f73", False),
+        ("contig_hist", "Assembly Stats Number of Contigs", "Contigs per assembly", "Contigs", "#1d4f73", True),
+        ("scaffold_hist", "Assembly Stats Number of Scaffolds", "Scaffolds per assembly", "Scaffolds", "#1d4f73", True),
+        ("gene_total_hist", "Annotation Count Gene Total", "Annotated genes", "Genes", "#0e6f65", False),
+        ("gene_protein_hist", "Annotation Count Gene Protein-coding", "Protein-coding genes", "Protein-coding genes", "#0e6f65", False),
+        ("gene_pseudo_hist", "Annotation Count Gene Pseudogene", "Pseudogenes", "Pseudogenes", "#0e6f65", True),
     ]:
         values = metadata_numeric_series(frame, field)
         if values.empty:
             continue
-        add_plot(
-            key,
-            report_charts.histogram(values, title=title, x_title=field, color=color).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-        )
+        chart = report_charts.long_tail_histogram if long_tail else report_charts.histogram
+        text = report_charts.note(len(values), total, 1, 1, "reported value")
+        figure = chart(values, title=title, x_title=axis, color=color)
+        if len(figure.data) > 1:
+            text += " The pale bar holds the 1% of genomes with the highest counts."
+        add_plot(key, figure, text)
 
     if "Collection Date" in frame.columns:
-        years = pd.to_numeric(frame["Collection Date"].astype(str).str.extract(r"((?:19|20)\d{2})")[0], errors="coerce").dropna()
-        if not years.empty:
-            add_plot(
-                "collection_year_hist",
-                report_charts.histogram(years, title="Collection year distribution", x_title="Collection year", color="#2b6f62", nbins=min(30, max(10, int(years.nunique()))), year=True).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-            )
-
-            year_counts = years.value_counts().sort_index().reset_index()
-            year_counts.columns = ["Year", "Genomes"]
-            add_plot(
-                "temporal_count_line",
-                add_temporal_overlay(px.line(
-                    year_counts,
-                    x="Year",
-                    y="Genomes",
-                    markers=True,
-                    title="Genome counts through collection time",
-                ).update_traces(line={"color": "#165c4e", "width": 4}, marker={"size": 9}, text=year_counts["Genomes"], textposition="top center").update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), year_counts, x_field="Year", y_field="Genomes", color="#0e3f3c"),
-            )
-
-    if "Collection Date" in frame.columns and "Assembly Stats Total Sequence Length" in frame.columns:
         years = pd.to_numeric(frame["Collection Date"].astype(str).str.extract(r"((?:19|20)\d{2})")[0], errors="coerce")
-        lengths = pd.to_numeric(frame["Assembly Stats Total Sequence Length"], errors="coerce")
-        trend_frame = pd.DataFrame({"Year": years, "Genome length": lengths}).dropna()
-        if len(trend_frame) >= 5:
-            add_plot(
-                "year_length_scatter",
-                add_temporal_overlay(report_charts.value_by_year(trend_frame, "Genome length", title="Genome length over collection time", color="#7b2d1d", opacity=0.7).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field="Genome length", color="#8a3e22"),
-            )
-
-    for key, field, title, color in [
-        ("year_gene_total_scatter", "Annotation Count Gene Total", "Annotated gene totals over collection time", "#8e2f1d"),
-        ("year_gene_protein_scatter", "Annotation Count Gene Protein-coding", "Protein-coding genes over collection time", "#5f6b1f"),
-        ("year_gene_pseudo_scatter", "Annotation Count Gene Pseudogene", "Pseudogenes over collection time", "#6a3dc4"),
-    ]:
-        if "Collection Date" not in frame.columns or field not in frame.columns:
-            continue
-        years = pd.to_numeric(frame["Collection Date"].astype(str).str.extract(r"((?:19|20)\d{2})")[0], errors="coerce")
-        metric = pd.to_numeric(frame[field], errors="coerce")
-        trend_frame = pd.DataFrame({"Year": years, field: metric}).dropna()
-        if len(trend_frame) >= 5:
-            add_plot(
-                key,
-                add_temporal_overlay(report_charts.value_by_year(trend_frame, field, title=title, color=color, opacity=0.72).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}), trend_frame, x_field="Year", y_field=field, color=color),
-            )
-
-    for key, field, title, color in [
-        ("gene_total_hist", "Annotation Count Gene Total", "Annotated gene count distribution", "#8e2f1d"),
-        ("gene_protein_hist", "Annotation Count Gene Protein-coding", "Protein-coding gene distribution", "#5f6b1f"),
-        ("gene_pseudo_hist", "Annotation Count Gene Pseudogene", "Pseudogene distribution", "#6a3dc4"),
-    ]:
-        values = metadata_numeric_series(frame, field)
-        if values.empty:
-            continue
-        add_plot(
-            key,
-            report_charts.histogram(values, title=title, x_title=field, color=color).update_layout(margin={"l": 20, "r": 20, "t": 60, "b": 20}),
-        )
+        known = years.dropna()
+        if not known.empty:
+            per_year = known.astype(int).value_counts().sort_index()
+            figure = go.Figure(go.Bar(x=[int(year) for year in per_year.index], y=[int(count) for count in per_year], marker={"color": report_charts.STANDARDIZED},
+                                      hovertemplate="%{x}: %{y:,} genomes<extra></extra>"))
+            figure.update_layout(title={"text": "Genomes by collection year"}, xaxis_title="Collection year", yaxis_title="Genomes", showlegend=False, bargap=0.15)
+            add_plot("temporal_count_line", figure, report_charts.note(len(known), total, 1, 1, "collection year"))
+        for key, field, title, axis, color in [
+            ("year_length_scatter", "Assembly Stats Total Sequence Length", "Genome length by collection year", "Assembly length (bp)", "#1d4f73"),
+            ("year_gene_total_scatter", "Annotation Count Gene Total", "Annotated genes by collection year", "Genes", "#0e6f65"),
+            ("year_gene_protein_scatter", "Annotation Count Gene Protein-coding", "Protein-coding genes by collection year", "Protein-coding genes", "#0e6f65"),
+            ("year_gene_pseudo_scatter", "Annotation Count Gene Pseudogene", "Pseudogenes by collection year", "Pseudogenes", "#0e6f65"),
+        ]:
+            if field not in frame.columns:
+                continue
+            trend = pd.DataFrame({"Year": years, axis: pd.to_numeric(frame[field], errors="coerce")}).dropna()
+            if len(trend) >= 5:
+                figure = report_charts.value_by_year(trend, axis, title=title, color=color, opacity=0.45)
+                add_plot(key, report_charts.add_yearly_median(figure, trend, axis, color), report_charts.note(len(trend), total, 1, 1, "year and a value"))
 
     return plots
+
+
+COVERAGE_FIELDS = [
+    ("Host", "Host_SD", "Host"),
+    ("Isolation Source", "Isolation_Source_SD", "Isolation source"),
+    ("Sample Type", "Sample_Type_SD", "Sample type"),
+    ("Environment Medium", "Environment_Medium_SD", "Environment medium"),
+    ("Environment (Broad Scale)", "Environment_Broad_Scale_SD", "Broad environment"),
+    ("Environment (Local Scale)", "Environment_Local_Scale_SD", "Local environment"),
+    ("Host Disease", "Host_Disease_SD", "Host disease"),
+]
+
+
+def metadata_coverage_rows(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    return [metadata_standardized_coverage(frame, *fields) for fields in COVERAGE_FIELDS]
 
 
 def build_analysis_bundle(species: SpeciesRecord, analysis: dict[str, Any]) -> bytes:
@@ -19979,7 +19716,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "Annotation Count Gene Total", "Annotation Count Gene Protein-coding", "Annotation Count Gene Pseudogene",
         "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
         "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
-        "Host Health State", "Isolation Site", "Source_Category_SD",
+        "Host Health State", "Isolation Site", "Source_Category_SD", "Genome_Type_SD", "Sample_Type_SD_Broad",
     }
     path = Path(species.metadata_clean_path or "")
     with path.open(encoding="utf-8", newline="") as handle:
@@ -20087,14 +19824,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "assembly_statuses": top("Assembly Status"),
         "top_subcontinents": metadata_value_counts(frame, "Subcontinent"),
         "top_host_diseases": metadata_value_counts(frame, "Host Disease"),
-        "standardized_coverage": [
-            metadata_standardized_coverage(frame, "Host", "Host_SD", "Host"),
-            metadata_standardized_coverage(frame, "Isolation Source", "Isolation_Source_SD", "Isolation source"),
-            metadata_standardized_coverage(frame, "Sample Type", "Sample_Type_SD", "Sample type"),
-            metadata_standardized_coverage(frame, "Environment Medium", "Environment_Medium_SD", "Environment medium"),
-            metadata_standardized_coverage(frame, "Environment (Broad Scale)", "Environment_Broad_Scale_SD", "Broad environment"),
-            metadata_standardized_coverage(frame, "Environment (Local Scale)", "Environment_Local_Scale_SD", "Local environment"),
-        ],
+        "standardized_coverage": metadata_coverage_rows(frame),
         "species_diversity": species_diversity,
         "taxonomic_diversity": taxonomic_diversity,
         "quality_bands": build_quality_bands(frame),
@@ -20108,6 +19838,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
             year_end=year_end,
             completeness_rows=completeness_rows,
         ),
+        "key_facts": build_key_facts(frame, species.taxon_rank, country=country),
         "summary_paragraphs": summary_paragraphs,
         "summary_paragraphs_html": [emphasize_summary_text(paragraph) for paragraph in summary_paragraphs],
         "numeric_findings": build_numeric_findings(frame),
@@ -20138,6 +19869,10 @@ def canonical_taxon_url(rank: str, name: str, section: str | None = None, *, cou
     return url_for(endpoint, **kwargs)
 
 
+# Raise this when a stored report needs new charts or files, so older ones are made again.
+CANONICAL_REPORT_LAYOUT = 2
+
+
 def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True, *, country: str = "") -> str:
     payload = json.dumps(
         {
@@ -20146,6 +19881,7 @@ def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: st
             "rank": rank,
             "name": normalize_species_name(name),
             "include_provisional": bool(include_provisional),
+            **({"layout": CANONICAL_REPORT_LAYOUT} if rank != "domain" else {}),
             **({"country": country.casefold()} if country else {}),
         },
         sort_keys=True,
@@ -20283,86 +20019,61 @@ def canonical_taxon_count(snapshot_id: str, rank: str, name: str) -> int:
     return int(row[0] or 0) if row else 0
 
 
+TAXON_SYNONYMS_PATH = STANDARDIZATION_DIR / "taxon_synonyms.csv"
+_ASSEMBLY_ACCESSION = re.compile(r"^GC[AF]_\d{9}(?:\.\d+)?$", re.I)
+
+
+def canonical_taxon_rows(snapshot_id: str) -> list[tuple[str, str, int]]:
+    from dataset_production_store import connect as connect_dataset_store
+    rows: list[tuple[str, str, int]] = []
+    with connect_dataset_store() as connection:
+        for rank in taxon_search.RANKS:
+            column = canonical_rank_column(rank)
+            rows += [(normalize_species_name(str(name)), rank, int(count)) for name, count in connection.execute(
+                f"SELECT {column}, COUNT(*) FROM assembly_taxonomy_lineage WHERE snapshot_id = %s AND {column} <> '' GROUP BY {column}", (snapshot_id,),
+            ).fetchall()]
+    return rows
+
+
+def accession_species(snapshot_id: str, accession: str) -> str:
+    """The species of one genome. GCF numbers are read as their GenBank (GCA) twin."""
+    from dataset_production_store import connect as connect_dataset_store
+    base = "GCA_" + accession[4:13]
+    with connect_dataset_store() as connection:
+        row = connection.execute(
+            "SELECT species_name FROM assembly_taxonomy_lineage WHERE snapshot_id = %s AND assembly_accession >= %s AND assembly_accession < %s ORDER BY assembly_accession DESC LIMIT 1",
+            (snapshot_id, base + ".", base + "/"),
+        ).fetchone()
+    return normalize_species_name(str(row[0] or "")) if row else ""
+
+
 def canonical_search_results(query: str, *, limit: int = 20) -> list[dict[str, Any]]:
     snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
-    if not snapshot:
-        return []
     cleaned = normalize_species_name(query)
-    query_key = cleaned.lower()
-    if len(cleaned) < 2:
+    if not snapshot or len(cleaned) < 2:
         return []
-    like_value = f"%{query_key}%"
-    starts_value = f"{query_key}%"
-    results: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
-    rank_priority = {"genus": 0, "species": 1, "family": 2, "order": 3, "class": 4, "phylum": 5}
-    from dataset_production_store import connect as connect_dataset_store
-    with connect_dataset_store() as connection:
-        for rank in ["genus", "species", "family", "order", "class", "phylum"]:
-            column = canonical_rank_column(rank)
-            rows = connection.execute(
-                f"""
-                SELECT {column} AS name, COUNT(*) AS genome_count
-                FROM assembly_taxonomy_lineage
-                WHERE snapshot_id = %s
-                  AND {column} IS NOT NULL
-                  AND {column} <> ''
-                  AND lower({column}) LIKE %s
-                GROUP BY {column}
-                ORDER BY
-                  CASE WHEN lower({column}) LIKE %s THEN 0 ELSE 1 END,
-                  genome_count DESC,
-                  {column} ASC
-                LIMIT %s
-                """,
-                (snapshot["snapshot_id"], like_value, starts_value, max(limit, 12)),
-            ).fetchall()
-            for row in rows:
-                name = normalize_species_name(str(row[0] or ""))
-                if not name:
-                    continue
-                key = (rank, name.lower())
-                if key in seen:
-                    continue
-                seen.add(key)
-                label_meta = taxonomy_label_metadata(name, rank)
-                if rank not in {"species", "genus"}:
-                    label_meta = {
-                        "key": f"canonical_{rank}",
-                        "label": CANONICAL_METADATA_RANKS[rank]["label"],
-                        "description": f"{CANONICAL_METADATA_RANKS[rank]['label']}-level metadata analysis from the canonical bacterial inventory.",
-                    }
-                name_key = name.lower()
-                if name_key == query_key:
-                    match_group = 0
-                elif name_key.startswith(query_key):
-                    match_group = 1
-                else:
-                    match_group = 2
-                placeholder_species = int(rank == "species" and label_meta.get("key") not in {"canonical_species"})
-                results.append(
-                    {
-                        "id": f"canonical:{rank}:{name}",
-                        "species_name": name,
-                        "taxon_rank": rank,
-                        "rank_label": CANONICAL_METADATA_RANKS[rank]["label"],
-                        "genome_count": int(row[1] or 0),
-                        "assembly_source": "genbank",
-                        "source": "canonical",
-                        "metadata_url": canonical_taxon_url(rank, name),
-                        "sequence_url": url_for("canonical_taxon_sequences", rank=rank, name=name),
-                        "snapshot_id": snapshot["snapshot_id"],
-                        "release_state": snapshot["release_state"],
-                        "taxon_label_class": label_meta["key"],
-                        "taxon_label": label_meta["label"],
-                        "taxon_label_description": label_meta["description"],
-                        "_sort": (match_group, placeholder_species, rank_priority.get(rank, 9), -int(row[1] or 0), name.lower()),
-                    }
-                )
-    results.sort(key=lambda item: item["_sort"])
-    for item in results:
-        item.pop("_sort", None)
-    return results[:limit]
+    snapshot_id = snapshot["snapshot_id"]
+    taxa = taxon_search.taxon_list(snapshot_id, lambda: canonical_taxon_rows(snapshot_id), TAXON_SYNONYMS_PATH)
+    if _ASSEMBLY_ACCESSION.match(cleaned):
+        found = taxa.by_name.get(accession_species(snapshot_id, cleaned.upper()).lower())
+        hits = [taxon_search.Hit(found, f"Species of {cleaned.upper()}")] if found else []
+    else:
+        hits = taxa.search(cleaned, limit)
+    results = []
+    for taxon, note in hits:
+        if taxon.rank in {"species", "genus"}:
+            label_meta = taxonomy_label_metadata(taxon.name, taxon.rank)
+        else:
+            rank_label = CANONICAL_METADATA_RANKS[taxon.rank]["label"]
+            label_meta = {"key": f"canonical_{taxon.rank}", "label": rank_label, "description": f"{rank_label}-level metadata analysis from the canonical bacterial inventory."}
+        results.append({
+            "id": f"canonical:{taxon.rank}:{taxon.name}", "species_name": taxon.name, "taxon_rank": taxon.rank, "rank_label": CANONICAL_METADATA_RANKS[taxon.rank]["label"],
+            "genome_count": taxon.genomes, "assembly_source": "genbank", "source": "canonical", "note": note,
+            "metadata_url": canonical_taxon_url(taxon.rank, taxon.name), "sequence_url": url_for("canonical_taxon_sequences", rank=taxon.rank, name=taxon.name),
+            "snapshot_id": snapshot_id, "data_date": snapshot_display_date(snapshot), "release_state": snapshot["release_state"],
+            "taxon_label_class": label_meta["key"], "taxon_label": label_meta["label"], "taxon_label_description": label_meta["description"],
+        })
+    return results
 
 
 def canonical_report_task_row(cache_key: str) -> sqlite3.Row | None:
@@ -20482,6 +20193,7 @@ def canonical_report_paths(output_dir: Path) -> dict[str, Path]:
     return {
         "metadata_csv": output_dir / "metadata_clean.csv",
         "analysis_json": output_dir / "analysis.json",
+        "explore": output_dir / report_explore.FOLDER,
         "summary_json": output_dir / "summary.json",
     }
 
@@ -20551,7 +20263,7 @@ def write_canonical_metadata_csv(snapshot_id: str, rank: str, name: str, output_
 
 def serializable_metadata_analysis(analysis: dict[str, Any]) -> dict[str, Any]:
     cleaned = dict(analysis)
-    cleaned["plots"] = {key: {"html": value.get("html", "")} for key, value in (analysis.get("plots") or {}).items()}
+    cleaned["plots"] = {key: {name: value.get(name, "") for name in ("html", "title", "note")} for key, value in (analysis.get("plots") or {}).items()}
     return cleaned
 
 
@@ -20624,6 +20336,7 @@ def generate_canonical_metadata_report(task: Mapping[str, Any]) -> dict[str, Any
         "metadata_csv": paths["metadata_csv"].name,
         "analysis_json": paths["analysis_json"].name,
     }
+    report_explore.build(paths["metadata_csv"], paths["explore"])
     with paths["analysis_json"].open("w", encoding="utf-8") as handle:
         json.dump(analysis, handle, ensure_ascii=False, default=str)
     paths["summary_json"].write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -27000,7 +26713,7 @@ def is_authenticated() -> bool:
 
 
 def require_auth() -> Any:
-    if request.endpoint in PUBLIC_ENDPOINTS:
+    if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
         return None
     if is_authenticated():
         return None
@@ -27042,6 +26755,36 @@ def enforce_csrf() -> None:
 @app.before_request
 def enforce_auth() -> Any:
     return require_auth()
+
+
+ERROR_PAGES = {
+    400: ("This address does not work", "Some part of the link is not valid. Go back and choose the filters again."),
+    403: ("You cannot open this page", "It is only for administrators of this site."),
+    404: ("Page not found", "The link may be old or mistyped, or this taxon has no genomes in the current data."),
+    413: ("This file is too large", "Upload a smaller file."),
+    500: ("Something went wrong on our side", "Please try again in a few minutes. If it happens again, send us a report."),
+}
+
+
+def error_page(error: Any) -> Any:
+    code = int(getattr(error, "code", 500) or 500)
+    if request.path.startswith("/api/"):
+        return app.response_class(json.dumps({"error": ERROR_PAGES.get(code, ERROR_PAGES[500])[0]}), status=code, mimetype="application/json")
+    title, text = ERROR_PAGES.get(code, ERROR_PAGES[500])
+    detail = str(getattr(error, "description", "") or "") if code == 400 else ""
+    return render_template("error.html", code=code, title=title, text=detail or text), code
+
+
+for _error_code in ERROR_PAGES:
+    app.register_error_handler(_error_code, error_page)
+
+
+@app.after_request
+def cache_static_files(response: Any) -> Any:
+    # Their addresses carry a version, so a browser may keep them.
+    if request.endpoint == "plotly_js" or (request.endpoint == "static" and request.args.get("v")):
+        response.headers["Cache-Control"] = "public, max-age=2592000"
+    return response
 
 
 @app.after_request
@@ -27186,32 +26929,32 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
     "about": {
         "title": "About FetchM",
         "eyebrow": "Resource overview",
-        "description": "FetchM Web is a public bacterial genome metadata resource for taxon-level discovery, standardized metadata analysis, and reproducible sequence retrieval.",
+        "description": "FetchM Web makes the metadata of public bacterial genomes comparable, so you can find genomes by host, sample, place, date or disease and download exactly those.",
         "sections": [
             {
                 "heading": "What FetchM provides",
                 "body": [
-                    "FetchM indexes public bacterial assemblies, standardizes submitted metadata, and exposes taxon-level metadata reports with provenance, confidence signals, and downloadable source data.",
-                    "The current NAR-facing release is intentionally bacterial. Archaea and viruses should be added later as separate domain profiles so their biological rules and quality thresholds do not disturb the validated bacterial workflow.",
+                    "FetchM reads the metadata of every bacterial genome in NCBI GenBank and gives it standardized labels. Each label keeps the submitted text and the method that made it.",
+                    "The current release covers bacteria only. Archaea and viruses need their own rules and quality limits, so they are not mixed in.",
                 ],
                 "items": [
-                    "Taxon search across species, genera, and higher bacterial ranks.",
-                    "Global Metadata Insights for repository-level representation, completeness, and standardization QA.",
-                    "Per-taxon metadata reports and filtered metadata downloads.",
-                    "Authenticated sequence download and quality-check jobs for user-specific workspaces.",
+                    "A report for every species, genus and higher rank, with charts you can save.",
+                    "An Explore tab that filters and counts genomes and downloads the ones you chose.",
+                    "Global Insights: what the whole collection holds and what is missing.",
+                    "Sequence downloads and quality checks, after signing in.",
                 ],
             },
             {
                 "heading": "Data sources and attribution",
                 "body": [
-                    "FetchM derives bacterial assembly and BioSample metadata from public NCBI resources and retains provenance for generated snapshots, rule fingerprints, source tables, and checksums.",
-                    "Repository-level summaries describe public-data representation, not biological prevalence or disease burden.",
+                    "Genomes and their descriptions come from the public NCBI Assembly and BioSample records. Every report shows the date of its data.",
+                    "The counts describe what was sequenced and submitted. They do not measure how common a bacterium or a disease is.",
                 ],
             },
             {
                 "heading": "Access policy",
                 "body": [
-                    "Core browsing, taxon search, Global Insights, citation files, public downloads, and feedback submission are available without registration. Sign-in is limited to personal job tracking, long-running sequence retrieval, and administrative functions.",
+                    "Search, reports, Global Insights and metadata downloads are open without an account. You need to sign in only to download sequences and run quality checks.",
                 ],
             },
             {
@@ -27223,35 +26966,38 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
             {
                 "heading": "Data formats and reuse terms",
                 "body": [
-                    "Downloadable outputs are exposed as CSV, TSV, JSON, ZIP, SVG, PNG, PDF, DOCX, Markdown, BibTeX, and RIS where appropriate. Derived NCBI metadata should be reused under the terms of the original public sources; FetchM-generated summaries, manifests, checksums, and citation files preserve provenance for reuse.",
+                    "Tables come as CSV or TSV, figures as SVG or PNG, reports as PDF or Word, and citations as BibTeX or RIS. The underlying records belong to their public sources, so follow the NCBI terms and credit the original submitters when you reuse them.",
                 ],
             },
         ],
         "actions": [
             {"label": "Start tutorial", "endpoint": "tutorial"},
             {"label": "Browse taxa", "endpoint": "public_browse"},
-            {"label": "NAR readiness", "endpoint": "nar_readiness"},
+            {"label": "Column guide", "endpoint": "column_guide_page"},
             {"label": "Open Global Insights", "endpoint": "global_insights"},
         ],
     },
     "help": {
         "title": "Help for First-Time Users",
         "eyebrow": "How to use FetchM",
-        "description": "A concise guide for first-time visitors, reviewers, and researchers evaluating the database.",
+        "description": "A short guide to finding genomes, reading the labels and downloading a table.",
         "sections": [
             {
                 "heading": "Basic workflow",
                 "items": [
                     "Search for a bacterial taxon on the homepage, for example Salmonella, Escherichia, Klebsiella, or Pseudomonadota.",
                     "Select a suggestion so FetchM can confirm the exact rank, assembly count, and metadata snapshot.",
-                    "Open Metadata analysis to inspect standardized country, host, source, sample, environment, disease, date, and assembly fields.",
-                    "Download the metadata table or use the authenticated sequence workflow for filtered FASTA retrieval.",
+                    "The search also finds short names (E. coli), earlier names (Clostridium difficile), names with a typing mistake, and a single genome by its GCA number.",
+                    "Open the report to see host, source, country, date, disease and quality. Charts show standardized labels first; the switch above a chart shows the text as submitted.",
+                    "Use the Explore tab to filter genomes, count them by any field and download only the ones you need.",
+                    "Sign in to download the sequences of the genomes you chose.",
                 ],
             },
             {
                 "heading": "Interpreting standardized fields",
                 "body": [
-                    "Standardized fields are conservative. Ambiguous values are retained for review rather than forced into deterministic categories. QA panels report leakage checks, duplicate/conflict rules, and unresolved review queues where applicable.",
+                    "Standardized fields are made by rules from the submitted text. When the text does not say, the label is left blank or says \"not stated\". The submitted text is always kept beside the label.",
+                    "The labels have no measured accuracy yet. Check the submitted text before you draw conclusions from single genomes.",
                 ],
             },
             {
@@ -27265,34 +27011,35 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
         ],
         "actions": [
             {"label": "Try the tutorial", "endpoint": "tutorial"},
+            {"label": "What the columns mean", "endpoint": "column_guide_page"},
             {"label": "View API notes", "endpoint": "api_docs"},
         ],
     },
     "tutorial": {
         "title": "FetchM Tutorial",
         "eyebrow": "Worked examples",
-        "description": "Example searches and expected outputs for reviewers and new users.",
+        "description": "Three worked examples.",
         "sections": [
             {
                 "heading": "Example 1: species metadata",
                 "items": [
                     "Search for Salmonella and choose the best matching taxon suggestion.",
-                    "Open Metadata analysis to review standardized source, sample, host, geography, and collection-year coverage.",
-                    "Use the metadata download to reproduce the table behind the report.",
+                    "Open the report to review standardized source, sample, host, geography, and collection-year coverage.",
+                    "In the Explore tab, choose a host and a country, then download those genomes as a table.",
                 ],
             },
             {
-                "heading": "Example 2: broad-rank discovery",
+                "heading": "Example 2: a whole group of bacteria",
                 "items": [
                     "Search for Pseudomonadota or Enterobacterales when the research question spans multiple taxa.",
-                    "Confirm the selected rank before opening the report, because rank choice changes denominators and downstream filters.",
+                    "Look at the rank in the search list before you open the report. Percentages are shares of the taxon you choose.",
                 ],
             },
             {
-                "heading": "Example 3: repository-level interpretation",
+                "heading": "Example 3: all bacterial genomes",
                 "items": [
-                    "Open Global Insights to inspect the frozen bacterial snapshot, publication figures, checksums, source tables, and citation files.",
-                    "Use limitations notes when interpreting geography, host/source, and temporal representation. FetchM reports public repository composition, not epidemiological prevalence.",
+                    "Open Global Insights for figures and tables of the whole collection, with files to download and cite.",
+                    "Read its notes on limits first. The counts show what was sequenced and submitted, not how common a disease is.",
                 ],
             },
         ],
@@ -27304,22 +27051,24 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
     "api": {
         "title": "Programmatic Access",
         "eyebrow": "API and stable URLs",
-        "description": "Public endpoints for lightweight lookup, snapshot citation, and downloadable Global Insights artifacts.",
+        "description": "Addresses you can call from a script to search taxa, download metadata tables and cite a snapshot.",
         "sections": [
             {
                 "heading": "Current public endpoints",
                 "items": [
-                    "/api/taxa/search?q=salmonella returns JSON taxon suggestions for the homepage search.",
-                    "/global-insights and /global-insights/snapshots/<snapshot-id> expose latest and immutable snapshot pages.",
+                    "/api/taxa/search?q=salmonella returns taxon suggestions as JSON.",
+                    "/metadata-analysis-download/species/Vibrio%20cholerae?columns=standardized returns a metadata table as CSV. Leave out columns=standardized for all columns. Open the report once first, so the table is ready.",
+                    "Filters of the Explore tab work in the same address, for example &f_host=Homo%20sapiens&from=2015&to=2020.",
+                    "/global-insights and /global-insights/snapshots/<snapshot-id> show the latest snapshot and earlier ones, which never change.",
                     "/global-insights/citation/txt, /bibtex, and /ris provide machine-readable citation files.",
-                    "/global-insights/download/<artifact> exposes allowlisted snapshot tables, manifests, checksums, reports, and figure bundles.",
+                    "/global-insights/download/<artifact> returns a file of a snapshot: a table, checksum list, report or figure set.",
                 ],
             },
             {
                 "heading": "Usage notes",
                 "body": [
-                    "FetchM does not require screen scraping for core snapshot reuse. Prefer the citation, manifest, checksum, figure, and source-table downloads linked from the Downloads page.",
-                    "Large sequence jobs are authenticated because they create user-specific workspaces, but core database pages, browse, citation, status, downloads, and feedback do not require login.",
+                    "There is no need to read the web pages with a script. The same tables, figures and checksums are files on the Downloads page.",
+                    "Only sequence downloads need an account, because each one creates files for you on the server.",
                 ],
             },
         ],
@@ -27331,19 +27080,19 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
     "citation": {
         "title": "Citation and Reuse",
         "eyebrow": "How to cite",
-        "description": "Cite both the FetchM article and the exact Global Insights snapshot when reusing generated snapshot outputs.",
+        "description": "Cite the FetchM article. When you use a figure or table from Global Insights, cite its snapshot too.",
         "sections": [
             {
                 "heading": "Recommended citation",
                 "body": [
                     "Anik TA, Jensen PKM, Begum A. FetchM: Streamlining Genome and Metadata Integration for Bacterial Comparative Genomics. Bioinformatics Advances, 2026. doi:10.1093/bioadv/vbag124.",
-                    "For Global Insights outputs, additionally cite the snapshot ID, source canonical bacterial metadata snapshot, generated date, and rule fingerprint shown on the Global Insights page.",
+                    "For figures and tables from Global Insights, also give the snapshot name, its date and the rule version. The Global Insights page shows all three under its version details.",
                 ],
             },
             {
-                "heading": "Reuse expectations",
+                "heading": "Reusing the data",
                 "body": [
-                    "Use the downloaded manifests and checksums to preserve provenance. Derived NCBI metadata should be reused under the terms of the original public data sources and with clear attribution to those sources.",
+                    "The underlying records come from public NCBI databases. Follow the NCBI terms and credit the original submitters when you reuse them.",
                 ],
             },
         ],
@@ -27437,11 +27186,14 @@ def citation_page() -> str:
 
 
 @app.route("/nar-readiness")
-def nar_readiness() -> str:
+def nar_readiness() -> Any:
+    # A checklist for the authors, not for visitors.
+    if not g.get("is_admin"):
+        return redirect(url_for("about"))
     return render_public_info_page("nar_readiness")
 
 
-def public_download_items(summary: dict[str, Any] | None) -> list[dict[str, str]]:
+def public_download_items(summary: dict[str, Any] | None, snapshot_dir: Path | None = None) -> list[dict[str, str]]:
     if not summary:
         return []
     snapshot_id = str(summary.get("snapshot_id") or "")
@@ -27480,22 +27232,36 @@ def public_download_items(summary: dict[str, Any] | None) -> list[dict[str, str]
             values["snapshot_id"] = snapshot_id
         items.append({
             "key": key,
-            "label": key.replace("_", " ").title(),
+            "label": download_label(key),
             "relative_path": relative,
+            "size": download_size(snapshot_dir, relative),
             "url": url_for(endpoint, **values),
         })
     return items
 
 
+def download_label(key: str) -> str:
+    """"global_insights_tables_zip" as "Global Insights tables (ZIP)"."""
+    words = key.split("_")
+    kind = words.pop().upper() if words[-1] in {"json", "csv", "tsv", "zip", "md", "pdf", "docx", "svg", "png", "txt"} and len(words) > 1 else ""
+    text = " ".join(words).replace("global insights", "Global Insights").replace("qa ", "QA ").replace("sha256", "SHA-256")
+    return text[:1].upper() + text[1:] + (f" ({kind})" if kind else "")
+
+
+def download_size(snapshot_dir: Path | None, relative: str) -> str:
+    path = snapshot_dir / relative if snapshot_dir else None
+    return format_bytes(path.stat().st_size) if path is not None and path.is_file() else ""
+
+
 @app.route("/downloads")
 def downloads() -> str:
-    summary, _snapshot_dir = load_latest_global_insights_summary()
+    summary, snapshot_dir = load_latest_global_insights_summary()
     methods = (summary or {}).get("methods") or {}
     return render_template(
         "public_downloads.html",
         summary=summary,
         methods=methods,
-        items=public_download_items(summary),
+        items=public_download_items(summary, snapshot_dir),
         citation_text=global_insights_citation_text(summary) if summary else "",
         fmt=format_display_count,
         canonical_url=url_for("downloads", _external=True),
@@ -27624,11 +27390,16 @@ def global_insights_status_cards(summary: dict[str, Any] | None) -> list[dict[st
         {"label": "Web service", "value": "online", "state": "pass"},
         {"label": "Application version", "value": APP_VERSION, "state": "neutral"},
         {"label": "Application commit", "value": APP_COMMIT[:12] if APP_COMMIT != "unknown" else "unknown", "state": "neutral"},
-        {"label": "Global Insights snapshot", "value": str((summary or {}).get("snapshot_id") or "not available"), "state": "pass" if summary else "warning"},
-        {"label": "Canonical source snapshot", "value": str(methods.get("source_snapshot_id") or "not recorded"), "state": "neutral"},
+        {"label": "Global Insights built", "value": readable_day((summary or {}).get("generated_at")) or "not available", "state": "pass" if summary else "warning"},
+        {"label": "Genome list as of", "value": readable_day(methods.get("source_snapshot_id")) or "not recorded", "state": "neutral"},
         {"label": "Assemblies in snapshot", "value": format_display_count(overview.get("unique_assemblies")), "state": "neutral"},
         {"label": "Scientific QA", "value": qa_status, "state": "pass" if qa_status.lower() == "pass" else "warning"},
     ]
+
+
+@app.route("/columns")
+def column_guide_page() -> str:
+    return render_template("column_guide.html", groups=column_groups(), total=len(COLUMN_GUIDE), short_total=len(standardized_columns(COLUMN_GUIDE)), canonical_url=url_for("column_guide_page", _external=True))
 
 
 @app.route("/status")
@@ -29868,6 +29639,45 @@ def prepare_canonical_report(
     return task
 
 
+def explore_context(output_dir: Path, target: Any) -> dict[str, Any] | None:
+    """The filter form, counts, genome table and links of the Explore tab."""
+    index = report_explore.load(canonical_report_paths(output_dir)["explore"])
+    if index is None:
+        return None
+    selection = report_explore.read_selection(request.args, index)
+    answer = report_explore.answer(index, selection)
+    base = {"rank": target.rank, "name": target.name, "country": target.country or None}
+
+    def page_url(**changes: Any) -> str:
+        return url_for("canonical_metadata_analysis_section", section="explore", **base, **selection.query(**changes)) + "#genomes"
+
+    def download(columns: str | None) -> str:
+        return url_for("download_canonical_metadata", **base, **selection.query(by=None), columns=columns)
+
+    # A label that covers every genome says nothing here, and a country report already has its country.
+    fields = [field for field in index.fields if not (field.key == "species" and target.rank == "species") and not (field.key == "country" and target.country)]
+    chips = [{"label": report_explore.FIELD_BY_KEY[key].label, "value": value, "url": page_url(**{f"f_{key}": None})} for key, value in selection.filters.items()]
+    if selection.year_from or selection.year_to:
+        chips.append({"label": "Year", "value": f"{selection.year_from or 'first'} to {selection.year_to or 'last'}", "url": page_url(**{"from": None, "to": None})})
+    labels = [item for item in answer["counts"] if item[0] != report_explore.NOT_GIVEN]
+    shown = labels[:15] + [item for item in answer["counts"] if item[0] == report_explore.NOT_GIVEN]
+    top = max((count for _, count in shown), default=1)
+    counts = []
+    for label, count in shown:
+        by_year = selection.count_by == "year"
+        change = {"from": label, "to": label} if by_year else {f"f_{selection.count_by}": label}
+        counts.append({"label": label, "count": count, "percent": 100 * count / max(1, answer["matched"]), "width": 100 * count / top,
+                       "url": "" if by_year and label == report_explore.NOT_GIVEN else page_url(**change)})
+    return {
+        **answer, "fields": fields, "selection": selection, "chips": chips, "counts": counts, "labels": len(labels), "shown_labels": min(15, len(labels)),
+        "options": {field.key: index.counts(field.key)[:300] for field in fields},
+        "count_fields": [(field.key, field.label) for field in fields] + [("year", "Collection year")],
+        "previous_url": page_url(page=answer["page"] - 1) if answer["page"] > 1 else "", "next_url": page_url(page=answer["page"] + 1) if answer["page"] < answer["pages"] else "",
+        "clear_url": url_for("canonical_metadata_analysis_section", section="explore", **base), "short_url": download("standardized"), "full_url": download(None),
+        "short_columns": len(standardized_columns(CANONICAL_METADATA_CSV_COLUMNS)), "all_columns": len(CANONICAL_METADATA_CSV_COLUMNS),
+    }
+
+
 def render_canonical_metadata_section(rank: str, name: str, section: str) -> str:
     rank = normalize_species_name(rank).lower()
     name = normalize_species_name(unquote(name))
@@ -29929,8 +29739,10 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
         countries=countries,
         total=total,
         known_country=sum(countries.values()),
+        data_date=snapshot_display_date(snapshot),
         metadata_url=canonical_taxon_url(rank, name, country=country),
         download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None),
+        short_download_url=url_for("download_canonical_metadata", rank=rank, name=name, country=country or None, columns="standardized"),
         sequence_url=url_for("canonical_taxon_sequences", rank=rank, name=name),
     )
     record_audit_event(
@@ -29943,6 +29755,7 @@ def render_canonical_metadata_section(rank: str, name: str, section: str) -> str
         "taxon_metadata.html",
         species=target_species,
         metadata_target=target_context,
+        explore=explore_context(output_dir, target_context) if section == "explore" else None,
         canonical_target=True,
         analysis=analysis,
         active_section=section,
@@ -30001,7 +29814,21 @@ def download_canonical_metadata(rank: str, name: str) -> Any:
     if not csv_path.exists():
         abort(404)
     record_audit_event("download.metadata_csv", target_type="canonical_taxon", target_id=f"{rank}:{name}", metadata={"country": task["country"]})
-    filename = secure_filename(f"{name}_{task['country']}_{snapshot['snapshot_id']}.csv") if country else csv_path.name
+    # Vibrio_cholerae_Bangladesh_filtered_standardized_2026-12-21.csv
+    collected = re.match(r"(\d{4})(\d{2})(\d{2})T", str(snapshot["snapshot_id"]))
+    day = "-".join(collected.groups()) if collected else str(snapshot["snapshot_id"])
+    short = request.args.get("columns") == "standardized"
+    index = report_explore.load(canonical_report_paths(output_dir)["explore"])
+    selection = report_explore.read_selection(request.args, index) if index is not None else None
+    filtered = selection is not None and selection.active
+    if not filtered and any(value and (key.startswith("f_") or key in {"from", "to"}) for key, value in request.args.items()):
+        abort(400, "These filters are not available for this report.")
+    filename = secure_filename("_".join(part for part in (name, task["country"], "filtered" if filtered else "", "standardized" if short else "", day) if part)) + ".csv"
+    if short or filtered:
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            header = next(csv.reader(handle))
+        lines = report_explore.filtered_lines(csv_path, report_explore.matching(index, selection) if filtered else None, standardized_columns(header) if short else None)
+        return app.response_class(lines, mimetype="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
     return send_from_directory(output_dir, csv_path.name, as_attachment=True, download_name=filename)
 
 

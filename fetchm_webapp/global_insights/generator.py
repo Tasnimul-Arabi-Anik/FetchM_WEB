@@ -51,7 +51,7 @@ SOURCE_RAW_FIELDS = ("Isolation Source", "isolation_source")
 SAMPLE_STD_FIELDS = ("Sample_Type_SD", "sample_type_standardized")
 SAMPLE_RAW_FIELDS = ("Sample Type", "sample_type", "sample type", "Sample_Type")
 ENV_STD_FIELDS = ("Environment_Medium_SD", "Environment_Broad_Scale_SD", "Environment_Local_Scale_SD")
-ENV_RAW_FIELDS = ("Environment", "environment", "env_broad_scale", "env_local_scale", "env_medium")
+ENV_RAW_FIELDS = ("Environment Medium", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment", "environment", "env_broad_scale", "env_local_scale", "env_medium")
 BIOPROJECT_FIELDS = ("Assembly BioProject Accession", "BioProject Accession", "bioproject_accession")
 ASSEMBLY_FIELDS = ("Assembly Accession", "assembly_accession")
 ORGANISM_FIELDS = ("Organism Name", "organism_name")
@@ -1071,16 +1071,16 @@ def build_narrative(summary: dict[str, Any]) -> dict[str, str]:
     top_country = top_countries[0] if top_countries else {"label": "not available", "percent": 0, "count": 0}
     top_host_category = host_categories[0] if host_categories else {"label": "not available", "percent": 0, "count": 0}
     top_assembly = assembly_levels[0] if assembly_levels else {"label": "not available", "percent": 0, "count": 0}
-    canonical_species_pages = int(overview.get("canonical_species_pages") or 0)
-    unresolved_species_pages = int(overview.get("unresolved_species_level_label_pages") or 0)
-    provisional_species_pages = int(overview.get("provisional_taxonomic_label_pages") or 0)
-    noncanonical_species_pages = int(overview.get("noncanonical_species_label_pages") or 0)
+    canonical_species_pages = int(overview.get("canonical_species_observed") or overview.get("canonical_species_pages") or 0)
+    unresolved_species_pages = int(overview.get("unresolved_species_level_labels_observed") or overview.get("unresolved_species_level_label_pages") or 0)
+    provisional_species_pages = int(overview.get("provisional_species_labels_observed") or overview.get("provisional_taxonomic_label_pages") or 0)
+    noncanonical_species_pages = int(overview.get("noncanonical_species_labels_observed") or overview.get("noncanonical_species_label_pages") or 0)
 
     abstract = (
         f"FetchM Global Metadata Insights snapshot {snapshot_id} ({generated_at}) summarized {denominator:,} unique public bacterial "
         f"genome assemblies from {overview['metadata_files_scanned']:,} ready metadata files, representing {overview['species_observed']:,} "
         f"observed species labels, {overview['genera_observed']:,} genera, and {overview['bioprojects_observed']:,} BioProjects. "
-        f"The live taxon catalog separated {canonical_species_pages:,} canonical species pages from {unresolved_species_pages:,} "
+        f"The species names separate into {canonical_species_pages:,} canonical species, {unresolved_species_pages:,} "
         f"unresolved species-level labels, {provisional_species_pages:,} provisional labels, and {noncanonical_species_pages:,} non-canonical labels. "
         f"Repository representation was uneven: the ten most represented genera accounted for {top10_share}% of assemblies, and the "
         f"largest standardized country category was {top_country['label']} ({top_country['count']:,} assemblies; {top_country['percent']}%). "
@@ -1119,9 +1119,9 @@ def build_narrative(summary: dict[str, Any]) -> dict[str, str]:
         "country-level disease burden or environmental abundance."
     )
     host_text = (
-        f"Host and source representation. Host/source categorization was led by {top_host_category['label']} "
-        f"({top_host_category['count']:,} assemblies; {top_host_category['percent']}%). Missing or ambiguous values are separated from "
-        "biological host categories so that absent submitter fields are not treated as host dominance."
+        f"Host and source representation. The largest broad source category was {top_host_category['label']} "
+        f"({top_host_category['count']:,} assemblies; {top_host_category['percent']}%). Assemblies whose record gives no usable host or source "
+        "are counted as a category of their own, so that absent submitter fields are not treated as host dominance."
     )
     temporal_quality_text = (
         f"Temporal release trends and assembly-quality metadata. Release-year and collection-year fields were used to summarize temporal coverage, while "
@@ -1180,13 +1180,13 @@ def build_narrative(summary: dict[str, Any]) -> dict[str, str]:
         "remain searchable, but only canonical binomials are counted as canonical species."
     )
     figure_legend = (
-        f"Figure X. Repository representation and metadata completeness of FetchM-indexed bacterial genome assemblies. Values were calculated "
+        f"Figure 1. Repository representation and metadata completeness of FetchM-indexed bacterial genome assemblies. Values were calculated "
         f"from Global Metadata Insights snapshot {snapshot_id} using {denominator:,} non-redundant public bacterial assemblies. Panels summarize "
         "taxonomic concentration, geographic representation, host/source categories, temporal coverage, assembly-level metadata, raw-versus-"
-        "standardized metadata availability, and automated bias warnings. Source data are provided in the snapshot tables."
+        "standardized metadata availability. Source data are provided in the snapshot tables."
     )
     table_caption = (
-        f"Table X. Metadata completeness, standardization impact, metadata-readiness index scores, metadata-ready taxa, and repository bias warnings for "
+        f"Table 1. Metadata completeness, standardization impact, metadata-readiness index scores, metadata-ready taxa, and repository bias warnings for "
         f"FetchM Global Metadata Insights snapshot {snapshot_id}. Denominators use {denominator:,} non-redundant assemblies unless otherwise stated."
     )
     results = " ".join([
@@ -1311,17 +1311,72 @@ def _save_figure(fig: Any, base_dir: Path, stem: str) -> dict[str, str]:
     return files
 
 
-def _plot_barh(ax: Any, rows: list[dict[str, Any]], *, label_key: str = "label", value_key: str = "count", title: str = "", color: str = "#165c4e") -> None:
+def _thousands(axis: Any, bins: int = 5) -> None:
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
+
+    axis.set_major_locator(MaxNLocator(nbins=bins, integer=True))
+    axis.set_major_formatter(FuncFormatter(lambda value, _position: f"{value:,.0f}"))
+
+
+def _plot_barh(ax: Any, rows: list[dict[str, Any]], *, label_key: str = "label", value_key: str = "count", title: str = "", color: str = "#0e6f65", label_limit: int = 32, x_label: str = "Assemblies") -> None:
     rows = [row for row in rows if row.get(value_key) not in (None, "")]
     if not rows:
         ax.text(0.5, 0.5, "No data available", ha="center", va="center", transform=ax.transAxes)
         ax.set_axis_off()
         return
-    labels = [_figure_label(row.get(label_key, ""), 32) for row in rows][::-1]
+    labels = [_figure_label(row.get(label_key, ""), label_limit) for row in rows][::-1]
     values = [float(row.get(value_key) or 0) for row in rows][::-1]
-    ax.barh(labels, values, color=color, alpha=0.92)
+    # Places, not names: two labels that shorten to the same text stay two bars.
+    bars = ax.barh(range(len(values)), values, color=color, height=0.72)
+    ax.set_yticks(range(len(labels)), labels)
+    ax.bar_label(bars, [f"{value:,.0f}" if value.is_integer() else f"{value:,.1f}" for value in values], padding=3, fontsize=8, color="#26332f")
+    ax.margins(x=0.16, y=0.01)
+    _thousands(ax.xaxis, 4)
+    ax.set_xlabel(x_label)
     ax.set_title(title, loc="left", fontweight="bold")
     ax.grid(axis="x", color="#d9ded6", linewidth=0.7, alpha=0.65)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+
+def _plot_years(ax: Any, yearly: list[dict[str, Any]], title: str) -> None:
+    if not yearly:
+        ax.text(0.5, 0.5, "No year data", ha="center", va="center", transform=ax.transAxes)
+        ax.set_axis_off()
+        return
+    years = [int(row.get("year")) for row in yearly]
+    partial = bool(yearly[-1].get("partial_year"))
+    bars = ax.bar(years, [int(row.get("assemblies") or 0) for row in yearly], color="#0e6f65", width=0.78)
+    if partial:
+        bars[-1].set_alpha(0.55)
+    ax.set_title(title, loc="left", fontweight="bold")
+    ax.set_ylabel("Assemblies")
+    ax.set_xlabel("Release year" + (f" ({years[-1]} is not complete)" if partial else ""))
+    _thousands(ax.yaxis)
+    from matplotlib.ticker import MaxNLocator
+
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=7, integer=True))
+    ax.grid(axis="y", color="#d9ded6", linewidth=0.7, alpha=0.65)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def _plot_completeness(ax: Any, rows: list[dict[str, Any]], title: str) -> None:
+    names = [str(row.get("field", "")).replace("Collection year from collection-date metadata", "Collection year") for row in rows][::-1]
+    places = range(len(names))
+    for offset, key, label, color in ((0.2, "raw_usable_percent", "As submitted", "#a9763a"), (-0.2, "standardized_usable_percent", "Standardized", "#0e6f65")):
+        values = [row.get(key) for row in rows][::-1]
+        bars = ax.barh([place + offset for place in places], [float(value or 0) for value in values], height=0.38, label=label, color=color)
+        ax.bar_label(bars, [f"{float(value):.1f}%" if value else "" for value in values], padding=3, fontsize=8, color="#26332f")
+    ax.set_yticks(list(places), names)
+    ax.set_xlim(0, 112)
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.set_xlabel("Assemblies with a usable value (%)")
+    ax.set_title(title, loc="left", fontweight="bold")
+    ax.legend(frameon=False, loc="lower right", bbox_to_anchor=(1.0, 0.99), borderaxespad=0, ncols=2, fontsize=9)
+    ax.grid(axis="x", color="#d9ded6", linewidth=0.7, alpha=0.65)
+    ax.set_axisbelow(True)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(axis="y", length=0)
 
@@ -1418,110 +1473,95 @@ def generate_publication_exports(summary: dict[str, Any], snapshot_dir: Path, ta
         {"metric": "Ready metadata files", "value": overview.get("metadata_files_scanned", 0)},
         {"metric": "Metadata-ready taxa", "value": overview.get("qc_ready_taxa", 0)},
     ]
-    fig, ax = plt.subplots(figsize=(11, 6.2))
-    ax.set_axis_off()
-    ax.text(0.02, 0.93, "Global Metadata Insights", fontsize=21, fontweight="bold", color="#165c4e", transform=ax.transAxes)
-    ax.text(0.02, 0.86, f"Snapshot {snapshot_id} · {generated_at}", fontsize=10.5, color="#52615b", transform=ax.transAxes)
-    positions = [(0.03, 0.58), (0.36, 0.58), (0.69, 0.58), (0.03, 0.28), (0.36, 0.28), (0.69, 0.28)]
-    for row, (x, y) in zip(overview_rows, positions):
-        ax.add_patch(plt.Rectangle((x, y), 0.28, 0.2, transform=ax.transAxes, facecolor="#f5efe1", edgecolor="#cbd8d2", linewidth=1.2))
-        ax.text(x + 0.025, y + 0.115, f"{int(row['value']):,}", fontsize=20, fontweight="bold", color="#165c4e", transform=ax.transAxes)
-        ax.text(x + 0.025, y + 0.055, row["metric"], fontsize=10.5, color="#52615b", transform=ax.transAxes)
-    add_figure(fig, "figure_1_global_snapshot", "Global snapshot overview", overview_rows, "figure_1_global_snapshot_source_data", manuscript.get("figure_legend", ""))
+    completeness_rows = summary.get("metadata_completeness", [])
+    fig, axes = plt.subplots(3, 2, figsize=(13, 14.5), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.12, h_pad=0.14, wspace=0.04, hspace=0.04)
+    _plot_years(axes[0][0], summary.get("yearly_growth", [])[-15:], "A  Assemblies by release year")
+    _plot_completeness(axes[0][1], completeness_rows, "B  Metadata completeness")
+    _plot_barh(axes[1][0], summary.get("taxonomic_landscape", {}).get("top_genera", [])[:10], title="C  Most common genera")
+    _plot_barh(axes[1][1], summary.get("geographic_bias", {}).get("countries", [])[:10], title="D  Most common countries")
+    _plot_barh(axes[2][0], summary.get("host_source_bias", {}).get("host_categories", [])[:10], title="E  Broad source")
+    _plot_barh(axes[2][1], summary.get("assembly_quality", {}).get("assembly_levels", [])[:6], title="F  Assembly level")
+    fig.suptitle(f"{denominator:,} public bacterial genome assemblies", x=0.01, ha="left", fontweight="bold", fontsize=16)
+    panel_rows = [{"panel": "Totals", "label": row["metric"], "count": row["value"]} for row in overview_rows]
+    for panel, rows in (
+        ("A", [{"label": row.get("year"), "count": row.get("assemblies")} for row in summary.get("yearly_growth", [])[-15:]]),
+        ("B", [{"label": row.get("field"), "as_submitted_percent": row.get("raw_usable_percent"), "standardized_percent": row.get("standardized_usable_percent")} for row in completeness_rows]),
+        ("C", summary.get("taxonomic_landscape", {}).get("top_genera", [])[:10]),
+        ("D", summary.get("geographic_bias", {}).get("countries", [])[:10]),
+        ("E", summary.get("host_source_bias", {}).get("host_categories", [])[:10]),
+        ("F", summary.get("assembly_quality", {}).get("assembly_levels", [])[:6]),
+    ):
+        panel_rows.extend({"panel": panel, **row} for row in rows)
+    add_figure(fig, "figure_1_global_snapshot", "Global snapshot overview", panel_rows, "figure_1_global_snapshot_source_data", manuscript.get("figure_legend", ""))
 
     # Figure 2: raw vs standardized metadata completeness.
-    completeness_rows = summary.get("metadata_completeness", [])
-    fig, ax = plt.subplots(figsize=(11, 6.4))
-    fields = [row.get("field", "") for row in completeness_rows]
-    x = range(len(fields))
-    raw_values = [float(row.get("raw_usable_percent") or 0) for row in completeness_rows]
-    std_values = [float(row.get("standardized_usable_percent") or 0) for row in completeness_rows]
-    width = 0.36
-    ax.bar([i - width / 2 for i in x], raw_values, width=width, label="Raw field present", color="#b8844d")
-    ax.bar([i + width / 2 for i in x], std_values, width=width, label="Standardized", color="#165c4e")
-    ax.set_xticks(list(x), [_figure_label(field, 20) for field in fields], rotation=25, ha="right")
-    ax.set_ylabel("Assemblies (%)")
-    ax.set_ylim(0, 100)
-    ax.set_title("Raw versus standardized metadata completeness", loc="left", fontweight="bold")
-    ax.legend(frameon=False)
-    ax.grid(axis="y", color="#d9ded6", linewidth=0.7, alpha=0.65)
-    ax.spines[["top", "right"]].set_visible(False)
-    add_figure(fig, "figure_2_metadata_completeness", "Raw versus standardized metadata completeness", completeness_rows, "figure_2_metadata_completeness_source_data", manuscript.get("metadata_completeness", ""))
+    fig, ax = plt.subplots(figsize=(10.5, 6), layout="constrained")
+    _plot_completeness(ax, completeness_rows, "Metadata as submitted and after standardization")
+    add_figure(fig, "figure_2_metadata_completeness", "Metadata completeness as submitted and after standardization", completeness_rows, "figure_2_metadata_completeness_source_data", manuscript.get("metadata_completeness", ""))
 
     # Figure 3: top genera and species.
-    fig, axes = plt.subplots(1, 2, figsize=(13, 7))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 7), layout="constrained")
     top_genera = summary.get("taxonomic_landscape", {}).get("top_genera", [])[:12]
     top_species = summary.get("taxonomic_landscape", {}).get("top_species", [])[:12]
-    _plot_barh(axes[0], top_genera, title="Top genera", color="#165c4e")
-    _plot_barh(axes[1], top_species, title="Top species labels", color="#8a5a16")
-    fig.suptitle("Taxonomic concentration in public bacterial genome repositories", x=0.03, ha="left", fontweight="bold", fontsize=15)
+    _plot_barh(axes[0], top_genera, title="A  Most common genera")
+    _plot_barh(axes[1], top_species, title="B  Most common species labels")
     add_figure(fig, "figure_3_taxonomic_concentration", "Taxonomic concentration", top_genera + top_species, "figure_3_taxonomic_concentration_source_data", manuscript.get("taxonomic_concentration", ""))
 
     # Figure 4: geography.
     country_rows = summary.get("geographic_bias", {}).get("countries", [])[:20]
-    fig, ax = plt.subplots(figsize=(10.5, 7.2))
-    _plot_barh(ax, country_rows, title="Top standardized countries", color="#165c4e")
-    ax.set_xlabel("Assemblies")
+    fig, ax = plt.subplots(figsize=(10.5, 7.2), layout="constrained")
+    _plot_barh(ax, country_rows, title="Most common places of collection")
     add_figure(fig, "figure_4_geographic_representation", "Geographic representation", country_rows, "figure_4_geographic_representation_source_data", manuscript.get("geographic_representation", ""))
 
     # Figure 5: host/source representation.
-    fig, axes = plt.subplots(1, 2, figsize=(13, 7))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 7), layout="constrained")
     host_categories = summary.get("host_source_bias", {}).get("host_categories", [])[:12]
     top_sources = summary.get("host_source_bias", {}).get("sources", [])[:12]
-    _plot_barh(axes[0], host_categories, title="Host/source categories", color="#165c4e")
-    _plot_barh(axes[1], top_sources, title="Top standardized isolation sources", color="#8a5a16")
-    fig.suptitle("Host, source, and environment representation", x=0.03, ha="left", fontweight="bold", fontsize=15)
+    _plot_barh(axes[0], host_categories, title="A  Broad source", label_limit=36)
+    _plot_barh(axes[1], top_sources, title="B  Most common isolation sources", label_limit=44)
     add_figure(fig, "figure_5_host_source_representation", "Host and source representation", host_categories + top_sources, "figure_5_host_source_representation_source_data", manuscript.get("host_source_representation", ""))
 
     # Figure 6: temporal growth and assembly levels.
-    fig, axes = plt.subplots(1, 2, figsize=(13, 6.6))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.6), layout="constrained")
     yearly = summary.get("yearly_growth", [])[-20:]
-    if yearly:
-        axes[0].plot([row.get("year") for row in yearly], [int(row.get("assemblies") or 0) for row in yearly], color="#165c4e", linewidth=2.4)
-        axes[0].fill_between([row.get("year") for row in yearly], [int(row.get("assemblies") or 0) for row in yearly], color="#165c4e", alpha=0.15)
-        axes[0].tick_params(axis="x", rotation=45)
-        axes[0].set_title("Annual genome availability", loc="left", fontweight="bold")
-        axes[0].set_ylabel("Assemblies")
-        axes[0].grid(axis="y", color="#d9ded6", linewidth=0.7, alpha=0.65)
-        axes[0].spines[["top", "right"]].set_visible(False)
-    else:
-        axes[0].text(0.5, 0.5, "No year data", ha="center", va="center")
-        axes[0].set_axis_off()
+    _plot_years(axes[0], yearly, "A  Assemblies by release year")
     assembly_rows = summary.get("assembly_quality", {}).get("assembly_levels", [])[:10]
-    _plot_barh(axes[1], assembly_rows, title="Assembly levels", color="#8a5a16")
+    _plot_barh(axes[1], assembly_rows, title="B  Assembly level")
     add_figure(fig, "figure_6_temporal_growth_assembly_levels", "Public assembly release trends and assembly levels", yearly + assembly_rows, "figure_6_temporal_growth_source_data", manuscript.get("temporal_growth_and_assembly_quality", ""))
 
     # Figure 7: metadata-readiness index and metadata-ready taxa.
     quality_rows = summary.get("metadata_quality", [])[:20]
-    fig, ax = plt.subplots(figsize=(11, 8))
+    fig, ax = plt.subplots(figsize=(11, 8), layout="constrained")
     plot_rows = [{"label": row.get("taxon"), "count": row.get("metadata_quality_score", 0)} for row in quality_rows]
-    _plot_barh(ax, plot_rows, title="Top metadata-readiness index scores", color="#165c4e")
-    ax.set_xlabel("FetchM metadata-readiness index (0-100)")
-    ax.set_xlim(0, 100)
+    _plot_barh(ax, plot_rows, title="Highest metadata-readiness index scores", x_label="FetchM metadata-readiness index (0 to 100)")
+    ax.set_xlim(0, 108)
     add_figure(fig, "figure_7_metadata_quality_qc_ready", "Metadata-readiness index and metadata-ready taxa", quality_rows, "figure_7_metadata_quality_source_data", manuscript.get("metadata_quality_by_taxon", ""))
 
     # Figure 8: bias warning counts.
     warning_rows = summary.get("bias_warnings", [])
     warning_counter = Counter(row.get("bias_type", "Unknown") for row in warning_rows)
     warning_plot_rows = [{"label": label, "count": count} for label, count in warning_counter.most_common(15)]
-    fig, ax = plt.subplots(figsize=(10.5, 7))
-    _plot_barh(ax, warning_plot_rows, title="Automated bias warnings by type", color="#8a5a16")
-    ax.set_xlabel("Warnings")
+    fig, ax = plt.subplots(figsize=(10.5, 7), layout="constrained")
+    _plot_barh(ax, warning_plot_rows, title="Automated bias warnings by type", x_label="Warnings", label_limit=44)
     add_figure(fig, "figure_8_bias_warnings", "Automated bias warnings", warning_plot_rows, "figure_8_bias_warnings_source_data", manuscript.get("bioproject_dominance_and_sampling_bias", ""))
 
     # Figure 9: standardization impact/corrections.
     correction_rows = summary.get("standardization_impact", {}).get("top_corrections", [])[:18]
     correction_plot_rows = [
         {
-            "label": f"{row.get('field')}: {_figure_label(row.get('standardized_value'), 24)}",
+            "label": (
+                f"{row.get('field')}: from other fields to {row.get('standardized_value')}"
+                if "recovered from secondary evidence" in str(row.get("raw_value"))
+                else f"{row.get('field')}: {_figure_label(row.get('raw_value'), 26)} to {row.get('standardized_value')}"
+            ),
             "count": int(row.get("records_rescued") or 0),
             **row,
         }
         for row in correction_rows
     ]
-    fig, ax = plt.subplots(figsize=(11, 8))
-    _plot_barh(ax, correction_plot_rows, title="Most common raw-to-standardized mappings", color="#165c4e")
-    ax.set_xlabel("Mapped records")
+    fig, ax = plt.subplots(figsize=(11, 8), layout="constrained")
+    _plot_barh(ax, correction_plot_rows, title="Most common changes from submitted text to label", x_label="Records", label_limit=70)
     add_figure(fig, "figure_9_standardization_impact", "Standardization impact", correction_plot_rows, "figure_9_standardization_impact_source_data", manuscript.get("metadata_completeness", ""))
 
     # Manuscript report files.
@@ -1771,22 +1811,25 @@ def generate_global_insights_snapshot(
 
                     organism = row_value(row, ORGANISM_FIELDS)
                     inferred_genus, inferred_species = parse_taxonomy(organism, taxon.name)
-                    genus = row_value(row, ("Taxonomy Genus",)) or inferred_genus
-                    species = row_value(row, ("Taxonomy Species",)) or inferred_species
+                    # NCBI taxonomy decides. A genus guessed from "Lachnospiraceae bacterium" is not a genus.
+                    genus = row_value(row, ("Taxonomy Genus",)) if "Taxonomy Genus" in row else inferred_genus
+                    species = row_value(row, ("Taxonomy Species",)) if "Taxonomy Species" in row else inferred_species
                     if canonical_root_source:
                         row_stats = [
-                            taxon_stats.setdefault(f"genus:{genus}", TaxonStats(name=genus, rank="genus")),
-                            taxon_stats.setdefault(f"species:{species}", TaxonStats(name=species, rank="species")),
+                            taxon_stats.setdefault(f"{rank}:{name}", TaxonStats(name=name, rank=rank))
+                            for rank, name in (("genus", genus), ("species", species)) if name
                         ]
                     else:
                         row_stats = [default_stat]
                     for stat in row_stats:
                         stat.rows += 1
-                    genus_counter[genus] += 1
-                    species_counter[species] += 1
-                    species_label_meta = taxonomy_label_metadata(species, "species")
-                    species_label_class_assembly_counter[species_label_meta["key"]] += 1
-                    species_label_class_names[species_label_meta["key"]].add(species)
+                    if genus:
+                        genus_counter[genus] += 1
+                    if species:
+                        species_counter[species] += 1
+                        species_label_meta = taxonomy_label_metadata(species, "species")
+                        species_label_class_assembly_counter[species_label_meta["key"]] += 1
+                        species_label_class_names[species_label_meta["key"]].add(species)
 
                     raw_country = row_value(row, COUNTRY_RAW_FIELDS)
                     std_country = row_value(row, COUNTRY_STD_FIELDS)
@@ -1850,7 +1893,7 @@ def generate_global_insights_snapshot(
                         bioproject_counter[bioproject] += 1
                         for stat in row_stats:
                             stat.bioprojects[bioproject] += 1
-                        bioproject_taxon_counter[bioproject][species if canonical_root_source else taxon.name] += 1
+                        bioproject_taxon_counter[bioproject][(species or organism) if canonical_root_source else taxon.name] += 1
                     if quality_available(row):
                         for stat in row_stats:
                             stat.quality_available += 1
@@ -1864,7 +1907,8 @@ def generate_global_insights_snapshot(
                         if is_usable(row.get(field_name)):
                             confidence_counter[f"{field_name}: {normalize(row[field_name])}"] += 1
 
-                    host_category_counter[classify_host_source(std_host or raw_host, std_source or raw_source)] += 1
+                    # The same broad categories as in the reports. Older tables without them are grouped by words.
+                    host_category_counter[(row_value(row, ("Source_Category_SD",)) or "No category") if "Source_Category_SD" in row else classify_host_source(std_host or raw_host, std_source or raw_source)] += 1
                     for label, raw_value, std_value in (
                         ("Country", raw_country, std_country),
                         ("Host", raw_host, std_host),
@@ -2062,7 +2106,7 @@ def generate_global_insights_snapshot(
     for year in sorted(year_counter):
         count = int(year_counter[year])
         cumulative += count
-        yearly_growth_rows.append({"year": year, "assemblies": count, "cumulative_assemblies": cumulative, "partial_year": year == datetime.now(timezone.utc).year, "denominator": unique_total, "denominator_note": denominator_note(unique_total)})
+        yearly_growth_rows.append({"year": year, "assemblies": count, "cumulative_assemblies": cumulative, "partial_year": str(year) == str(datetime.now(timezone.utc).year), "denominator": unique_total, "denominator_note": denominator_note(unique_total)})
 
     priority_pathogens = load_priority_pathogens()
     taxon_quality_by_name = {normalized_key(row["taxon"]): row for row in taxon_quality}
@@ -2148,6 +2192,7 @@ def generate_global_insights_snapshot(
     )
     qa_status = "fail" if any(row["status"] == "fail" for row in qa_checks) else "warning" if any(row["status"] == "warning" for row in qa_checks) else "pass"
 
+    named_genera = Counter({name: count for name, count in genus_counter.items() if re.match(r"(?:Candidatus )?[A-Z][a-z]+", str(name))})
     summary = {
         "snapshot_id": snapshot_id,
         "generated_at": utc_now(),
@@ -2238,11 +2283,13 @@ def generate_global_insights_snapshot(
             },
         },
         "taxonomic_landscape": {
-            "top_genera": top_rows(genus_counter, unique_total, 25),
+            # "uncultured" and similar are not genera; they are counted beside the list.
+            "top_genera": top_rows(named_genera, unique_total, 25),
+            "without_named_genus": unique_total - sum(named_genera.values()),
             "top_species": top_rows(species_counter, unique_total, 25),
             "species_label_classes": species_label_classes,
             "catalog_species_label_classes": catalog_species_label_classes,
-            "top_10_genus_share_percent": percent(sum(count for _, count in genus_counter.most_common(10)), unique_total),
+            "top_10_genus_share_percent": percent(sum(count for _, count in named_genera.most_common(10)), unique_total),
         },
         "geographic_bias": {
             "countries": top_rows(country_counter, unique_total, 50),

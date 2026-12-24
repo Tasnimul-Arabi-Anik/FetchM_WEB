@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="fetchm-version" content="{{ app_version }}">
-    <title>{% block title %}FetchM Web{% endblock %}</title>
+    <title>{% block title %}FetchM Web: standardized metadata of public bacterial genomes{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}FetchM Web standardizes public bacterial genome metadata for search, analysis, and sequence retrieval.{% endblock %}">
     {% block canonical_url %}{% endblock %}
     {% block open_graph %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20261224-browse') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v=asset_version) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v=asset_version) }}">
     {% block extra_head %}{% endblock %}
   </head>
   <body>
@@ -23,12 +24,12 @@
           <a class="tag ghost-link" href="{{ url_for('about') }}" {% if request.endpoint == "about" %}aria-current="page"{% endif %}><strong>About</strong></a>
           <a class="tag ghost-link" href="{{ url_for('global_insights') }}" {% if request.endpoint in ["global_insights", "global_insights_snapshot"] %}aria-current="page"{% endif %}><strong>Global Insights</strong></a>
           <a class="tag ghost-link" href="{{ url_for('public_browse') }}" {% if request.endpoint == "public_browse" %}aria-current="page"{% endif %}><strong>Browse</strong></a>
-          <a class="tag ghost-link" href="{{ url_for('help_page') }}" {% if request.endpoint in ["help_page", "tutorial", "api_docs", "citation_page", "nar_readiness", "public_status"] %}aria-current="page"{% endif %}><strong>Help</strong></a>
+          <a class="tag ghost-link" href="{{ url_for('help_page') }}" {% if request.endpoint in ["help_page", "tutorial", "api_docs", "citation_page", "column_guide_page", "public_status"] %}aria-current="page"{% endif %}><strong>Help</strong></a>
           <a class="tag ghost-link" href="{{ url_for('downloads') }}" {% if request.endpoint == "downloads" %}aria-current="page"{% endif %}><strong>Downloads</strong></a>
           {% if g.current_user %}
             <a class="tag ghost-link" href="{{ url_for('user_jobs') }}" {% if request.endpoint in ["user_jobs", "job_detail"] %}aria-current="page"{% endif %}><strong>Track Jobs</strong></a>
           {% endif %}
-          <a class="tag ghost-link" href="{{ url_for('index') }}#feedback-form"><strong>Feedback / Report</strong></a>
+          <a class="tag ghost-link" href="{{ url_for('index') }}#feedback-form"><strong>Feedback</strong></a>
           {% if g.current_user %}
             {% if g.get("is_admin") %}
               <a class="ghost-link" href="{{ url_for('admin_dashboard') }}" {% if request.endpoint and request.endpoint.startswith("admin") %}aria-current="page"{% endif %}>Admin</a>
@@ -56,6 +57,15 @@
       <div id="main-content" class="content-anchor" tabindex="-1">
         {% block content %}{% endblock %}
       </div>
+      <footer class="site-footer">
+        <p>FetchM Web standardizes the metadata of public bacterial genomes from NCBI. Counts describe submissions, not how common a bacterium is.</p>
+        <nav aria-label="More pages">
+          <a href="{{ url_for('column_guide_page') }}">Column guide</a>
+          <a href="{{ url_for('citation_page') }}">How to cite</a>
+          <a href="{{ url_for('api_docs') }}">API</a>
+          <a href="{{ url_for('public_status') }}">Status</a>
+        </nav>
+      </footer>
     </div>
     <script>
       (function () {

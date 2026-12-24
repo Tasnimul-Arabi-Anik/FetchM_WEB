@@ -6,13 +6,13 @@
 <main class="public-page">
   <section class="public-hero">
     <p class="eyebrow">Bulk downloads</p>
-    <h1>Download FetchM snapshot outputs</h1>
-    <p class="lede">Use these allowlisted files instead of screen scraping. Each Global Insights snapshot includes manifests, checksums, source tables, figure bundles, reports, and citation exports.</p>
+    <h1>Downloads</h1>
+    <p class="lede">For the metadata of one taxon, open its report and use the Explore tab or the download button. The files below cover all bacterial genomes together: tables, figures, reports and checksums of Global Insights.</p>
     {% if summary %}
       <div class="public-provenance-strip">
-        <span><strong>Snapshot</strong> {{ summary.snapshot_id }}</span>
-        <span><strong>Source</strong> {{ methods.source_snapshot_id or "not recorded" }}</span>
-        <span><strong>Generated</strong> {{ (summary.generated_at or "")[:10] }}</span>
+        <span><strong>Genomes as of</strong> {{ readable_day(methods.source_snapshot_id) or "not recorded" }}</span>
+        <span><strong>Files made on</strong> {{ readable_day(summary.generated_at) or "not recorded" }}</span>
+        <span title="Use this in citations"><strong>Snapshot</strong> {{ summary.snapshot_id }}</span>
       </div>
     {% endif %}
   </section>
@@ -20,8 +20,7 @@
   <section class="panel">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">Snapshot files</p>
-        <h2>Reusable data and provenance</h2>
+        <h2>Files of the current snapshot</h2>
       </div>
       <a class="ghost-link" href="{{ url_for('global_insights') }}">Open Global Insights</a>
     </div>
@@ -30,7 +29,7 @@
         {% for item in items %}
           <a class="download-card" href="{{ item.url }}">
             <strong>{{ item.label }}</strong>
-            <span>{{ item.relative_path }}</span>
+            <span>{{ item.relative_path }}{% if item.size %} · {{ item.size }}{% endif %}</span>
           </a>
         {% endfor %}
       </div>
@@ -42,13 +41,12 @@
   <section class="panel">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">Formats and terms</p>
-        <h2>Data availability statement support</h2>
+        <h2>Formats and reuse</h2>
       </div>
-      <a class="ghost-link" href="{{ url_for('nar_readiness') }}">NAR readiness</a>
+      <a class="ghost-link" href="{{ url_for('column_guide_page') }}">What the columns mean</a>
     </div>
-    <p>Snapshot artifacts are distributed as CSV, TSV, JSON, ZIP, SVG, PNG, PDF, DOCX, Markdown, BibTeX, and RIS where applicable. Manifests and SHA-256 checksums are provided to support reproducible reuse.</p>
-    <p>FetchM-derived summaries and figures preserve source provenance. Underlying assembly and BioSample metadata originate from public NCBI resources and should be reused with attribution to the original public data sources and their terms. A permanent DOI archive of the exact manuscript snapshot should be prepared before formal NAR submission.</p>
+    <p>Tables come as CSV or TSV, figures as SVG or PNG, and reports as PDF or Word. A checksum list lets you confirm that a file arrived complete.</p>
+    <p>The underlying records come from the public NCBI Assembly and BioSample databases. Follow the NCBI terms and credit the original submitters when you reuse them.</p>
   </section>
 
   {% if citation_text %}

@@ -4,6 +4,34 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared 2026-12-25, not live: clearer pages
+
+The labels do not change: rule version `sha256:1e075a1e2acabf21`, as in v3 below. Only the website changes.
+
+**Reports**
+- Charts show the standardized labels first. A switch on each chart shows the text as submitted.
+- New summary "At a glance", with one line each for place, time, host, source, sample, disease, genome type, size and quality.
+- Every chart says how many genomes it stands on. Bar charts have a log scale. Images are saved with a title, the taxon and the data date.
+- The map colours by powers of ten, so small countries stay visible. Singapore, Hong Kong and other places without a shape on the map are now dots; they were missing before.
+- "High, medium and low quality" are now called by what they measure: CheckM completeness.
+- The Pearson and Spearman lines over collection year are gone. The yearly median replaces them.
+
+**Explore tab**
+- Filter genomes by country, host, source, sample, disease, genome type, assembly level and year. Count them by any field, page through them, and download only those.
+- Downloads come in a short version (76 standardized columns) and a full version (115 columns).
+
+**Search and other pages**
+- Search finds short names (E. coli), 12,474 earlier names (Clostridium difficile, Firmicutes), names with a typing mistake and GCA numbers.
+- New page "What the columns mean" for all 115 columns.
+- Home, About, Browse, Downloads and API pages are shorter and say things in plain words. Unknown addresses show an error page instead of the sign-in page.
+
+**Global Insights: corrected numbers and new figures**
+- Genera: 5,142, as in the NCBI taxonomy. The page and the home page said 6,821, because family names such as "Lachnospiraceae bacterium" were counted as genera.
+- Source groups are now the source categories of the labels: Human 50.3%. The page said 52.3% "Human-associated", because words such as "blood" and "stool" counted as human for animals too.
+- Submitted environment fields were reported as 0%. They were looked for under old column names.
+- Two cards showed zero species. The current year is marked as incomplete.
+- All nine figures were redrawn. Figure 1 is now a real overview with six panels. In figures 3 and 5 labels no longer cover bars.
+
 ## 2026-12-24, night: `2026.12-ontology-and-sample-types-v3`
 
 Rule version `sha256:1e075a1e2acabf21`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 22:47. It replaces v2 below. All 3,832,506 genomes were rewritten.

@@ -10,9 +10,8 @@
     <p class="lede">{{ page.description }}</p>
     {% if summary %}
       <div class="public-provenance-strip" aria-label="Current public snapshot">
-        <span><strong>Snapshot</strong> {{ summary.snapshot_id }}</span>
-        <span><strong>Assemblies</strong> {{ fmt(overview.unique_assemblies) }}</span>
-        <span><strong>Source</strong> {{ methods.source_snapshot_id or "not recorded" }}</span>
+        <span><strong>Genomes</strong> {{ fmt(overview.unique_assemblies) }}</span>
+        <span><strong>Data as of</strong> {{ readable_day(methods.source_snapshot_id) or "not recorded" }}</span>
       </div>
     {% endif %}
     {% if page.actions %}

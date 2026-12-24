@@ -1,0 +1,96 @@
+<section class="panel explore-filters">
+  <h2>Find genomes</h2>
+  <form method="get" action="{{ request.path }}#genomes">
+    {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
+    <input type="hidden" name="by" value="{{ explore.selection.count_by }}">
+    <div class="filter-grid">
+      {% for field in explore.fields %}
+      {% set options = explore.options[field.key] %}
+      <label>{{ field.label }}
+        {% if options|length <= 25 %}
+        <select name="f_{{ field.key }}">
+          <option value="">Any</option>
+          {% for label, count in options %}<option value="{{ label }}" {% if explore.selection.filters.get(field.key) == label %}selected{% endif %}>{{ label }} ({{ n(count) }})</option>{% endfor %}
+        </select>
+        {% else %}
+        <input name="f_{{ field.key }}" list="options-{{ field.key }}" value="{{ explore.selection.filters.get(field.key, '') }}" placeholder="Any" autocomplete="off" maxlength="200">
+        <datalist id="options-{{ field.key }}">{% for label, count in options %}<option value="{{ label }}">{{ n(count) }} genomes</option>{% endfor %}</datalist>
+        {% endif %}
+      </label>
+      {% endfor %}
+      <fieldset class="year-range">
+        <legend>Collection year</legend>
+        <input type="number" name="from" min="1800" max="2100" placeholder="From" aria-label="From year" value="{{ explore.selection.year_from or '' }}">
+        <input type="number" name="to" min="1800" max="2100" placeholder="To" aria-label="To year" value="{{ explore.selection.year_to or '' }}">
+      </fieldset>
+    </div>
+    <div class="filter-actions">
+      <button type="submit">Show genomes</button>
+      {% if explore.chips %}<a href="{{ explore.clear_url }}">Clear all filters</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="panel" id="genomes">
+  <div class="chart-head">
+    <div>
+      <h2>{{ n(explore.matched) }} of {{ n(explore.total) }} genomes</h2>
+      {% if explore.chips %}
+      <ul class="filter-chips" aria-label="Active filters">
+        {% for chip in explore.chips %}<li><a href="{{ chip.url }}" title="Remove this filter">{{ chip.label }}: {{ chip.value }}<span aria-hidden="true"> ×</span></a></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% if explore.matched %}
+    <div class="explore-downloads">
+      <a class="button-like" href="{{ explore.short_url }}">Download {{ "these genomes" if explore.chips else "all genomes" }} (CSV)</a>
+      <p>{{ explore.short_columns }} standardized columns. <a href="{{ explore.full_url }}">All {{ explore.all_columns }} columns</a>, with the text as submitted. <a href="{{ url_for('column_guide_page') }}">What the columns mean</a></p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not explore.matched %}
+  <p class="empty">No genome matches these filters. Remove one of them above.</p>
+  {% else %}
+  <div class="count-block">
+    <form method="get" action="{{ request.path }}#genomes" class="count-by">
+      {% for key, value in explore.selection.query(by=None).items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
+      <label>Count by
+        <select name="by" data-submit>{% for key, label in explore.count_fields %}<option value="{{ key }}" {% if key == explore.selection.count_by %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <noscript><button type="submit">Count</button></noscript>
+      <span class="plot-note">Choose a row to filter by it.{% if explore.labels > explore.shown_labels %} The {{ explore.shown_labels }} most {{ "recent" if explore.selection.count_by == "year" else "common" }} of {{ n(explore.labels) }} are shown.{% endif %}</span>
+    </form>
+    <ol class="count-list">
+      {% for row in explore.counts %}
+      <li>
+        {% if row.url %}<a href="{{ row.url }}">{{ row.label }}</a>{% else %}<span>{{ row.label }}</span>{% endif %}
+        <span class="mini-track"><i style="width: {{ '%.1f'|format(row.width) }}%"></i></span>
+        <b>{{ n(row.count) }}</b><small>{{ "%.1f"|format(row.percent) }}%</small>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <div class="genome-table" tabindex="0" role="region" aria-label="Genomes, scrollable table">
+    <table>
+      <caption class="visually-hidden">Genomes that match the filters</caption>
+      <thead><tr><th scope="col">Assembly</th>{% for field in explore.fields %}<th scope="col">{{ field.label }}</th>{% if field.key == "host" %}<th scope="col">Year</th>{% endif %}{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in explore.rows %}
+        <tr>
+          <th scope="row"><a href="https://www.ncbi.nlm.nih.gov/datasets/genome/{{ row.accession }}/" target="_blank" rel="noopener">{{ row.accession }}</a></th>
+          {% for field in explore.fields %}<td>{{ row[field.key] or "" }}</td>{% if field.key == "host" %}<td>{{ row.year }}</td>{% endif %}{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="browse-pages" aria-label="Pages of genomes">
+    {% if explore.previous_url %}<a class="ghost-link" rel="prev" href="{{ explore.previous_url }}">Previous</a>{% endif %}
+    <span>{{ n(explore.first) }} to {{ n(explore.last) }} of {{ n(explore.matched) }}</span>
+    {% if explore.next_url %}<a class="ghost-link" rel="next" href="{{ explore.next_url }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | FetchM{% endblock %}
+{% block content %}
+<main class="public-page">
+  <section class="panel error-panel">
+    <p class="eyebrow">Error {{ code }}</p>
+    <h1>{{ title }}</h1>
+    <p class="lede">{{ text }}</p>
+    <div class="public-action-row">
+      <a class="button-like" href="{{ url_for('index') }}">Search for a taxon</a>
+      <a class="button-like ghost" href="{{ url_for('public_browse') }}">Browse all taxa</a>
+      <a class="button-like ghost" href="{{ url_for('index') }}#feedback-form">Report a problem</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,34 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<main class="fetchm-redesign-page">
-  <section class="fetchm-redesign-shell">
-    <header class="fetchm-redesign-brand">
-      <div class="fetchm-mark" aria-hidden="true">FM</div>
-      <div class="fetchm-brand-copy">
-        <h1>FetchM Web</h1>
-        <p>Metadata intelligence and sequence retrieval for bacterial genomics</p>
-      </div>
-    </header>
+<main class="home-page">
+  <header class="home-intro">
+    <h1>Where do bacterial genomes come from?</h1>
+    <p>Submitters describe host, sample, place, date and disease in thousands of different ways. FetchM turns that text into one vocabulary for {% if home_metrics.genome_total %}{{ "{:,}".format(home_metrics.genome_total) }}{% else %}all{% endif %} bacterial genomes in NCBI GenBank, and keeps the original beside it.</p>
+  </header>
 
-    <section class="fetchm-hero-grid fetchm-hero-grid-compact">
-      <div class="fetchm-intro-card fetchm-intro-card-primary fetchm-intro-card-inline">
-        <p class="fetchm-intro-lead">FetchM automatically standardizes genome metadata across your target taxon so you can analyze assemblies, apply metadata filters, perform quality checks, and download the right sequences with confidence.</p>
-      </div>
-      <div class="fetchm-hero-inline-stats" aria-label="Catalog summary">
-        <span class="fetchm-inline-stat"><strong>{{ "{:,}".format(home_metrics.species_total) }}</strong> Canonical species</span>
-        <span class="fetchm-inline-stat"><strong>{{ "{:,}".format(home_metrics.genus_total) }}</strong> Genera</span>
-        <span class="fetchm-inline-stat"><strong>{{ "{:,}".format(home_metrics.genome_total) }}</strong> Unique bacterial assemblies</span>
-      </div>
-    </section>
-
-    <section class="fetchm-workflow-card">
-      <div class="selection-copy fetchm-selection-head">
-        <strong>Select your target species or genus, or any higher rank</strong>
-      </div>
+  <section class="panel home-search">
+      <h2>Which bacteria are you looking for?</h2>
 
       <div class="taxon-search selection-search fetchm-search-field" id="taxon-search-component">
-        <label class="field-label" id="taxon-search-label" for="taxon-search-input">Taxon search</label>
-        <span class="search-help" id="taxon-search-help">Choose a canonical species, genus, or higher-rank taxon from the suggestions.</span>
+        <label class="visually-hidden" id="taxon-search-label" for="taxon-search-input">Taxon search</label>
+        <span class="search-help" id="taxon-search-help">Type a species, a genus or a higher rank and choose it from the list. Short names (E. coli), earlier names and GCA numbers work too.</span>
         <div class="example-query-row" aria-label="Example taxon searches">
           <span>Examples</span>
           <button type="button" class="example-query" data-query="Salmonella">Salmonella</button>
@@ -38,7 +21,7 @@
         </div>
         <div class="search-shell" id="taxon-search-shell">
           <span class="fetchm-search-icon" aria-hidden="true"></span>
-          <input type="text" id="taxon-search-input" name="selected_taxon_name" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-search-results" aria-describedby="taxon-search-help taxon-search-status" aria-busy="false" placeholder="Type Pseudomonadota, Enterobacterales, Escherichia, Salmonella...">
+          <input type="text" id="taxon-search-input" name="selected_taxon_name" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-search-results" aria-describedby="taxon-search-help taxon-search-status" aria-busy="false" placeholder="Salmonella, E. coli, GCA_000005845…">
           <div class="search-results" id="taxon-search-results" role="listbox" aria-label="Taxon search results" hidden></div>
         </div>
         <div class="search-status-live" id="taxon-search-status" aria-live="polite"></div>
@@ -47,25 +30,17 @@
 
       <p class="dashboard-inline-warning" id="dashboard-warning" hidden></p>
 
-      <section class="selected-taxon-card" id="selected-taxon-card" aria-live="polite" hidden>
+      <section class="selected-taxon-card home-selected" id="selected-taxon-card" aria-live="polite" hidden>
         <div>
-          <p class="eyebrow">Selected taxon</p>
           <h3 id="selected-taxon-name"></h3>
           <p id="selected-taxon-meta"></p>
+          <span class="visually-hidden" id="selected-taxon-status">Metadata available</span>
         </div>
-        <span class="status completed" id="selected-taxon-status">Metadata available</span>
+        <div class="home-selected-actions">
+          <a class="button-like is-disabled" id="metadata-page-link" aria-disabled="true" tabindex="-1">Open the report</a>
+          <a class="button-like ghost is-disabled" id="sequence-link" aria-disabled="true" tabindex="-1">Get sequences</a>
+        </div>
       </section>
-
-      <div class="fetchm-action-row">
-        <a class="fetchm-action-card fetchm-action-primary is-disabled" id="metadata-page-link" aria-disabled="true" tabindex="-1">
-          <span class="fetchm-action-icon" aria-hidden="true">A</span>
-          <strong>Metadata analysis</strong>
-        </a>
-        <a class="fetchm-action-card fetchm-action-secondary is-disabled" id="sequence-link" aria-disabled="true" tabindex="-1">
-          <span class="fetchm-action-icon" aria-hidden="true">S</span>
-          <strong>Sequence download</strong>
-        </a>
-      </div>
 
       <div class="dashboard-links fetchm-secondary-actions">
         <a class="ghost-link" href="{{ url_for('tutorial') }}">Tutorial</a>
@@ -81,7 +56,6 @@
             <h3>Feedback or Report</h3>
             <p class="fetchm-feedback-note">Your feedback helps refine FetchM for real research use. Report anything unclear, missing, or broken. You can submit without signing in; email is optional.</p>
           </div>
-          <span class="job-meta">{{ home_metrics.open_reports }} open reports</span>
         </div>
         <input type="hidden" name="selected_taxon_id" id="problem-selected-taxon-id">
         <input type="hidden" name="selected_taxon_name" id="problem-selected-taxon-name">
@@ -100,14 +74,29 @@
       </form>
     </section>
 
-    <section class="fetchm-citation-card">
-      <div class="fetchm-citation-head">
-        <h3>Citation</h3>
-      </div>
-      <div class="fetchm-citation-body">
-        Anik TA, Jensen PKM, Begum A. FetchM: Streamlining Genome and Metadata Integration for Bacterial Comparative Genomics. <em>Bioinformatics Advances</em>, 2026. doi: <a href="https://doi.org/10.1093/bioadv/vbag124" target="_blank" rel="noreferrer">10.1093/bioadv/vbag124</a>.
-      </div>
-    </section>
+  <dl class="home-numbers" aria-label="What FetchM covers">
+    {% for value, label in [(home_metrics.genome_total, "bacterial genomes"), (home_metrics.species_total, "named species"), (home_metrics.genus_total, "genera")] if value %}
+    <div><dd>{{ "{:,}".format(value) }}</dd><dt>{{ label }}</dt></div>
+    {% endfor %}
+  </dl>
+
+  <section class="panel home-example">
+    <h2>Many wordings, one label</h2>
+    <p>Real text from <em>Vibrio cholerae</em> records, and the label FetchM gives it.</p>
+    <table>
+      <thead><tr><th scope="col">Field</th><th scope="col">As submitted</th><th scope="col">Standardized</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Host</th><td><q>Homo sapiens</q> <q>Homosapiens</q> <q>homo saliens</q></td><td><span class="kind kind-standardized">Homo sapiens</span></td></tr>
+        <tr><th scope="row">Sample</th><td><q>stool</q> <q>Stool, Clinical</q> <q>Faecal sample</q> <q>rice-water stool</q></td><td><span class="kind kind-standardized">feces/stool</span></td></tr>
+        <tr><th scope="row">Disease</th><td><q>Diarrhoea</q> <q>watery diarrhea</q> <q>diarheal</q></td><td><span class="kind kind-standardized">diarrheal disease</span></td></tr>
+      </tbody>
+    </table>
+    <p class="home-links"><a href="{{ url_for('global_insights') }}">See the whole collection in Global Insights</a> <a href="{{ url_for('column_guide_page') }}">What each column means</a></p>
+  </section>
+
+  <section class="home-cite">
+    <h2>How to cite</h2>
+    <p>Anik TA, Jensen PKM, Begum A. FetchM: Streamlining Genome and Metadata Integration for Bacterial Comparative Genomics. <em>Bioinformatics Advances</em>, 2026. doi: <a href="https://doi.org/10.1093/bioadv/vbag124" target="_blank" rel="noreferrer">10.1093/bioadv/vbag124</a>.</p>
   </section>
 </main>
 <script>
@@ -166,7 +155,7 @@
   }
 
   function taxonSourceLabel(item) {
-    if (item.source === "canonical") return `${item.rank_label || item.taxon_rank} · canonical inventory`;
+    if (item.source === "canonical") return `${item.rank_label || item.taxon_rank}`;
     if (item.source === "genus_metadata" && item.source_taxon_name) return `species in ${item.source_taxon_name} metadata`;
     return item.taxon_rank || "taxon";
   }
@@ -294,7 +283,7 @@
     hideWarning();
     requestAnimationFrame(() => {
       hideResults();
-      taxonSearchInput.blur();
+      metadataPageLink.focus({ preventScroll: true });
     });
   }
 
@@ -331,7 +320,7 @@
       button.setAttribute("aria-selected", "false");
       button.setAttribute("tabindex", "-1");
       const sourceLabel = taxonSourceLabel(item);
-      button.innerHTML = `<strong>${escapeHtml(item.species_name)} ${taxonLabelBadge(item)}</strong><span>${escapeHtml(sourceLabel)} · ${formatNumber(item.genome_count)} genomes</span>`;
+      button.innerHTML = `<strong>${escapeHtml(item.species_name)} ${taxonLabelBadge(item)}</strong><span>${escapeHtml(sourceLabel)} · ${formatNumber(item.genome_count)} genomes${item.note ? ` · ${escapeHtml(item.note)}` : ""}</span>`;
       button.addEventListener("mousedown", (event) => {
         event.preventDefault();
       });
@@ -375,7 +364,7 @@
       setActionLink(metadataPageLink, selected.metadata_url || `/taxa/${selected.id}/metadata`, true);
       setActionLink(sequenceLink, selected.sequence_url || (selected.id && selected.source !== "canonical" ? `/taxa/${selected.id}/sequences` : ""), Boolean(selected.sequence_url || (selected.id && selected.source !== "canonical")));
       selectedTaxonName.textContent = selected.species_name;
-      selectedTaxonMeta.textContent = `${taxonSourceLabel(selected)} · ${formatNumber(selected.genome_count)} genomes${selected.snapshot_id ? ` · Snapshot ${selected.snapshot_id}` : ""}`;
+      selectedTaxonMeta.textContent = `${taxonSourceLabel(selected)} · ${formatNumber(selected.genome_count)} genomes${selected.data_date ? ` · Data as of ${selected.data_date}` : ""}`;
       selectedTaxonStatus.textContent = selected.requires_prepare ? "Preparing" : "Metadata available";
       selectedTaxonCard.hidden = false;
     } else {
@@ -469,9 +458,9 @@
         const previousIndex = activeResultIndex < 0 ? currentMatches.length - 1 : activeResultIndex - 1;
         setActiveResult(previousIndex);
       }
-    } else if (event.key === "Enter" && !taxonSearchResults.hidden && activeResultIndex >= 0) {
+    } else if (event.key === "Enter" && !taxonSearchResults.hidden && currentMatches.length) {
       event.preventDefault();
-      chooseTaxon(currentMatches[activeResultIndex]);
+      chooseTaxon(currentMatches[Math.max(0, activeResultIndex)]);
     } else if (event.key === "Escape") {
       hideResults();
     }

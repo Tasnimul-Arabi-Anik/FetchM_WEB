@@ -77,11 +77,10 @@
   <div class="impact-meter">
     <div class="section-heading">
       <h3>{{ title }}</h3>
-      <span class="status completed">{{ row.standardized_usable_percent|default(0) }}% standardized</span>
     </div>
     <div class="impact-scale">
-      <div>
-        <span>Raw field present</span>
+      <div class="is-submitted">
+        <span>As submitted</span>
         <strong>{{ row.raw_usable_percent|default(0) }}%</strong>
         <i><b style="width: {{ row.raw_usable_percent|default(0) if row.raw_usable_percent|default(0) <= 100 else 100 }}%"></b></i>
       </div>
@@ -92,8 +91,8 @@
       </div>
     </div>
     <p class="job-meta">
-      {{ fmt(row.changed_mappings|default("not recorded")) }} raw values were mapped to a different standardized label;
-      {{ fmt(row.raw_only_records|default("not recorded")) }} raw records still need mapping or review.
+      {{ fmt(row.changed_mappings|default("not recorded")) }} submitted values got a label with other wording.
+      {{ fmt(row.raw_only_records|default("not recorded")) }} submitted values have no label.
     </p>
   </div>
 {% endmacro %}
@@ -130,12 +129,11 @@
       <p class="eyebrow">Figure {{ number }}</p>
       <h3>{{ figure.title }}</h3>
       <p class="figure-summary">{{ figure.interpretation_note|default("Repository-level summary generated from the current snapshot.", true) }}</p>
-      <p class="figure-denominator"><strong>Denominator</strong> {{ fmt(figure.denominator) }}{% if figure.denominator_note %} · {{ figure.denominator_note }}{% endif %} · Snapshot {{ summary.snapshot_id }}</p>
+      <p class="figure-denominator">Percentages are shares of {{ fmt(figure.denominator) }} genomes.</p>
       <details class="figure-legend">
         <summary>Full legend</summary>
         <p>{{ figure.legend|default(figure.interpretation_note, true) }}</p>
       </details>
-      <p class="insight-explain">Interpretation boundary: repository representation and metadata usability, not biological prevalence, incidence, clinical risk, or genome-quality pass/fail status.</p>
       <div class="file-list figure-downloads">
         {% if figure.source_data %}<a href="{{ download_url(figure.source_data) }}">CSV source data</a>{% endif %}
         {% if figure.files and figure.files.svg %}<a href="{{ download_url(figure.files.svg) }}">SVG</a>{% endif %}
@@ -755,22 +753,77 @@
       display: block;
     }
   }
+
+  /* One look with the report pages: flat panels, one bar colour, compact lists. */
+  .global-insights-page { gap: 24px; }
+  .signature-panel { background: var(--paper-strong); border-color: var(--line); }
+  .impact-meter, .story-card, .publication-figure { background: none; border-color: var(--line); border-radius: 16px; }
+  .impact-meter .section-heading { margin-bottom: .6rem; }
+  .impact-scale b, .insight-chart-track i, .insight-bar span { background: var(--accent); }
+  .impact-scale .is-submitted b { background: #a9763a; }
+  .insight-chart-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+  .insight-chart-row > strong { grid-row: 1; grid-column: 2; }
+  .insight-year-chart { border: 0; padding: 0; background: none; }
+  .insight-year-bar span { border-radius: 4px 4px 0 0; background: var(--accent); }
+  .insight-year-bar small { writing-mode: horizontal-tb; transform: none; font-size: .8rem; }
+  .article-nav { border-radius: 16px; box-shadow: none; }
+  .article-nav a { border-radius: 11px; font-weight: 650; }
+  .provenance-strip { gap: .4rem 1.6rem; margin-top: .6rem; }
+  .provenance-strip span { padding: 0; border: 0; background: none; }
+  .insight-hero-actions { margin-top: 1.1rem; }
+  .global-insights-page .insight-details.panel { padding: 0; }
+  .global-insights-page .insight-details + .insight-details { margin-top: -12px; }
+  .insight-details { background: var(--paper-strong); }
+  .insight-details summary, .insight-details summary span:first-child { color: var(--accent-strong); font-weight: 700; }
+  .insight-details summary .tag { padding: 0; border: 0; background: none; color: var(--muted); font-weight: 500; }
+  .insight-details-body { padding: 0 24px 24px; }
+  .detail-why { padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-soft); font-weight: 500; }
+  .insight-note { background: none; border-color: var(--line); }
+  .figure-denominator { padding: 0; background: none; color: var(--muted); }
+  .figure-legend { border: 0; background: none; }
+  .figure-legend summary { padding: .3rem 0; font-weight: 650; }
+  .figure-legend p { padding: .3rem 0 0; }
+  .publication-figure-media { align-self: start; border: 0; padding: 0; background: none; border-radius: 0; }
+  .global-insights-page .file-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .global-insights-page .file-list a { padding: .45rem .85rem; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; box-shadow: none; color: var(--accent-strong); font-weight: 600; font-size: .92rem; }
+  .global-insights-page .file-list a:hover { background: var(--accent-soft); }
+  .citation-box { padding: 0; border: 0; background: none; min-width: 0; }
+  .citation-box p, .summary-prose p, .copy-block-body p { overflow-wrap: anywhere; min-width: 0; }
+  .table-scroll table { min-width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .table-scroll th, .table-scroll td { padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .table-scroll thead th { color: var(--muted); font-size: .86rem; font-weight: 600; }
+  .table-scroll caption { padding-left: 0; }
+  .global-insights-page .grid > * { min-width: 0; }
+  @media (max-width: 760px) {
+    .limitations-grid { grid-template-columns: minmax(0, 1fr); }
+    .article-nav { box-shadow: var(--shadow-soft); }
+    .insight-year-chart { gap: 4px; }
+    .insight-year-bar { min-width: 0; }
+    .insight-year-bar small { font-size: .68rem; }
+  }
 </style>
 <main class="layout global-insights-page">
   <section class="panel insight-hero manuscript-hero" id="top">
     <p class="eyebrow">Global Insights</p>
     <h1>The public bacterial genome metadata landscape</h1>
-    <p class="lede">Repository representation, metadata completeness, and FetchM standardization across public bacterial assemblies.</p>
+    <p class="lede">What the public collection of bacterial genomes holds, how complete its metadata is, and what standardization adds.</p>
     {% if summary %}
       <div class="provenance-strip" aria-label="Snapshot provenance">
-        <span><strong>Snapshot</strong> {{ summary.snapshot_id }}</span>
-        <span><strong>Source</strong> {{ summary.methods.source_snapshot_id|default("not recorded", true) }}</span>
-        <span><strong>Assemblies</strong> {{ fmt(summary.overview.unique_assemblies) }}</span>
-        <span><strong>Generated</strong> {{ summary.generated_at }}</span>
-        <span><strong>App commit</strong> {{ summary.methods.app_commit|default("not recorded", true) }}</span>
-        <span><strong>Scientific QA</strong> {{ (summary.qa or {}).get("status", "legacy") }}</span>
-        <span><strong>Rules</strong> {{ ((summary.methods.source_sample_environment_provenance or {}).get("controlled_categories_sha256") or summary.methods.standardization_rule_version or "not recorded") }}</span>
+        <span><strong>Genomes</strong> {{ fmt(summary.overview.unique_assemblies) }}</span>
+        <span><strong>Data as of</strong> {{ readable_day(summary.methods.source_snapshot_id) or "not recorded" }}</span>
+        <span><strong>Page made on</strong> {{ readable_day(summary.generated_at) or "not recorded" }}</span>
       </div>
+      <details class="provenance-details">
+        <summary>Version details for citation</summary>
+        <dl>
+          <dt>Snapshot</dt><dd>{{ summary.snapshot_id }}</dd>
+          <dt>Genome list</dt><dd>{{ summary.methods.source_snapshot_id|default("not recorded", true) }}</dd>
+          <dt>Made at</dt><dd>{{ summary.generated_at }}</dd>
+          <dt>Labelling rules</dt><dd>{{ summary.methods.standardization_rule_version|default("not recorded", true) }}</dd>
+          <dt>Site version</dt><dd>{{ summary.methods.app_commit|default("not recorded", true) }}</dd>
+          <dt>Automatic checks</dt><dd>{{ (summary.qa or {}).get("status", "not recorded") }}{% if (summary.qa or {}).get("status") == "warning" %}: no person has validated a sample of the labels yet{% endif %}</dd>
+        </dl>
+      </details>
       <div class="insight-hero-actions">
         <a class="button-like" href="{{ download_url('summary.json') }}">Download report JSON</a>
         <button type="button" class="ghost" data-copy-target="copy-structured-summary">Copy structured summary</button>
@@ -842,12 +895,12 @@
           <span>have standardized country metadata</span>
         </article>
         <article>
-          <strong>Context first</strong>
-          <span>ambiguous values remain documented rather than forced</span>
+          <strong>{{ ns.source_comp.standardized_usable_percent|default("0") }}%</strong>
+          <span>have a standardized isolation source</span>
         </article>
       </div>
       <div class="summary-prose">
-        <p><strong>Dataset.</strong> {{ summary.manuscript.structured_dataset|default(summary.manuscript.dataset_overview, true) }}</p>
+        <p><strong>Dataset.</strong> {{ summary.manuscript.structured_dataset|default(summary.manuscript.dataset_overview, true)|replace("Snapshot " ~ summary.snapshot_id ~ " summarizes", "This page summarizes")|replace(" from source snapshot " ~ summary.methods.source_snapshot_id, " as of " ~ (readable_day(summary.methods.source_snapshot_id) or summary.methods.source_snapshot_id)) }}</p>
         <p><strong>Principal findings.</strong> {{ summary.manuscript.structured_principal_findings|default(summary.manuscript.metadata_completeness, true) }}</p>
         <p><strong>Interpretation.</strong> {{ summary.manuscript.structured_interpretation|default("These outputs describe repository composition and metadata usability, not biological prevalence.", true) }}</p>
         <p><strong>Limitations.</strong> {{ summary.manuscript.structured_limitations|default(summary.manuscript.limitations, true) }}</p>
@@ -857,14 +910,11 @@
 
     <section class="panel" id="findings">
       <h2>Principal findings</h2>
-      <h3>Global Snapshot</h3>
       <div class="metrics-grid">
-        <div class="metric-card"><strong>{{ fmt(summary.overview.unique_assemblies) }}</strong><span>Unique assemblies</span></div>
-        <div class="metric-card"><strong>{{ fmt(summary.overview.canonical_species_pages|default(summary.overview.species_observed)) }}</strong><span>Canonical species pages</span></div>
-        <div class="metric-card"><strong>{{ fmt(summary.overview.unresolved_species_level_label_pages|default(0)) }}</strong><span>Unresolved species-level labels</span></div>
+        <div class="metric-card"><strong>{{ fmt(summary.overview.canonical_species_observed|default(summary.overview.species_observed)) }}</strong><span>Named species</span></div>
+        <div class="metric-card"><strong>{{ fmt(summary.overview.unresolved_species_level_labels_observed|default(0)) }}</strong><span>Unresolved species-level labels</span></div>
         <div class="metric-card"><strong>{{ fmt(summary.overview.genera_observed) }}</strong><span>Observed genera</span></div>
         <div class="metric-card"><strong>{{ fmt(summary.overview.bioprojects_observed) }}</strong><span>BioProjects</span></div>
-        <div class="metric-card"><strong>{{ ns.country_comp.standardized_usable_percent|default("0") }}%</strong><span>Standardized country</span></div>
       </div>
       <p class="job-meta top-gap">{{ summary.methods.caution }}</p>
     </section>
@@ -872,12 +922,10 @@
     <section class="panel signature-panel">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Signature finding</p>
-          <h2>Metadata Standardization and Usability</h2>
+          <h2>What standardization adds</h2>
         </div>
-        <span class="status completed">latest snapshot</span>
       </div>
-      <p class="lede">A raw metadata field can be filled but still be too vague, inconsistent, or unmapped for reliable filtering. The standardized percentage shows records that FetchM mapped into an analysis-ready value.</p>
+      <p class="lede">A field can be filled in and still be too vague or uneven to filter by. "Standardized" counts the genomes with a label you can filter. It can be higher than "as submitted", because FetchM also reads related fields of the sample record.</p>
       <div class="impact-grid">
         {{ impact_meter(ns.country_comp, "Country") }}
         {{ impact_meter(ns.host_comp, "Host") }}
@@ -886,8 +934,7 @@
     </section>
 
     <section class="panel">
-      <p class="insight-kicker">Key findings</p>
-      <h2>Repository Representation and Sampling Bias</h2>
+      <h2>A few groups dominate the collection</h2>
       <div class="story-grid">
         <article class="story-card">
           <p class="eyebrow">Taxonomic concentration</p>
@@ -904,12 +951,12 @@
         <article class="story-card">
           <p class="eyebrow">Host and source skew</p>
           <strong>{{ top_host_category.percent if top_host_category else 0 }}%</strong>
-          <p>{% if top_host_category %}of assemblies are classified as {{ top_host_category.label|lower }}.{% else %}No host/source category summary is available.{% endif %}</p>
+          <p>{% if top_host_category %}of genomes come from the source category "{{ top_host_category.label }}".{% else %}No source category summary is available.{% endif %}</p>
           {{ compact_bar_chart(summary.host_source_bias.host_categories, "Category", 6) }}
         </article>
       </div>
       <p class="insight-explain top-gap">
-        These values describe repository representation, not biological abundance. Compact bars use percent of all assemblies, so bar length and printed percentage share the same denominator. Host/source groupings are heuristic descriptive summaries for repository-level exploration, not record-level controlled classifications.
+        Percentages are shares of all genomes. They describe what was sequenced and submitted, not what is common in nature.
       </p>
     </section>
 
@@ -921,7 +968,7 @@
         </div>
         <a class="ghost-link" href="#data">All downloads</a>
       </div>
-      <p class="insight-explain">These are existing generated publication figures from the current snapshot. They are displayed inline without animation; source data and production formats remain downloadable.</p>
+      <p class="insight-explain">Each figure can be downloaded as SVG, PDF or PNG, with the numbers behind it.</p>
       {% if summary.figure_exports %}
         <div class="figure-grid">
           {% for figure in summary.figure_exports[:5] %}
@@ -934,8 +981,7 @@
     </section>
 
     <section class="panel" id="limitations">
-      <p class="eyebrow">Interpretation boundaries</p>
-      <h2>What these results show, and what they do not show</h2>
+            <h2>What these results show, and what they do not show</h2>
       <div class="limitations-grid">
         <div>
           <h3>What these results show</h3>
@@ -970,7 +1016,7 @@
           <button type="button" class="ghost" data-collapse-details="true">Collapse all</button>
         </div>
       </div>
-      <p class="insight-explain">Supporting tables and figure-ready summaries are collapsed by default to keep the page readable. Expand only the analysis you need.</p>
+      <p class="insight-explain">Open the tables you need.</p>
     </section>
 
     <details class="panel insight-details analysis-detail" data-analysis-detail>

@@ -2430,8 +2430,8 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
             home = client.get("/")
             self.assertEqual(home.status_code, 200)
             home_html = home.data.decode("utf-8")
-            self.assertIn("Select your target species or genus", home_html)
-            self.assertIn("FetchM automatically standardizes genome metadata", home_html)
+            self.assertIn("Which bacteria are you looking for?", home_html)
+            self.assertIn("Many wordings, one label", home_html)
             self.assertIn("10.1093/bioadv/vbag124", home_html)
             self.assertIn("Examples</span>", home_html)
             self.assertIn("Browse taxa", home_html)
@@ -2446,12 +2446,15 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 ("/downloads", "Bulk downloads"),
                 ("/api", "Programmatic Access"),
                 ("/citation", "How to cite"),
-                ("/nar-readiness", "Submission checklist"),
                 ("/status", "Service status"),
             ]:
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200, path)
                 self.assertIn(phrase, response.data.decode("utf-8"), path)
+
+            # The journal checklist is for the authors, not for visitors.
+            checklist = client.get("/nar-readiness")
+            self.assertEqual((checklist.status_code, checklist.headers["Location"]), (302, "/about"))
 
             with client.session_transaction() as session:
                 session["_csrf_token"] = "token"
@@ -2495,7 +2498,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertIn("Aptos Display", css)
 
         base = Path(fetchm_app.app.root_path, "templates", "base.html").read_text(encoding="utf-8")
-        self.assertRegex(base, r"url_for\('static', filename='styles\.css', v='[^']+'\)")
+        self.assertRegex(base, r"url_for\('static', filename='styles\.css', v=asset_version\)")
         self.assertIn(">FetchM Web<", base)
 
     def test_sequence_pages_require_login_but_metadata_routes_are_public(self) -> None:

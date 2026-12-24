@@ -1,47 +1,134 @@
 (() => {
-  const {taxon, country, snapshot, total} = document.currentScript.dataset;
-  const slug = text => text.replace(/[^\p{L}\p{N}_.-]+/gu, "-").slice(0, 80);
+  const {taxon, country, date} = document.currentScript.dataset;
+  const slug = text => (text || "").replace(/[^\p{L}\p{N}_.-]+/gu, "-").slice(0, 80);
+  const narrow = window.matchMedia("(max-width: 620px)").matches;
+  const plotOf = shell => shell.querySelector(".plotly-graph-div");
+
   const activeTab = document.querySelector(".metadata-tabbar [aria-current]");
   if (activeTab && activeTab.parentElement.scrollWidth > activeTab.parentElement.clientWidth) {
     activeTab.parentElement.scrollLeft = activeTab.offsetLeft - 16;
   }
-  for (const shell of document.querySelectorAll(".plot-shell[data-figure]")) {
-    const chart = shell.querySelector(".plotly-graph-div");
-    if (!chart) continue;
-    const key = shell.dataset.figure;
-    if (key === "geography_map" && shell.clientWidth < 500) {
-      Plotly.relayout(chart, {height: 295, "margin.l": 4, "margin.r": 4, "margin.b": 4, "margin.t": 54});
+
+  // Long names take most of a phone screen, so they are cut shorter there. The full name stays in the hover box.
+  function fitToScreen(shell) {
+    const chart = plotOf(shell);
+    if (!chart || !chart.layout || shell.dataset.fitted) return;
+    shell.dataset.fitted = "true";
+    if (!narrow) return;
+    if (shell.dataset.figure === "geography_map") {
+      const height = Math.round(chart.clientWidth * 0.56) + 12;
+      chart.parentElement.style.height = height + "px";
+      Plotly.relayout(chart, {height, "coloraxis.showscale": false});
+      return;
     }
-    const filename = [taxon, country, key, snapshot].map(slug).join("_");
+    const labels = chart.layout.yaxis && chart.layout.yaxis.ticktext;
+    if (labels) {
+      Plotly.relayout(chart, {
+        "yaxis.ticktext": labels.map(text => text.length > 21 ? text.slice(0, 20).trimEnd() + "…" : text), "yaxis.tickfont.size": 12, "margin.r": 34, "xaxis.nticks": 3, "xaxis.tickangle": 0
+      });
+    }
+  }
+
+  function show(shell) {
+    shell.hidden = false;
+    const chart = plotOf(shell);
+    if (!chart) return;
+    Plotly.Plots.resize(chart);
+    fitToScreen(shell);
+  }
+
+  async function save(shell, format, status) {
+    const chart = plotOf(shell);
+    const width = 1200;
+    const height = Math.max(520, Math.round((chart.layout.height || 450) * 1.25));
+    // On the page the title stands above the chart; an image needs its own.
+    const layout = {
+      ...chart.layout, width, height, autosize: false, paper_bgcolor: "#ffffff",
+      title: {text: `${shell.dataset.title}: ${taxon}${country ? ", " + country : ""}`, x: 0.02, xanchor: "left", y: 0.97, yanchor: "top", font: {size: 20}},
+      margin: {...chart.layout.margin, t: 74, l: Math.max(20, chart.layout.margin.l || 0)}
+    };
+    status.textContent = "Preparing " + format.toUpperCase() + "…";
+    try {
+      await Plotly.downloadImage({data: chart.data, layout}, {format, width, height, scale: format === "png" ? 3 : 1, filename: [taxon, country, shell.dataset.figure, date].filter(Boolean).map(slug).join("_")});
+      status.textContent = "";
+    } catch {
+      status.textContent = "Could not save the image. Please try again.";
+    }
+  }
+
+  for (const shell of document.querySelectorAll(".plot-shell[data-figure]")) {
+    const chart = plotOf(shell);
+    if (!chart) continue;
+    const foot = document.createElement("div");
+    foot.className = "plot-foot";
+    const note = shell.querySelector(".plot-note");
     const tools = document.createElement("div");
     tools.className = "figure-tools";
     const status = document.createElement("span");
     status.setAttribute("role", "status");
-    const label = "Selected: " + Number(total).toLocaleString() + " genomes";
-    status.textContent = label;
     tools.append(status);
+    const trace = chart.data && chart.data[0];
+    const sizes = trace && trace.type === "bar" && trace.orientation === "h" && chart.data.length === 1 ? Array.from(trace.x) : [];
+    if (sizes.length > 2 && Math.max(...sizes) / Math.max(1, Math.min(...sizes)) >= 50) {
+      const log = document.createElement("button");
+      log.type = "button";
+      log.textContent = "Log scale";
+      log.title = "Makes small counts visible beside large ones";
+      log.setAttribute("aria-pressed", "false");
+      log.addEventListener("click", () => {
+        const on = log.getAttribute("aria-pressed") !== "true";
+        log.setAttribute("aria-pressed", String(on));
+        const top = Math.max(...sizes);
+        Plotly.relayout(chart, on
+          ? {"xaxis.type": "log", "xaxis.range": [Math.log10(0.7), Math.log10(top) * 1.12 + 0.1], "xaxis.dtick": 1, "xaxis.title.text": "Genomes (log scale)"}
+          : {"xaxis.type": "linear", "xaxis.range": [0, top * 1.12], "xaxis.dtick": null, "xaxis.title.text": "Genomes"});
+      });
+      tools.append(log);
+    }
     for (const format of ["png", "svg"]) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = format.toUpperCase();
-      button.setAttribute("aria-label", "Download " + key.replaceAll("_", " ") + " as " + button.textContent);
-      button.title = format === "png" ? "Download high-resolution PNG" : "Download SVG (WebGL points may be rasterized)";
-      button.addEventListener("click", async () => {
-        for (const b of tools.querySelectorAll("button")) b.disabled = true;
-        status.textContent = "Preparing " + button.textContent + "...";
-        try {
-          await Plotly.downloadImage(chart, {
-            format, filename, width: 1200, height: 760, scale: format === "png" ? 3 : 1
-          });
-          status.textContent = label;
-        } catch {
-          status.textContent = "Could not export. Retry or select another format.";
-        } finally {
-          for (const b of tools.querySelectorAll("button")) b.disabled = false;
-        }
-      });
+      button.setAttribute("aria-label", `Save the chart ${shell.dataset.title} as ${format.toUpperCase()}`);
+      button.addEventListener("click", () => save(shell, format, status));
       tools.append(button);
     }
-    shell.append(tools);
+    if (note) foot.append(note);
+    foot.append(tools);
+    shell.append(foot);
+    if (!shell.hidden && !shell.closest("details:not([open])")) fitToScreen(shell);
+  }
+
+  // An odd chart at the end takes the full row.
+  for (const columns of document.querySelectorAll(".chart-columns")) {
+    if (columns.children.length % 2) {
+      columns.lastElementChild.classList.add("is-wide");
+      columns.lastElementChild.querySelectorAll(".plot-shell:not([hidden])").forEach(show);
+    }
+  }
+
+  for (const panel of document.querySelectorAll("[data-chart]")) {
+    const shells = [...panel.querySelectorAll(".plot-shell")];
+    const choose = key => {
+      for (const shell of shells) if (shell.dataset.figure !== key) shell.hidden = true;
+      show(shells.find(shell => shell.dataset.figure === key));
+      for (const button of panel.querySelectorAll("[data-view-button]")) button.setAttribute("aria-pressed", String(button.dataset.viewButton === key));
+    };
+    for (const button of panel.querySelectorAll("[data-view-button]")) button.addEventListener("click", () => choose(button.dataset.viewButton));
+    const select = panel.querySelector("[data-view-select]");
+    if (select) {
+      select.value = shells[0].dataset.figure;
+      select.addEventListener("change", () => choose(select.value));
+    }
+  }
+
+  for (const details of document.querySelectorAll("[data-chart-details]")) {
+    details.addEventListener("toggle", () => {
+      if (details.open) details.querySelectorAll(".plot-shell:not([hidden])").forEach(show);
+    });
+  }
+
+  for (const select of document.querySelectorAll("select[data-submit]")) {
+    select.addEventListener("change", () => select.form.requestSubmit());
   }
 })();

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Column guide | FetchM{% endblock %}
+{% block meta_description %}What every column of a FetchM metadata download means, and which columns are standardized or as submitted.{% endblock %}
+{% block canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+{% block content %}
+<main class="public-page">
+  <section class="public-hero">
+    <p class="eyebrow">Downloads</p>
+    <h1>What the columns mean</h1>
+    <p class="lede">A metadata download has {{ total }} columns. The short version keeps {{ short_total }} of them: identifiers, values from NCBI and standardized labels. The full version adds the text as submitted and how each label was made.</p>
+    <ul class="kind-key">
+      <li><span class="kind kind-standardized">Standardized</span> a FetchM label, made by rules</li>
+      <li><span class="kind kind-as-submitted">As submitted</span> the submitter's own text, unchanged</li>
+      <li><span class="kind kind-method">Method</span> how a label was made</li>
+      <li><span class="kind kind-from-ncbi">From NCBI</span> assembly, annotation and taxonomy values</li>
+    </ul>
+    <p>Labels are made by rules and have no measured accuracy yet. Check the text as submitted before you draw conclusions from single genomes.</p>
+  </section>
+  {% for group, columns in groups %}
+  <section class="panel">
+    <h2>{{ group }}</h2>
+    <div class="genome-table column-table">
+      <table>
+        <caption class="visually-hidden">{{ group }} columns</caption>
+        <thead><tr><th scope="col">Column</th><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          {% for name, kind, text in columns %}<tr id="{{ name|replace(' ', '-') }}"><th scope="row"><code>{{ name }}</code></th><td><span class="kind kind-{{ kind|lower|replace(' ', '-') }}">{{ kind }}</span></td><td>{{ text }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+</main>
+{% endblock %}
