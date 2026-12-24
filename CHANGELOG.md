@@ -2,7 +2,7 @@
 
 What changed for people who use the data. Newest first. Every release that changes
 labels gets an entry here with its rule version, so a paper can say which labels it used.
-Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
+Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
 ## Prepared, not live: labels version 4
 
