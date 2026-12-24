@@ -13,9 +13,11 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import apply_managed_semantic_completion, normalize_managed_metadata_row, standardize_secondary_metadata
+from app import SPECIES_TSV_COLUMNS, apply_managed_semantic_completion, normalize_managed_metadata_row, restore_submitted_text, standardize_secondary_metadata
 from dataset_production_store import connect, seed_standardized_metadata_batch, standardized_metadata_coverage
 from global_insights.generator import standardization_rule_manifest
+from submitted_evidence import use_informative_text
+from submitted_record import RecordStore, rebuild_row
 from tools.host_standardization_monitoring import generate_host_monitoring
 from tools.label_archive import ArchiveError, prune_archives, save_archive
 
@@ -53,15 +55,23 @@ def restandardize_row(row: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def rebuild_and_standardize(item: tuple[dict[str, Any], dict[str, str] | None]) -> dict[str, Any]:
+    row, details = item
+    return restandardize_row(rebuild_row(row, details, assembly_columns=SPECIES_TSV_COLUMNS))
+
+
 def restandardize_secondary_row(row: dict[str, Any]) -> dict[str, Any]:
     host_standardization = {
         key: value for key, value in row.items()
         if key.startswith("Host_") or key in {"Host_SD", "Host_TaxID"}
     }
     normalized = dict(row)
-    normalized.update(standardize_secondary_metadata(row, host_standardization))
+    held = use_informative_text(normalized)
+    normalized.update(standardize_secondary_metadata(normalized, host_standardization))
     # Without this step the row would keep the generic labels that the full path replaces.
-    return apply_managed_semantic_completion(normalized)
+    normalized = apply_managed_semantic_completion(normalized)
+    restore_submitted_text(normalized, held)
+    return normalized
 
 
 def main() -> int:
@@ -76,7 +86,14 @@ def main() -> int:
         action="store_true",
         help="Recompute only source/sample/environment/site/disease fields while reusing host standardization.",
     )
+    parser.add_argument(
+        "--submitted-records",
+        default="",
+        help="SQLite file of tools/build_submitted_records.py. Replaces the stored submitted details with those of the genome's own NCBI record.",
+    )
     args = parser.parse_args()
+    if args.submitted_records and args.secondary_only:
+        parser.error("--submitted-records changes the submitted text, so it cannot reuse host labels (--secondary-only)")
     if not 1 <= args.batch_size <= 50000:
         parser.error("--batch-size must be between 1 and 50000")
     worker_default = int(os.environ.get("FETCHM_WEBAPP_CANONICAL_STANDARDIZATION_WORKERS", "10") or "10")
@@ -84,6 +101,8 @@ def main() -> int:
     rule_fingerprint = current_rule_fingerprint(args.rule_fingerprint or None)
     processed = updated = batches = 0
     last_accession = ""
+    records = RecordStore(args.submitted_records) if args.submitted_records else None
+    without_record = 0
     archive = None
     if not args.max_batches:
         # The run overwrites every label, so it does not start unless the current ones are saved.
@@ -102,6 +121,11 @@ def main() -> int:
                 break
             last_accession = str(payloads[-1].get("Assembly Accession") or last_accession)
             standardizer = restandardize_secondary_row if args.secondary_only else restandardize_row
+            if records is not None:
+                found = records.get([row["Assembly Accession"] for row in payloads])
+                without_record += len(payloads) - len(found)
+                payloads = [(row, found.get(row["Assembly Accession"])) for row in payloads]
+                standardizer = rebuild_and_standardize
             if executor is None or len(payloads) <= 1:
                 standardized = [standardizer(row) for row in payloads]
             else:
@@ -129,6 +153,8 @@ def main() -> int:
         "updated_rows": updated,
         "standardization_workers": workers,
         "secondary_only": bool(args.secondary_only),
+        "rebuilt_from_submitted_records": records is not None,
+        "genomes_without_submitted_record": without_record,
         **standardized_metadata_coverage(args.snapshot_id),
     }
     summary["host_standardization_monitoring"] = generate_host_monitoring(args.snapshot_id)

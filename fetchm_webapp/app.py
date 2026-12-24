@@ -57,6 +57,8 @@ from phrase_context import (
 from host_disease import finalize_host_disease
 from source_category import categorize_source
 from source_review import finalize_isolation_source
+from submitted_evidence import evidence_method, host_from_evidence, scientific_host, use_informative_text
+from submitted_record import EARLIER_HOST, full_date, location_detail
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
     QUALITY_PROFILES,
@@ -583,6 +585,8 @@ CANONICAL_METADATA_SYNC_ROW_LIMIT = int(os.environ.get("FETCHM_WEBAPP_CANONICAL_
 CANONICAL_METADATA_REPORTS_DIR = DATA_DIR / "canonical_metadata_reports"
 CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Geographic Location",
+    "Submitted Geographic Location",
+    "Location_Detail_SD",
     "Country",
     "Continent",
     "Subcontinent",
@@ -608,6 +612,7 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Isolation_Source_SD",
     "Source_Category_SD",
     "Source_Category_SD_Method",
+    "Source_Text_Field",
     "Sample Type",
     "Sample_Type_SD",
     "Isolation Site",
@@ -629,6 +634,9 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Environment Medium",
     "Environment_Medium_SD",
     "Collection Date",
+    "Submitted Collection Date",
+    "Collection_Date_SD",
+    "Collection_Date_Precision",
     "Collection_Date_Source",
     "Collection_Date_Evidence",
     "Collection_Date_Recovery_Status",
@@ -644,6 +652,21 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Taxonomy Species",
     "Taxonomy Source",
     "Taxonomy Resolution Status",
+    "Submitted Source Type",
+    "Submitted IFSAC Category",
+    "Submitted Attribute Package",
+    "Submitted Metagenome Source",
+    "Submitted Ontology Term",
+    "Submitted Habitat",
+    "Submitted Food Product",
+    "Submitted Animal Environment",
+    "Submitted Purpose of Sampling",
+    "Submitted Food Origin",
+    "Submitted Host Description",
+    "Submitted Host Age",
+    "Submitted Host Sex",
+    "Submitted Latitude Longitude",
+    "Submitted Package",
 ]
 CANONICAL_METADATA_CSV_COLUMNS = list(dict.fromkeys(SPECIES_TSV_COLUMNS + CANONICAL_METADATA_EXTRA_COLUMNS))
 
@@ -1895,6 +1918,10 @@ METADATA_STANDARDIZATION_OUTPUT_COLUMNS = (
     "Country_Confidence",
     "Country_Evidence",
     "Geo_Recovery_Status",
+    "Location_Detail_SD",
+    "Collection_Date_SD",
+    "Collection_Date_Precision",
+    "Source_Text_Field",
     }
 )
 
@@ -1954,6 +1981,14 @@ def apply_managed_semantic_completion(row: dict[str, Any]) -> dict[str, Any]:
     return complete(completed) if completed.get("Isolation_Source_SD") != before else completed
 
 
+def restore_submitted_text(row: dict[str, Any], held: Mapping[str, Any]) -> None:
+    """Undo use_informative_text, and name the laboratory form when nothing said what was sampled."""
+    row.update(held)
+    if "Sample Type" in held and not str(row.get("Sample_Type_SD") or "").strip():
+        labels = standardize_secondary_metadata({"Sample Type": held["Sample Type"]}, {})
+        row.update({column: labels[column] for column in SECONDARY_STANDARDIZATION_COLUMNS if column.startswith("Sample_Type_")})
+
+
 def normalize_managed_metadata_row(
     row: dict[str, Any],
     *,
@@ -1984,13 +2019,36 @@ def normalize_managed_metadata_row(
         return normalized, False
 
     normalized = harmonize_geography_metadata(harmonize_collection_date_metadata(normalized))
+    normalized["Location_Detail_SD"] = location_detail(normalized.get("Submitted Geographic Location"), normalized.get("Country"))
+    normalized["Collection_Date_SD"], normalized["Collection_Date_Precision"] = full_date(
+        normalized.get("Submitted Collection Date"), normalized.get("Collection Date")
+    )
+    held = use_informative_text(normalized)
     host_source_value = normalized.get("Host")
     host_standardization = standardize_host_metadata(normalized.get("Host"))
+    if not host_standardization.get("Host_TaxID") and not metadata_value_is_missing(normalized.get(EARLIER_HOST)):
+        earlier_host = standardize_host_metadata(normalized[EARLIER_HOST])
+        if earlier_host.get("Host_TaxID"):
+            host_standardization = {**earlier_host, "Host_SD_Method": "earlier_name"}
+    if metadata_value_is_missing(normalized.get("Host")):
+        scientific_name, found_in = scientific_host(normalized)
+        named = standardize_host_metadata(scientific_name) if scientific_name else {}
+        if named.get("Host_TaxID") and taxonkit_host_lineage(named["Host_TaxID"]).get("Host_Superkingdom") == "Eukaryota":
+            host_standardization = {**named, "Host_SD_Method": found_in, "Host_SD_Confidence": "medium"}
+            host_source_value = scientific_name
     if not host_standardization.get("Host_TaxID"):
         context_host_standardization = standardize_host_from_metadata_context(normalized)
         if context_host_standardization is not None:
             host_standardization = context_host_standardization
             host_source_value = context_host_standardization.get("_Host_Source_Value") or host_source_value
+    if not host_standardization.get("Host_TaxID") and metadata_value_is_missing(normalized.get("Host")):
+        named_host, named_in, evidence = host_from_evidence(normalized)
+        evidence_host = standardize_host_metadata(named_host) if named_host else {}
+        if evidence_host.get("Host_TaxID"):
+            host_standardization = {
+                **evidence_host, "Host_SD_Method": evidence_method(named_in), "Host_SD_Confidence": "medium",
+            }
+            host_source_value = evidence
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
         normalized[column] = host_standardization[column]
@@ -2006,6 +2064,7 @@ def normalize_managed_metadata_row(
         if anatomical_site:
             normalized["Host_Anatomical_Site_SD"] = anatomical_site
     normalized = apply_managed_semantic_completion(normalized)
+    restore_submitted_text(normalized, held)
     normalized[METADATA_STANDARDIZATION_INPUT_FINGERPRINT_COLUMN] = fingerprint
     normalized[METADATA_STANDARDIZATION_UPDATED_AT_COLUMN] = utc_now()
     return normalized, True

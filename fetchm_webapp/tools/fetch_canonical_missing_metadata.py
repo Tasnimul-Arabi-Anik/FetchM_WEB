@@ -27,50 +27,16 @@ from dataset_production_store import (
     standardized_metadata_coverage,
 )
 from global_insights.generator import standardization_rule_manifest
+from submitted_record import submitted_details
 from tools.host_standardization_monitoring import generate_host_monitoring
 from tools.canonical_retry import retry_delay
 from tools.label_archive import ArchiveError, prune_archives, save_archive
 
 API_BASE = "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession"
-ATTRIBUTE_COLUMNS = {
-    "host": "Host",
-    "isolation_source": "Isolation Source",
-    "collection_date": "Collection Date",
-    "geo_loc_name": "Geographic Location",
-    "sample_type": "Sample Type",
-    "env_package": "BioSample ENV Package",
-    "env_broad_scale": "BioSample ENV Broad Scale",
-    "env_local_scale": "BioSample ENV Local Scale",
-    "env_medium": "BioSample ENV Medium",
-    "env_material": "BioSample ENV Material",
-    "host_disease": "BioSample Host Disease",
-}
-
-
-def biosample_attributes(biosample: dict[str, Any]) -> dict[str, str]:
-    attributes: dict[str, str] = {}
-    for item in biosample.get("attributes", []) or []:
-        if not isinstance(item, dict):
-            continue
-        key = str(item.get("name") or "").strip().lower()
-        value = str(item.get("value") or "").strip()
-        if key and value:
-            attributes[key] = value
-    return attributes
-
 
 def standardizable_row(report: dict[str, Any]) -> dict[str, Any]:
     row = build_species_tsv_row(report)
-    biosample = ((report.get("assembly_info") or {}).get("biosample") or {})
-    attributes = biosample_attributes(biosample)
-    for source, target in ATTRIBUTE_COLUMNS.items():
-        value = biosample.get(source) or attributes.get(source)
-        if value not in (None, ""):
-            row[target] = value
-    description = biosample.get("description") or {}
-    if isinstance(description, dict):
-        row["BioSample Title"] = description.get("title")
-        row["BioSample Description"] = description.get("comment") or description.get("title")
+    row.update(submitted_details((report.get("assembly_info") or {}).get("biosample") or {}))
     normalized, _ = normalize_managed_metadata_row(row, force_standardization=True)
     return normalized
 
