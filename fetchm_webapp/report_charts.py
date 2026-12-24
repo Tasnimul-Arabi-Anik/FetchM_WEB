@@ -176,12 +176,12 @@ PLACE_POINTS = {
     "Maldives": (3.2, 73.2), "Malta": (35.9, 14.4), "Marshall Islands": (7.1, 171.2), "Mayotte": (-12.8, 45.2), "Mediterranean Sea": (35, 18), "Micronesia": (6.9, 158.2),
     "Montserrat": (16.7, -62.2), "North Sea": (56, 3), "Northern Mariana Islands": (15.2, 145.7), "Pacific Ocean": (5, -150), "Palau": (7.5, 134.6), "Palmyra Atoll": (5.9, -162.1),
     "Saint Kitts and Nevis": (17.3, -62.7), "Saint Lucia": (13.9, -61.0), "Saint Martin": (18.1, -63.1), "Saint Vincent and the Grenadines": (13.2, -61.2), "Seychelles": (-4.7, 55.5),
-    "Singapore": (1.35, 103.8), "Sint Maarten": (18.0, -63.1), "Southern Ocean": (-57, 20), "Tasman Sea": (-38, 160), "Tonga": (-21.2, -175.2), "Turks and Caicos Islands": (21.8, -71.8),
+    "Singapore": (1.35, 103.8), "Sint Maarten": (18.0, -63.1), "Southern Ocean": (-57, 20), "Soviet Union": (55.8, 37.6), "Tasman Sea": (-38, 160), "Tonga": (-21.2, -175.2), "Turks and Caicos Islands": (21.8, -71.8),
     "Virgin Islands": (18.3, -64.9), "Wallis and Futuna": (-13.3, -176.2), "Yugoslavia": (44.0, 20.0),
 }
 # The map library does not know these current names, or has no place for them.
 MAP_NAMES = {"Eswatini": "Swaziland"}
-NOT_ON_MAP = {"Northern Asia"}
+NOT_ON_MAP: set[str] = set()
 
 
 def country_map(counts: list[tuple[str, int]], *, title: str) -> go.Figure:

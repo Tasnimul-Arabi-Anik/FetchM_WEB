@@ -4,6 +4,18 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live: countries and regions
+
+Changes labels, so it needs a new rule version. Tried on all 3,832,506 live genomes without writing: 500 genomes get another country, nothing else changes.
+
+- "USSR" is **Soviet Union** (134 genomes). It was "Northern Asia".
+- "Korea" is **South Korea** (285). It was North Korea, also for Seoul and Busan. "North Korea" written out stays.
+- "Borneo: Sabah" is Malaysia (55; was unknown). "Georgia: Atlanta" is the United States (26; was the country Georgia).
+- Russia and the Soviet Union are in Europe, Eastern Europe, as in the United Nations list M49 (17,969 genomes). They were in Asia.
+- One spelling for South-eastern Asia (72,640 genomes had the other).
+
+The labels of version 3 were checked on random samples: `docs/LABEL_ACCURACY_RESULTS.md`.
+
 ## 2026-12-25, night: sequences straight from NCBI, a map, and one page for all genomes
 
 Code `87103ed`, live since 03:42. The labels do not change (rule version `sha256:1e075a1e2acabf21`).

@@ -6787,7 +6787,7 @@ REVIEWED_SECONDARY_GEO_VALUES = {
     "usa": "United States",
     "soil around the arctic ocean": "Arctic Ocean",
     "blood - animal united kingdom": "United Kingdom",
-    "soil, moscow, ussr": "Northern Asia",
+    "soil, moscow, ussr": "Soviet Union",
     "gulf of mexico": "Mexico",
     "seawater off the coast of georgia": "Georgia",
     "arctic ocean sediment": "Arctic Ocean",
@@ -6938,6 +6938,10 @@ def recover_secondary_geography(row: Mapping[str, Any]) -> tuple[str, str, str, 
 
 def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
     normalized = dict(row)
+    # The place as submitted decides. A stored country may have been made with older rules.
+    submitted_country = extract_country(normalized.get("Submitted Geographic Location") or None)
+    if submitted_country:
+        normalized["Country"] = submitted_country
     country = normalize_country_candidate(normalized.get("Country"))
     country_source = "Country" if country else ""
     country_confidence = "trusted" if country_source else ""

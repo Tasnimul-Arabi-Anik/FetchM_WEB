@@ -1559,14 +1559,14 @@ COUNTRY_MAPPING = {
     "Bahrain": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Bangladesh": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "Bhutan": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
-    "Brunei": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
-    "Cambodia": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Brunei": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
+    "Cambodia": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "China": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
     "Hong Kong": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
     "Cyprus": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Georgia": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "India": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
-    "Indonesia": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Indonesia": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Iran": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "Iraq": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Israel": {"Continent": "Asia", "Subcontinent": "Western Asia"},
@@ -1575,35 +1575,33 @@ COUNTRY_MAPPING = {
     "Kazakhstan": {"Continent": "Asia", "Subcontinent": "Central Asia"},
     "Kuwait": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Kyrgyzstan": {"Continent": "Asia", "Subcontinent": "Central Asia"},
-    "Laos": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Laos": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Lebanon": {"Continent": "Asia", "Subcontinent": "Western Asia"},
-    "Malaysia": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Malaysia": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Maldives": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "Mongolia": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
-    "Myanmar": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Myanmar": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Nepal": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "North Korea": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
-    "Northern Asia": {"Continent": "Asia", "Subcontinent": "Northern Asia"},
     "Oman": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Pakistan": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "Palestine": {"Continent": "Asia", "Subcontinent": "Western Asia"},
-    "Philippines": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Philippines": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Qatar": {"Continent": "Asia", "Subcontinent": "Western Asia"},
-    "Russia": {"Continent": "Asia", "Subcontinent": "Northern Asia"},
     "Saudi Arabia": {"Continent": "Asia", "Subcontinent": "Western Asia"},
-    "Singapore": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Singapore": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "South Korea": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
     "Sri Lanka": {"Continent": "Asia", "Subcontinent": "Southern Asia"},
     "Syria": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Tajikistan": {"Continent": "Asia", "Subcontinent": "Central Asia"},
-    "Thailand": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
-    "Timor-Leste": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Thailand": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
+    "Timor-Leste": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Taiwan": {"Continent": "Asia", "Subcontinent": "Eastern Asia"},
     "Turkey": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Turkmenistan": {"Continent": "Asia", "Subcontinent": "Central Asia"},
     "United Arab Emirates": {"Continent": "Asia", "Subcontinent": "Western Asia"},
     "Uzbekistan": {"Continent": "Asia", "Subcontinent": "Central Asia"},
-    "Vietnam": {"Continent": "Asia", "Subcontinent": "South-Eastern Asia"},
+    "Vietnam": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
     "Yemen": {"Continent": "Asia", "Subcontinent": "Western Asia"},
 
     # Europe (44 countries)
@@ -1611,6 +1609,9 @@ COUNTRY_MAPPING = {
     "Andorra": {"Continent": "Europe", "Subcontinent": "Southern Europe"},
     "Austria": {"Continent": "Europe", "Subcontinent": "Western Europe"},
     "Belarus": {"Continent": "Europe", "Subcontinent": "Eastern Europe"},
+    # The United Nations list (M49) places Russia in Eastern Europe. Its Asian part has no entry of its own.
+    "Russia": {"Continent": "Europe", "Subcontinent": "Eastern Europe"},
+    "Soviet Union": {"Continent": "Europe", "Subcontinent": "Eastern Europe"},
     "Belgium": {"Continent": "Europe", "Subcontinent": "Western Europe"},
     "Bosnia and Herzegovina": {"Continent": "Europe", "Subcontinent": "Southern Europe"},
     "Bulgaria": {"Continent": "Europe", "Subcontinent": "Eastern Europe"},
@@ -1713,8 +1714,12 @@ ALIASES = {
     "Banglade": "Bangladesh",
     "Czechia": "Czech Republic",
     "USA": "United States",
-    "USSR": "Northern Asia",
-    "Korea": "North Korea",
+    "USSR": "Soviet Union",
+    "U.S.S.R.": "Soviet Union",
+    # The label of the Soviet Union until version 3.
+    "Northern Asia": "Soviet Union",
+    # Every record that writes "Korea:" and a place names a place in the south. The north is always written out.
+    "Korea": "South Korea",
     "UK": "United Kingdom",
     "U.K.": "United Kingdom",
     "U.S.": "United States",
@@ -1866,13 +1871,21 @@ def normalize_country_name(country):
     # If no match found, return a normalized title-cased string.
     return normalize_title_case(country)
 
+# "Georgia: Atlanta" is the state, "Georgia: Tbilisi" the country.
+US_STATE_OF_GEORGIA = re.compile(r"\b(?:USA|United States|Atlanta|Athens|Savannah)\b", re.IGNORECASE)
+
+
 def extract_country(geo_location):
     """Extract country name from Geographic Location"""
     if pd.isna(geo_location) or geo_location in {STATUS_ABSENT, STATUS_UNKNOWN}:
         return None
     # Handle cases like "USA: New York" or "United States: California"
-    raw_country = geo_location.split(":")[0].strip()
-    country = normalize_country_name(raw_country)
+    raw_country, _, place = geo_location.partition(":")
+    country = normalize_country_name(raw_country.strip())
+    if country == "Georgia" and US_STATE_OF_GEORGIA.search(place):
+        return "United States"
+    if raw_country.strip().lower() == "borneo" and re.search(r"\b(?:sabah|sarawak)\b", place, re.IGNORECASE):
+        return "Malaysia"
     return country if country in COUNTRY_MAPPING else None
 
 def add_geo_columns(df):
