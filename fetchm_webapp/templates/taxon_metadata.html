@@ -607,28 +607,28 @@
     <section class="panel">
       {% if analysis.plots.year_length_scatter %}
         <div data-figure="year_length_scatter" class="plot-shell">{{ analysis.plots.year_length_scatter.html|safe }}</div>
-        <p class="figure-caption">Assembly sequence length across collection time, with a trend line and correlation statistics embedded in the figure.</p>
+        <p class="figure-caption">Assembly sequence length across collection time, with a trend line and correlation statistics embedded in the figure. In large taxa, genomes with the same year and a similar value share one square, and its colour shows how many there are.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_total_scatter %}
         <div data-figure="year_gene_total_scatter" class="plot-shell">{{ analysis.plots.year_gene_total_scatter.html|safe }}</div>
-        <p class="figure-caption">Total annotated gene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
+        <p class="figure-caption">Total annotated gene counts across collection time, with a trend line and correlation statistics embedded in the figure. In large taxa, genomes with the same year and a similar value share one square, and its colour shows how many there are.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_protein_scatter %}
         <div data-figure="year_gene_protein_scatter" class="plot-shell">{{ analysis.plots.year_gene_protein_scatter.html|safe }}</div>
-        <p class="figure-caption">Protein-coding gene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
+        <p class="figure-caption">Protein-coding gene counts across collection time, with a trend line and correlation statistics embedded in the figure. In large taxa, genomes with the same year and a similar value share one square, and its colour shows how many there are.</p>
       {% endif %}
     </section>
 
     <section class="panel">
       {% if analysis.plots.year_gene_pseudo_scatter %}
         <div data-figure="year_gene_pseudo_scatter" class="plot-shell">{{ analysis.plots.year_gene_pseudo_scatter.html|safe }}</div>
-        <p class="figure-caption">Pseudogene counts across collection time, with a trend line and correlation statistics embedded in the figure.</p>
+        <p class="figure-caption">Pseudogene counts across collection time, with a trend line and correlation statistics embedded in the figure. In large taxa, genomes with the same year and a similar value share one square, and its colour shows how many there are.</p>
       {% endif %}
     </section>
   {% elif active_section == "quality" %}
