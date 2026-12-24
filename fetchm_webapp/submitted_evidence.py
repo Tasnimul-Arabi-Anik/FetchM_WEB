@@ -11,9 +11,6 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping
 
-HOST_COLUMNS = ("Submitted Source Type", "Submitted IFSAC Category", "Submitted Metagenome Source", "Environment Medium", "Environment (Local Scale)",
-                "Environment (Broad Scale)", "Submitted Package")
-
 _BODY = (
     r"(?:gut|gastrointestinal|intestin\w*|digestive|f(?:a)?eces|f(?:a)?ecal|stool|c(?:a)?ec\w*|colon|rumen|rectal|cloaca\w*|oral|mouth|saliva|dental|skin|nasal|nasopharyn\w*|"
     r"respiratory|lung|airway|vagina\w*|urogenital|urin\w*|milk|blood|wound|tissue|digesta)"
@@ -111,6 +108,8 @@ def ifsac_source(category: str, source_type: str) -> str:
         if "animal feed" in category:
             return "animal feed"
         return "water (type not stated)" if "water" in category else "soil/terrestrial environment" if "soil" in category else "environmental material"
+    if source_type == "food" and re.search(r"\bmilk\b|\bcheeses?\b|\byogh?urt\b", category):
+        return "dairy food"
     foods = [label for label, pattern in _IFSAC_FOODS if pattern.search(category)]
     if source_type == "animal":
         return "animal feed" if foods == ["animal feed"] else ""
@@ -124,7 +123,7 @@ _NO_SETTING = re.compile(
     r"^(?:(?:the )?(?:terrestrial|anthropogenic(?: terrestrial)?|temperate|tropical|natural|outdoor|bacteria\w*|organic|mixed|biome|environmental?(?: system| material)?|"
     r"laboratory|culture|host|host[- ]associated|animal[- ]associated|human[- ]associated)(?: habitat| biome| environment| metagenome)?|metagenome|sample|isolate|strain)$"
 )
-_MATERIAL = re.compile(rf"\b{_BODY}\b|\b(?:sputum|pus|abscess|swab|mucus|mucosa|hemolymph|biopsy|bile|gills?|digestive tract)\b")
+_MATERIAL = re.compile(rf"\b{_BODY}\b|\b(?:sputum|pus|abscess|swab|mucus|mucosa|hemolymph|biopsy|bile|gills?|ulcers?|lesions?|digestive tract)\b")
 _HOST_WORDS = re.compile(r"\b(?:host|animal|insect|fish|coral|sponge|termite|bee|beetle|mosquito|tick|nematode|mollusc|invertebrate|bird|mammal)[- ]?(?:associated|metagenome|habitat)?\b")
 _PLANT_WORDS = re.compile(r"\b(?:plants?|rhizosphere|phyllosphere|root nodules?|roots?|leaf|leaves|endosphere|seeds?|stems?)\b")
 _PACKAGE_CATEGORY = {
@@ -150,6 +149,9 @@ def source_substitute(row: Mapping[str, Any]) -> tuple[str, str]:
     Many records name the specimen only as the environment medium ("faeces") or local scale ("blood").
     """
     if not re.sub(r"[\W_]", "", str(row.get("Isolation Source") or "")) or str(row.get("Isolation Source")).lower() in {"absent", "unknown", "missing"}:
+        sample = _clean(row.get("Sample Type"))
+        if not is_laboratory_form(sample) and (_MATERIAL.search(sample) or re.search(r"\bclinical (?:sample|specimen|isolate|swab)s?\b", sample)):
+            return "Sample Type", sample
         for column, text in environment_texts(row):
             if column in ("Environment Medium", "Environment (Local Scale)") and _MATERIAL.search(text) and not _NOT_THE_HOST.search(text):
                 return column, text

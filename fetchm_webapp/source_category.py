@@ -500,7 +500,7 @@ def _host_material(row: Mapping[str, Any], kind: str) -> str:
 _AMBIGUOUS = re.compile(r"^(?:canal|livestock|poultry|core|surface|pool|well|farm|bay|spring|gulf)$")
 _RETAIL_PLACE = re.compile(r"\b(?:retail|deli|supermarkets?|grocery|wholesale|(?:wet|live|food|fish|meat|farmers?) markets?|commercial kitchen|food producing|food production|food industry|milk filter)\b")
 _FOOD_TEXT = (
-    (re.compile(r"\b(?:raw|pasteuri[sz]ed|bulk tank|uht|tank|skim|powdered|2% fat|whole|dairy)[- ]milk\b|\bbulk milk tank\b|\b(?:cheese|yogh?urt|kurut|butter|ice cream)\b|^cream$"), "dairy food"),
+    (re.compile(r"\b(?:raw|pasteuri[sz]ed|bulk tank|uht|tank|skim|powdered|2% fat|whole|dairy)(?: \w+)?[- ]milk\b|\bbulk milk tank\b|\b(?:cheese|yogh?urt|kurut|butter|ice cream)\b|^cream$"), "dairy food"),
     (re.compile(r"\b(?:natto|doenjang|kimchi|sourdough|vinegar|wine|beer|pickles?|pickled|sauerkraut|miso|soy sauce|kombucha|daqu|baijiu|fermented|starter culture)\b"), "fermented food/beverage"),
     (re.compile(r"^(?:leafy greens?|salad|spices?)$"), "plant/produce food product"),
     (re.compile(r"\b(?:sheep|goat|lamb|camel|horse) meat\b|\bmashed product\b"), "meat product"),
@@ -524,6 +524,9 @@ def _setting_of(row: Mapping[str, Any], text: str) -> str:
         return BUILT
     medium = "sediment" if re.search(r"\b(?:sediments?|mud)\b", text) else "water" if re.search(r"\b(?:water|aquatic)\b", text) else ""
     place = environment_label({**row, "Isolation Source": text, "Environment_Medium_SD": row.get("Environment_Medium_SD") or medium})
+    if place == AGRICULTURAL and not re.search(r"\b(?:farm\w*|barns?|litter|hatchery|manure|slurry|troughs?|swabs?|feedlots?|houses?|pens?|aquaculture|fields?|coops?)\b", text):
+        # "Broiler" names the bird, not the farm.
+        return ""
     return "" if place == ENVIRONMENT else place
 
 
@@ -544,7 +547,7 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
             continue
         if label := _setting_of({}, text):
             return label, "source_text"
-        if (_MATERIAL.search(text) or (kind and _ANIMAL_PART.search(text))) and not re.search(r"\bmilk\b", text) and not _SURROUNDINGS.search(text) and not _NOT_THE_HOST.search(text):
+        if (_MATERIAL.search(text) or (kind and _ANIMAL_PART.search(text))) and (kind == "human" or not re.search(r"\bmilk\b", text)) and not _SURROUNDINGS.search(text) and not _NOT_THE_HOST.search(text):
             return _host_material(row, kind), "source_text"
         if re.search(r"\b(?:alga|algae|lichens?|seaweeds?)\b", text) and not kind and not _SURROUNDINGS.search(text):
             return OTHER_HOST, "source_text"
