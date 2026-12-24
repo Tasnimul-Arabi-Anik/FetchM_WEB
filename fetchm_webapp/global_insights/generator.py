@@ -905,6 +905,8 @@ def standardization_rule_manifest() -> dict[str, Any]:
     root = standardization_root()
     rule_files = [
         root / "host_synonyms.csv",
+        root / "host_taxid_corrections.csv",
+        root / "ontology_code_names.csv",
         root / "host_negative_rules.csv",
         root / "host_context_rules.csv",
         root / "host_microbial_allowlist.csv",

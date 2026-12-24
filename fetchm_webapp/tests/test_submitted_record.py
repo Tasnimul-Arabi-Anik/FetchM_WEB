@@ -173,6 +173,18 @@ class Evidence(unittest.TestCase):
         self.assertEqual(("feces/stool", "Bacterial isolate"), (row["Sample_Type_SD"], row["Sample Type"]))
         self.assertTrue(standardized(biosample(sample_type="cell culture"))["Sample_Type_SD"])
 
+    def test_answers_of_the_blind_check(self):
+        self.check(("", "animal-associated material", "Animal", "submitted_metagenome_source"), metagenome_source="sponge metagenome", env_medium="organic material")
+        self.check(("Homo sapiens", "", "Human", "host_only"), source_type="human", isolation_source="Isolated Organism")
+        self.check(("Homo sapiens", "human clinical material", "Human", "isolation_source"), host="Homo sapiens", host_disease="hospital acquired infection")
+        self.check(("Syngnathus typhle", "", "Animal", "host_only"), host="Syngnathus typhle", isolation_source="Kiel Fjord")
+        self.assertEqual("", standardized(biosample(env_medium="fecal material"))["Environment_Medium_SD"])
+
+    def test_host_taxids_belong_to_their_names(self):
+        for host, taxid in (("wombat", "9338"), ("squid", "215450"), ("mussel", "6547"), ("Dictyota", "2875"), ("Cowpea", "3917")):
+            self.assertEqual(taxid, standardized(biosample(host=host))["Host_TaxID"], host)
+        self.assertEqual("", standardized(biosample(host="plankton"))["Host_TaxID"])
+
     def test_an_institute_is_not_a_host(self):
         self.assertEqual("", standardized(biosample(host="diphtheria Nat. Ref. Center, Institut Pasteur, Paris"))["Source_Category_SD"])
 

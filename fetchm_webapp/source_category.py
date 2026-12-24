@@ -222,6 +222,8 @@ def environment_label(row: Mapping[str, Any]) -> str:
     text = f"{source} ; {fields}"
     medium = str(row.get("Environment_Medium_SD") or "").strip()
     broad = str(row.get("Environment_Broad_Scale_SD") or "").strip()
+    if broad == "marine environment" and _text(row, "Environment (Broad Scale)") == "algae metagenome":
+        broad = ""
     if medium == "laboratory" or (broad == "laboratory environment" and not medium):
         return ENGINEERED if _REACTOR_TEXT.search(source) else LABORATORY
     if "kefir" in source:
@@ -350,6 +352,11 @@ def correct_contradiction(row: Mapping[str, Any], label: str, raw: str, kind: st
     environmental = category in {"Natural environment", "Wastewater and engineered", "Environment type not stated"}
     if _VESSEL.search(raw) and not kind and (label == COMBINED or (label == FOOD_PROCESSING and re.search(r"\b(?:anammox|nitritation)\b", raw))):
         return ENGINEERED, "environment_split"
+    if label == "healthcare facility" and not raw and "hospital" in _text(row, "Host Disease") and kind:
+        return (human_status(row) if kind == "human" else ANIMAL_CLINICAL), "clinical_evidence_split"
+    if label == "culture" and kind:
+        # "Broth" and "isolated organism" name a laboratory step.
+        return "", "host_is_the_source"
     if environmental and kind and not raw:
         # Only the environment fields named this place; the source of the isolate is the host.
         return "", "host_is_the_source"
@@ -571,6 +578,11 @@ def evidence_label(row: Mapping[str, Any]) -> tuple[str, str]:
     if any(re.fullmatch(r"foods?(?: source| product| biome| sample)?|foodstuffs?|ready-to-eat foods?", text) for _, text in fields):
         named = ifsac_source(" ".join(text for _, text in fields), "food")
         return named or "food/food product", evidence_method(fields[0][0])
+    metagenome = _clean(row.get("Submitted Metagenome Source"))
+    if not kind and re.fullmatch(r"(?:marine )?(?:alga\w*|seaweed|lichen|ciliate|diatom|dinoflagellate|fungus) metagenome", metagenome):
+        return OTHER_HOST, evidence_method("Submitted Metagenome Source")
+    if not kind and re.fullmatch(r"(?:insect|fish|coral|sponge|termite|bee|beetle|mosquito|tick|nematode|mollusc|invertebrate|bird|mammal|crustacean|shrimp|oyster|mussel)s?(?: gut)? metagenome", metagenome):
+        return ANIMAL, evidence_method("Submitted Metagenome Source")
     for column, text in fields:
         method = evidence_method(column)
         surroundings = _NOT_THE_HOST.search(text)
@@ -617,6 +629,17 @@ def source_category(row: Mapping[str, Any]) -> tuple[str, str]:
     ):
         return "", "animal_or_food_not_stated"
     return category, "host_only"
+
+
+def finalize_environment_medium(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[str, str]) -> None:
+    """"Fecal material" is a specimen, not an environmental material; "stream" is fresh water."""
+    if str(row.get("Environment_Medium_SD") or "") not in {ENVIRONMENT, "environmental sample"}:
+        return
+    submitted = re.sub(r"\[?(?:envo|uberon)[:_ ]*\d+\]?", " ", _text(row, "Environment Medium")).strip()
+    if _MATERIAL.search(submitted) and not _NOT_THE_HOST.search(submitted):
+        _set(row, "Environment_Medium_SD", "", "host_specimen_is_not_a_medium", broad, ontology_ids)
+    elif re.fullmatch(r"(?:streams?|rivers?|lakes?|ponds?|creeks?)(?: water)?", submitted):
+        _set(row, "Environment_Medium_SD", "freshwater", "environment_split", broad, ontology_ids)
 
 
 def categorize_source(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[str, str]) -> None:
