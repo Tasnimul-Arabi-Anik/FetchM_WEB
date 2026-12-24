@@ -7,7 +7,7 @@ Dates are Bangladesh time. Earlier detailed notes: `docs/releases/`.
 ## Prepared, not live
 
 **Isolation-source labels**
-- New broad level, `Source_Category_SD` (12 groups), with `Source_Category_SD_Method` saying what it rests on. See `docs/ISOLATION_SOURCE_CATEGORIES.md`.
+- New broad level, `Source_Category_SD` (12 groups), with `Source_Category_SD_Method` saying what it rests on. See `fetchm_webapp/docs/ISOLATION_SOURCE_CATEGORIES.md`.
 - Human sources are split into clinical, non-clinical and clinical status not stated. Environmental material is split into marine, freshwater, soil, wastewater, groundwater and geothermal.
 - Stomach samples are labelled gastric tissue. Wrong labels found across species are corrected, for example foods and places that were called clinical.
 - About 2.25 million of 3.83 million genomes change in at least one field, mostly to a new label name. Saved filters that use "clinical/host-associated material" or "environmental material" will return fewer genomes.
