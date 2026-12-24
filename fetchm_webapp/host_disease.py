@@ -35,8 +35,8 @@ _INFECTION = r"(?:infections?|infected|infecti?on|disease|abscess(?:es)?)"
 # Ordered: a longer or more specific name is taken out of the text before a shorter one is tried.
 _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     # Named infections
-    (r"\binvasive pneumococcal\b(?: disease| infections?)?|\bipd\b", "invasive pneumococcal disease"),
-    (r"\bpneumococcal (?:disease|infections?|pneumonia)\b", "pneumococcal infection"),
+    (r"(?<!non )\binvasive pneumococcal\b(?: disease| infections?)?|(?<!non )\bipd\b", "invasive pneumococcal disease"),
+    (r"\bpn(?:eu|e)moc+oc+al (?:disease|infections?|pneumonia)\b", "pneumococcal infection"),
     (r"\binvasive (?:group a strep\w*|gas)\b(?: disease| infections?)?|\bigas\b", "invasive group A streptococcal disease"),
     (r"\bgroup a strep\w* (?:disease|infections?)\b", "group A streptococcal infection"),
     (r"\bgroup b strep\w* (?:disease|infections?)\b", "group B streptococcal infection"),
@@ -54,10 +54,15 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\btyphoid(?: fever)?\b|\benteric fever\b", "typhoid fever"),
     (r"\b(?:fowl|avian|duck|chicken|poultry) cholera\b", "fowl cholera"),
     (r"\bcholera\b", "cholera"),
-    (r"\bshigellosis\b|\bbacillary dysentery\b", "shigellosis"),
+    (r"\bshigellosis?\b|\bbacillary dysentery\b|\bdysentery,? bacillary\b", "shigellosis"),
+    (r"\binvasive e(?:scherichia|\.)? ?coli (?:disease|infections?)\b", "invasive Escherichia coli disease"),
+    (r"(?<!non )\b(?:streptococcal toxic shock(?: syndrome)?|stss)\b", "streptococcal toxic shock syndrome"),
+    (r"(?<!non )\b(?:toxic shock syndrome|tss)\b", "toxic shock syndrome"),
+    (r"\bstrangles\b", "strangles"),
+    (r"\bedema disease\b", "edema disease"),
     (r"\bswine dysentery\b", "swine dysentery"),
     (r"\bh(?:a)?emolytic ur(?:a)?emic syndrome\b|^hus$", "hemolytic uremic syndrome"),
-    (r"\bfood ?(?:borne )?(?:poisoning|illness|disease|infection)\b", "foodborne illness"),
+    (r"\bfood ?(?:borne )?(?:poisoning|illness|dis?ease|diseases|infection)\b", "foodborne illness"),
     (r"\bbotulism\b", "botulism"),
     (r"\btetanus\b", "tetanus"),
     (r"\banthrax\b", "anthrax"),
@@ -87,7 +92,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bdiphtheria\b", "diphtheria"),
     (r"\bsyphilis\b", "syphilis"),
     (r"\bmelioidosis\b", "melioidosis"),
-    (r"\b(?:neonatal |human |invasive )?listeriosis\b", "listeriosis"),
+    (r"\b(?:neonatal |human |invasive )?listeriose?i?s?\b", "listeriosis"),
     (r"\bsalmonellosis\b", "salmonellosis"),
     (r"\b(?:covid ?(?:19|2019)|sars cov 2 infection)\b", "COVID-19"),
     (r"\binfluenza a?\b(?! ?e)|^(?:influenza a? ?)?h[1579]n[1-9]$", "influenza"),
@@ -104,7 +109,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\binfectious coryza\b", "infectious coryza"),
     (r"\b(?:infectious |poly ?)?serositis\b|\bpolyserositis\b", "serositis"),
     (r"\bcaseous lymphadenitis\b", "caseous lymphadenitis"),
-    (r"\b(?:avian )?colibacillosis\b|\bescherichiosis\b", "colibacillosis"),
+    (r"\b(?:avian )?colibacill?osis\b|\bescherichiosis\b", "colibacillosis"),
     (r"\bgl(?:a|ä)sser'?s? disease\b", "Glasser disease"),
     (r"\bcontagious equine metritis\b", "contagious equine metritis"),
     (r"\bbovine respiratory disease(?: complex)?\b|^brd$", "bovine respiratory disease"),
@@ -140,7 +145,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:prosthe(?:tic|sis)(?: and)? joint|joint prosthesis|orthop(?:a)?edic implant(?: associated)?|prosthesis) infections?\b|^pji$", "prosthetic joint infection"),
     (r"\bseptic arthritis\b", "septic arthritis"),
     (r"\bsurgical (?:site|wound) infections?\b|\binfection of surgical site\b|^ssi$", "surgical site infection"),
-    (r"\bdiabetic foot\b(?: ulcers?| infections?| wounds?)*", "diabetic foot"),
+    (r"\bdiabetic ?foot(?=\b|ulcer)(?:ulcer)?(?: ulcers?| infections?| wounds?)*", "diabetic foot"),
     (r"\bnecroti[sz]ing fasciitis\b", "necrotizing fasciitis"),
     (r"\b(?:skin(?:,|/| and| or)? ?(?:soft|toft)[ -]?(?:tissues?)?(?: structure)?|skin/soft tissue|soft tissue) infections?\b|\bssti\b|\bcellulitis\b|\berysipelas\b|\bimpetigo\b|\bskin abscess(?:es)?\b|\bpyoderma(?:titis)?\b", "skin and soft tissue infection"),
     (r"\bskin infect\w*\b", "skin infection"),
@@ -168,7 +173,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bchronic obstructive pulmonary(?: disease)?\b|\bcopd\b", "chronic obstructive pulmonary disease"),
     (r"\basthma\b", "asthma"),
     (r"\bbronchitis\b", "bronchitis"),
-    (r"\b(?:broncho ?|pleuro ?)?pneumonia\b|\bbronchopnuemonia\b", "pneumonia"),
+    (r"\b(?:broncho ?|pleuro ?)?pneumonia\b|\bbronchopnuemonia\b|\b(?:vap|hap)\b", "pneumonia"),
     (r"\bempyema\b|\bpyothorax\b", "empyema"),
     (r"\b(?:pharyngitis|phayngitis)\b", "pharyngitis"),
     (r"\btonsil(?:l)?itis\b", "tonsillitis"),
@@ -188,8 +193,8 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bgingivitis\b|\bperiodontitis\b", "periodontal disease"),
     # Gut and liver
     (r"\bnecroti[sz]ing enteritis\b|\bnecrotic enteritis\b|\bnecro hemorrhagic enteritis\b", "necrotic enteritis"),
-    (r"\bgastro ?enteritis\b", "gastroenteritis"),
-    (r"\bdia+r+h?o?e+r?[ai]a?\b|\bdiaherria\b", "diarrheal disease"),
+    (r"\bgastro ?enteritis\b|\bgas?troe?ne?t?e?ritis\b|\bgas?troenteriti?s\b|\bgastroentritis\b", "gastroenteritis"),
+    (r"\bdia+r+h?o?e+r?[ai]a?l?\b(?: diseases?)?|\bdiaherria\b", "diarrheal disease"),
     (r"\bentero ?colitis\b", "enterocolitis"),
     (r"\benteritis\b", "enteritis"),
     (r"\bcrohn'?s?(?: disease)?\b|\bulcerative colitis\b|\binflammatory bowel disease\b", "inflammatory bowel disease"),
@@ -227,6 +232,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bautis(?:m|tic)\b(?: spectrum)?(?: disorder)?", "autism spectrum disorder"),
     (r"\bcerebral (?:infarction|h(?:a)?emorrhage)\b|\bstroke\b|\bcerebrovascular disease\b", "stroke/cerebrovascular disease"),
     (r"\bmyocardial infarction\b|\bcoronary (?:artery disease|atherosclerosis|atherosclerotic heart disease)\b", "coronary artery disease"),
+    (r"\bcardiovascular diseases?\b", "cardiovascular disease"),
     (r"\baortic aneurysms?\b", "aortic aneurysm"),
     (r"^(?:arterial |essential )?hypertension$", "hypertension"),
     (r"\b(?:type (?:1|2|i|ii) )?diabetes(?: mellitus)?\b(?:,? type (?:1|2|i|ii))?", "diabetes mellitus"),
@@ -248,7 +254,7 @@ _CLASSES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:nosocomial|h(?:ospital|opsital) (?:acquired|aqcuired)|health ?care associated) infections?\b|^hai$", "healthcare-associated infection"),
     (r"\b(?:cancers?|carcinoma|neoplasms?|tumou?rs?|malignancies)\b", "neoplasm/cancer"),
     (r"^(?:respiratory|lung|pulmonary|chronic lung) diseases?$", "respiratory disease"),
-    (r"\binfections?\b|\binfectious diseases?\b|\binfectious agent\b|^infec(?:ti|i)on$|^invasive disease$", "infectious disease"),
+    (r"\binfections?\b|\binfectious diseases?\b|\binfectious agent\b|^infec(?:ti|i)on$|^invasive disease$|\binfected with\b|\binfectissueon\b|\bstreptococcal disease\b", "infectious disease"),
 ))
 
 
@@ -278,9 +284,17 @@ def diseases_in(value: Any) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+_WELL = re.compile(r"\b(no (?:known |apparent )?disease|disease[- ]?free|non ?diseased|not diseased)\b|\bno (?:sepsis|infections?|symptoms?)\b")
+
+
 def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapping[str, str]) -> None:
     label = str(row.get("Host_Disease_SD") or "").strip()
-    submitted = _clean(row.get("Host Disease"))
+    health = re.sub(r"^diseased?\s*[:;]\s*", "", _clean(row.get("Host Health State")))
+    stated = f'{_clean(row.get("Host Disease"))} ; {health}'
+    if str(row.get("Host_Health_State_SD") or "").startswith("diseased") and _WELL.search(stated):
+        # "No disease" and "no sepsis" contain a disease word.
+        _set(row, "Host_Health_State_SD", "healthy" if _WELL.search(stated)[1] else "", "negated_disease_corrected", broad, ontology_ids)
+    submitted = _clean(row.get("Host Disease")) or ("" if _NOT_STATED.search(health) else health if diseases_in(health) else "")
     source = _clean(row.get("Isolation Source"))
     evidence = submitted or source
     if label and _NEGATED.search(evidence) and label not in diseases_in(evidence):

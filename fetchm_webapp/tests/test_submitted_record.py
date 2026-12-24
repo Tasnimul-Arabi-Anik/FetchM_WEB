@@ -183,6 +183,29 @@ class Evidence(unittest.TestCase):
         self.check(("Syngnathus typhle", "", "Animal", "host_only"), host="Syngnathus typhle", isolation_source="Kiel Fjord")
         self.assertEqual("", standardized(biosample(env_medium="fecal material"))["Environment_Medium_SD"])
 
+    def test_disease_and_health_text(self):
+        for attributes, disease, health, label in (
+            ({"host_disease": "no disease"}, "", "healthy", "human non-clinical material"),
+            ({"host_health_state": "disease: tuberculosis"}, "tuberculosis", "diseased", "human clinical material"),
+            ({"host_health_state": "carriage"}, "", "", "human non-clinical material"),
+            ({"host_disease": "Homo sapiens"}, "", "", "human material (clinical status not stated)"),
+            ({"host_disease": "gatroenteritis"}, "gastroenteritis", None, "human clinical material"),
+            ({"host_disease": "gastroeneteritis"}, "gastroenteritis", None, "human clinical material"),
+            ({"host_disease": "non-IPD"}, "", None, None),
+        ):
+            row = standardized(biosample(host="Homo sapiens", isolation_source="stool", **attributes))
+            self.assertEqual(disease, row["Host_Disease_SD"], attributes)
+            self.assertIn(health, (None, row["Host_Health_State_SD"]), attributes)
+            self.assertIn(label, (None, row["Isolation_Source_SD"]), attributes)
+
+    def test_wild_or_diseased_animals_are_not_food(self):
+        for source, category in (("rodent", "Animal"), ("diseased pig", "Animal"), ("pig", ""), ("chicken", "")):
+            self.assertEqual(category, standardized(biosample(isolation_source=source))["Source_Category_SD"], source)
+
+    def test_country_names(self):
+        for place, country in (("THE GAMBIA", "Gambia"), ("RUSSIAN FEDERATION", "Russia"), ("Turkiye: Bolu", "Turkey")):
+            self.assertEqual(country, standardized(biosample(geo_loc_name=place))["Country"], place)
+
     def test_host_taxids_belong_to_their_names(self):
         for host, taxid in (("wombat", "9338"), ("squid", "215450"), ("mussel", "6547"), ("Dictyota", "2875"), ("Cowpea", "3917")):
             self.assertEqual(taxid, standardized(biosample(host=host))["Host_TaxID"], host)

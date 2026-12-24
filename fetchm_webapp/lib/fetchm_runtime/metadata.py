@@ -1818,6 +1818,18 @@ COUNTRY_MAPPING.update({
     "Myanmar": {"Continent": "Asia", "Subcontinent": "South-eastern Asia"},
 })
 
+ALIASES.update({
+    "The Gambia": "Gambia", "Russian Federation": "Russia", "Turkiye": "Turkey", "Türkiye": "Turkey", "Metropolitan France": "France", "Holland": "Netherlands",
+    "the Netherland": "Netherlands", "Northern Ireland": "United Kingdom", "Newry, Northern Ireland": "United Kingdom", "Enniskillen, Northern Ireland": "United Kingdom",
+    "Armagh, Northern Ireland": "United Kingdom",
+})
+for _name, _continent, _subcontinent in (
+    ("French Southern and Antarctic Lands", "Africa", "Eastern Africa"), ("Turks and Caicos Islands", "North America", "Caribbean"), ("Cook Islands", "Oceania", "Polynesia"),
+    ("Wallis and Futuna", "Oceania", "Polynesia"), ("Saint Martin", "North America", "Caribbean"), ("Guernsey", "Europe", "Northern Europe"),
+):
+    COUNTRY_MAPPING.setdefault(_name, {"Continent": _continent, "Subcontinent": _subcontinent})
+
+
 def normalize_country_name(country):
     """Normalize country names using aliases and lowercase matching"""
     if pd.isna(country):
