@@ -1182,7 +1182,7 @@ def build_narrative(summary: dict[str, Any]) -> dict[str, str]:
     figure_legend = (
         f"Figure 1. Repository representation and metadata completeness of FetchM-indexed bacterial genome assemblies. Values were calculated "
         f"from Global Metadata Insights snapshot {snapshot_id} using {denominator:,} non-redundant public bacterial assemblies. Panels summarize "
-        "taxonomic concentration, geographic representation, host/source categories, temporal coverage, assembly-level metadata, raw-versus-"
+        "taxonomic concentration, geographic representation, host/source categories, temporal coverage, assembly-level metadata, and raw-versus-"
         "standardized metadata availability. Source data are provided in the snapshot tables."
     )
     table_caption = (
@@ -1374,7 +1374,7 @@ def _plot_completeness(ax: Any, rows: list[dict[str, Any]], title: str) -> None:
     ax.set_xticks([0, 25, 50, 75, 100])
     ax.set_xlabel("Assemblies with a usable value (%)")
     ax.set_title(title, loc="left", fontweight="bold")
-    ax.legend(frameon=False, loc="lower right", bbox_to_anchor=(1.0, 0.99), borderaxespad=0, ncols=2, fontsize=9)
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
     ax.grid(axis="x", color="#d9ded6", linewidth=0.7, alpha=0.65)
     ax.set_axisbelow(True)
     ax.spines[["top", "right", "left"]].set_visible(False)
