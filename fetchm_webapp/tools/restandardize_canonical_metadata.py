@@ -13,7 +13,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import SPECIES_TSV_COLUMNS, apply_managed_semantic_completion, normalize_managed_metadata_row, restore_submitted_text, standardize_secondary_metadata
+from app import SPECIES_TSV_COLUMNS, apply_managed_semantic_completion, broad_standardization_category, normalize_managed_metadata_row, restore_submitted_text, standardize_secondary_metadata
+from final_labels import finish_labels
 from dataset_production_store import connect, seed_standardized_metadata_batch, standardized_metadata_coverage
 from global_insights.generator import standardization_rule_manifest
 from submitted_evidence import use_informative_text
@@ -71,6 +72,7 @@ def restandardize_secondary_row(row: dict[str, Any]) -> dict[str, Any]:
     # Without this step the row would keep the generic labels that the full path replaces.
     normalized = apply_managed_semantic_completion(normalized)
     restore_submitted_text(normalized, held)
+    finish_labels(normalized, broad=broad_standardization_category)
     return normalized
 
 

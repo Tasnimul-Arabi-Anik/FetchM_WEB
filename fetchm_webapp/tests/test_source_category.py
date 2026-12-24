@@ -34,7 +34,7 @@ class SourceCategoryTests(unittest.TestCase):
     def test_every_label_has_one_category(self):
         labels = [label for group in sc._GROUPS.values() for label in group]
         self.assertEqual(len(labels), len(set(labels)))
-        self.assertEqual(len(sc.CATEGORIES), 12)
+        self.assertEqual(len(sc.CATEGORIES), 14)
         for target in sc._MERGE.values():
             self.assertTrue(target in sc.CATEGORY_BY_LABEL or target == "host-associated material", target)
 

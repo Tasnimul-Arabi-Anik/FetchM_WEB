@@ -28,6 +28,12 @@ Strict fields should contain only the concept named by the field. Legacy compati
 | `Environment_Broad_Scale_SD` | strict existing | Broad environmental setting. |
 | `Environment_Local_Scale_SD` | strict existing | Physical local environment or sampled facility feature only. Host care status such as inpatient/outpatient/hospitalized belongs in host care/hospitalization axes. |
 
+### Change of December 2026
+
+`Sample_Type_SD` is now a strict field: the material that was physically sampled. Places moved to `Environment_Local_Scale_SD` and laboratory forms to `Genome_Type_SD`.
+`Environment_Medium_SD` follows the MIxS definition and also accepts submitted host materials such as feces.
+Both use the vocabulary in `fetchm_webapp/docs/SAMPLE_TYPES_AND_ONTOLOGY_TERMS.md`. Where this document says otherwise below, that file applies.
+
 ## New Additive Axes
 
 These fields are proposed as additive derived axes. They should be populated only when evidence is explicit or a reviewed deterministic rule exists.

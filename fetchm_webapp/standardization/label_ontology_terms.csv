@@ -1,0 +1,583 @@
+field,label,ontology_id,ontology_term,match
+Environment_Broad_Scale_SD,agricultural environment,ENVO:00000077,agricultural ecosystem,exact
+Environment_Broad_Scale_SD,anthropogenic environment,ENVO:01000313,anthropogenic environment,exact
+Environment_Broad_Scale_SD,aquatic sediment environment,ENVO:01001048,sediment environment,close
+Environment_Broad_Scale_SD,built environment,ENVO:00000073,building,exact
+Environment_Broad_Scale_SD,environment (type not stated),ENVO:01000254,environmental system,broader
+Environment_Broad_Scale_SD,estuarine environment,ENVO:01000020,estuarine biome,exact
+Environment_Broad_Scale_SD,food-associated environment,ENVO:01000313,anthropogenic environment,broader
+Environment_Broad_Scale_SD,freshwater environment,ENVO:00000873,freshwater biome,exact
+Environment_Broad_Scale_SD,geologic/extreme environment,ENVO:01000254,environmental system,broader
+Environment_Broad_Scale_SD,healthcare-associated environment,ENVO:03501331,healthcare environment,exact
+Environment_Broad_Scale_SD,host-associated environment,ENVO:01001055,environment associated with an animal part or small animal,close
+Environment_Broad_Scale_SD,host-associated gut/oral/fecal environment,ENVO:01001033,digestive tract environment,exact
+Environment_Broad_Scale_SD,laboratory environment,ENVO:01001405,laboratory environment,exact
+Environment_Broad_Scale_SD,marine environment,ENVO:00000447,marine biome,exact
+Environment_Broad_Scale_SD,plant-associated environment,ENVO:01001001,plant-associated environment,exact
+Environment_Broad_Scale_SD,terrestrial environment,ENVO:00000446,terrestrial biome,exact
+Environment_Broad_Scale_SD,wastewater/sewage,ENVO:01000313,anthropogenic environment,broader
+Environment_Local_Scale_SD,activated sludge,ENVO:00002046,activated sludge,exact
+Environment_Local_Scale_SD,agricultural field,ENVO:00000114,agricultural field,exact
+Environment_Local_Scale_SD,agricultural land,ENVO:00000114,agricultural field,close
+Environment_Local_Scale_SD,anaerobic digester,ENVO:00002124,anaerobic bioreactor,close
+Environment_Local_Scale_SD,aquaculture facility,ENVO:03600074,aquaculture farm,close
+Environment_Local_Scale_SD,canal,ENVO:00000014,canal,exact
+Environment_Local_Scale_SD,cave,ENVO:00000067,cave,exact
+Environment_Local_Scale_SD,cleanroom,ENVO:03600000,cleanroom,exact
+Environment_Local_Scale_SD,coastal area,ENVO:01000687,coast,exact
+Environment_Local_Scale_SD,cold seep,ENVO:01000263,cold seep,exact
+Environment_Local_Scale_SD,dairy farm,ENVO:03501120,dairy farm,exact
+Environment_Local_Scale_SD,digestive tract/feces,ENVO:01001033,digestive tract environment,exact
+Environment_Local_Scale_SD,drain,ENVO:01000924,plumbing drain,exact
+Environment_Local_Scale_SD,environmental surface,ENVO:01001311,solid surface layer,broader
+Environment_Local_Scale_SD,estuary,ENVO:00000045,estuary,exact
+Environment_Local_Scale_SD,farm,ENVO:00000078,farm,exact
+Environment_Local_Scale_SD,food processing facility,ENVO:00003863,food processing building,exact
+Environment_Local_Scale_SD,food-contact surface,ENVO:01001311,solid surface layer,broader
+Environment_Local_Scale_SD,glacier,ENVO:00000133,glacier,exact
+Environment_Local_Scale_SD,groundwater,ENVO:00012408,aquifer,close
+Environment_Local_Scale_SD,healthcare facility,ENVO:03501134,healthcare facility,exact
+Environment_Local_Scale_SD,hot spring,ENVO:00000051,hot spring,exact
+Environment_Local_Scale_SD,hypolithic environment,ENVO:01000254,environmental system,broader
+Environment_Local_Scale_SD,intensive care unit,ENVO:03600008,intensive care unit,exact
+Environment_Local_Scale_SD,irrigation canal,ENVO:00000036,irrigation canal,exact
+Environment_Local_Scale_SD,laboratory,ENVO:01001405,laboratory environment,exact
+Environment_Local_Scale_SD,lake,ENVO:00000020,lake,exact
+Environment_Local_Scale_SD,long-term care facility,ENVO:03501194,long-term care facility,exact
+Environment_Local_Scale_SD,non-food-contact surface,ENVO:01001311,solid surface layer,broader
+Environment_Local_Scale_SD,pond,ENVO:00000033,pond,exact
+Environment_Local_Scale_SD,rhizosphere,ENVO:01000999,rhizosphere environment,exact
+Environment_Local_Scale_SD,river,ENVO:00000022,river,exact
+Environment_Local_Scale_SD,sink,ENVO:01000990,sink fixture,exact
+Environment_Local_Scale_SD,stream,ENVO:00000023,stream,exact
+Environment_Local_Scale_SD,subsurface shale,ENVO:00002056,shale,close
+Environment_Local_Scale_SD,surface water layer,ENVO:00010504,surface layer,close
+Environment_Local_Scale_SD,urban area,ENVO:01000249,urban biome,close
+Environment_Local_Scale_SD,wetland,ENVO:01001209,wetland ecosystem,exact
+Genome_Type_SD,isolate genome,NCIT:C53471,Isolate,close
+Genome_Type_SD,metagenome-assembled genome,NCIT:C153196,Metagenome,close
+Genome_Type_SD,single-cell genome,OBI:0002127,single cell specimen,close
+Host_Disease_SD,Alzheimer disease,MONDO:0004975,Alzheimer disease,exact
+Host_Disease_SD,Buruli ulcer,MONDO:0000327,Buruli ulcer disease,exact
+Host_Disease_SD,COVID-19,MONDO:0100096,COVID-19,exact
+Host_Disease_SD,Clostridioides difficile infection,NCIT:C180523,Clostridium difficile Infection,exact
+Host_Disease_SD,Glasser disease,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,HIV infection,MONDO:0005109,HIV infectious disease,exact
+Host_Disease_SD,Lemierre syndrome,MONDO:0015306,Lemierre syndrome,exact
+Host_Disease_SD,Lyme disease,MONDO:0019632,Lyme disease,exact
+Host_Disease_SD,Parkinson disease,MONDO:0005180,Parkinson disease,exact
+Host_Disease_SD,Q fever,MONDO:0019186,Q fever,exact
+Host_Disease_SD,abortion/reproductive disorder,MONDO:0005039,reproductive system disorder,close
+Host_Disease_SD,abscess,MONDO:0005227,abscess,exact
+Host_Disease_SD,actinobacillosis,MONDO:0005630,actinobacillosis,exact
+Host_Disease_SD,actinomycetoma,NCIT:C34349,Actinomycetoma,exact
+Host_Disease_SD,actinomycosis,MONDO:0005631,actinomycosis,exact
+Host_Disease_SD,adenocarcinoma,MONDO:0004970,adenocarcinoma,exact
+Host_Disease_SD,aeromoniasis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,alcohol-related disorder,MONDO:0021698,alcohol-related disorders,exact
+Host_Disease_SD,alcoholic liver disease,MONDO:0043693,alcoholic liver disease,exact
+Host_Disease_SD,anthrax,MONDO:0005119,anthrax infection,exact
+Host_Disease_SD,aortic aneurysm,MONDO:0005160,aortic aneurysm,exact
+Host_Disease_SD,appendicitis,MONDO:0005649,appendicitis,exact
+Host_Disease_SD,arthritis,MONDO:0005578,arthritic joint disease,exact
+Host_Disease_SD,asthma,MONDO:0004979,asthma,exact
+Host_Disease_SD,atopic dermatitis,MONDO:0004980,atopic eczema,exact
+Host_Disease_SD,autism spectrum disorder,MONDO:0005258,autism spectrum disorder,exact
+Host_Disease_SD,bacterial cold water disease,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,bacterial vaginosis,MONDO:0005316,bacterial vaginosis,exact
+Host_Disease_SD,bacteriuria,MONDO:0001882,bacteriuria,exact
+Host_Disease_SD,bartonellosis,MONDO:0005664,bartonellosis,exact
+Host_Disease_SD,bladder neoplasm,MONDO:0004987,urinary bladder neoplasm,exact
+Host_Disease_SD,botulism,MONDO:0005498,botulism,exact
+Host_Disease_SD,bovine respiratory disease,MONDO:0005678,bovine respiratory disease complex,exact
+Host_Disease_SD,brain abscess,NCIT:C27030,Cerebral Abscess,exact
+Host_Disease_SD,bronchiectasis,MONDO:0004822,bronchiectasis,exact
+Host_Disease_SD,bronchitis,MONDO:0003781,bronchitis,exact
+Host_Disease_SD,brucellosis,MONDO:0005683,brucellosis,exact
+Host_Disease_SD,campylobacteriosis,MONDO:0005688,campylobacteriosis,exact
+Host_Disease_SD,cardiovascular disease,MONDO:0004995,cardiovascular disorder,exact
+Host_Disease_SD,caseous lymphadenitis,MONDO:1016589,"caseous lymphadenitis, non-human animal",exact
+Host_Disease_SD,celiac disease,MONDO:0005130,celiac disease,exact
+Host_Disease_SD,cervical neoplasm,MONDO:0021230,uterine cervix neoplasm,exact
+Host_Disease_SD,chlamydiosis,MONDO:0021697,chlamydia infectious disease,exact
+Host_Disease_SD,cholangitis,MONDO:0004789,cholangitis,exact
+Host_Disease_SD,cholecystitis,MONDO:0002155,cholecystitis,exact
+Host_Disease_SD,cholera,MONDO:0015766,cholera,exact
+Host_Disease_SD,chronic kidney disease,MONDO:0005300,chronic kidney disease,exact
+Host_Disease_SD,chronic obstructive pulmonary disease,MONDO:0005002,chronic obstructive pulmonary disease,exact
+Host_Disease_SD,colibacillosis,MONDO:0020920,escherichia coli infection,exact
+Host_Disease_SD,colitis,MONDO:0005292,colitis,exact
+Host_Disease_SD,colorectal neoplasm,MONDO:0005335,colorectal neoplasm,exact
+Host_Disease_SD,columnaris disease,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,conjunctivitis,MONDO:0003799,conjunctivitis,exact
+Host_Disease_SD,contagious equine metritis,MONDO:1017886,contagious equine metritis,exact
+Host_Disease_SD,coronary artery disease,MONDO:0005010,coronary artery disorder,exact
+Host_Disease_SD,cystic fibrosis,MONDO:0009061,cystic fibrosis,exact
+Host_Disease_SD,dementia,MONDO:0001627,dementia,exact
+Host_Disease_SD,dental caries,MONDO:0005276,dental caries,exact
+Host_Disease_SD,dermatitis,MONDO:0002406,dermatitis,exact
+Host_Disease_SD,diabetes mellitus,MONDO:0005015,diabetes mellitus,exact
+Host_Disease_SD,diabetic foot,MONDO:0005015,diabetes mellitus,broader
+Host_Disease_SD,diarrheal disease,MONDO:0001673,diarrheal disease,exact
+Host_Disease_SD,diphtheria,MONDO:0005504,diphtheria,exact
+Host_Disease_SD,dyspepsia,MONDO:0002268,dyspepsia,exact
+Host_Disease_SD,edema disease,MONDO:0025061,edema disease of swine,exact
+Host_Disease_SD,edwardsiellosis,MONDO:1014977,"edwardsiella infection, non-human animal",exact
+Host_Disease_SD,empyema,MONDO:0005242,empyema,exact
+Host_Disease_SD,endocarditis,MONDO:0005025,endocarditis,exact
+Host_Disease_SD,endometritis,MONDO:0000918,endometritis,exact
+Host_Disease_SD,endophthalmitis,MONDO:0016047,endophthalmitis,exact
+Host_Disease_SD,enteritis,MONDO:0043579,enteritis,exact
+Host_Disease_SD,enterocolitis,MONDO:0009172,enterocolitis,exact
+Host_Disease_SD,enterotoxemia,MONDO:0006747,enterotoxemia,exact
+Host_Disease_SD,epiglottitis,MONDO:0005753,epiglottitis,exact
+Host_Disease_SD,eye infection,MONDO:0043885,eye infectious disorder,exact
+Host_Disease_SD,fatty liver disease,MONDO:0004790,fatty liver disease,exact
+Host_Disease_SD,foodborne illness,NCIT:C128351,Foodborne Illness,exact
+Host_Disease_SD,fowl cholera,MONDO:0005901,pasteurellosis,exact
+Host_Disease_SD,fowl typhoid,MONDO:0000827,salmonellosis,broader
+Host_Disease_SD,francisellosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,furunculosis,MONDO:0100595,furunculosis,exact
+Host_Disease_SD,"gastric disease, unspecified",MONDO:0004298,stomach disorder,exact
+Host_Disease_SD,gastric neoplasm,MONDO:0021085,gastric neoplasm,exact
+Host_Disease_SD,gastritis,MONDO:0004966,gastritis,exact
+Host_Disease_SD,gastroenteritis,MONDO:0002269,gastroenteritis,exact
+Host_Disease_SD,glanders,MONDO:0005774,glanders,exact
+Host_Disease_SD,gonorrhea,MONDO:0004277,gonorrhea,exact
+Host_Disease_SD,group A streptococcal infection,MONDO:0021680,streptococcal infection,broader
+Host_Disease_SD,group B streptococcal infection,MONDO:0700218,group B streptococcal infection,exact
+Host_Disease_SD,haemonchosis,MONDO:0005778,haemonchiasis,exact
+Host_Disease_SD,healthcare-associated infection,MONDO:0043544,nosocomial infection,exact
+Host_Disease_SD,hemolytic uremic syndrome,MONDO:0001549,hemolytic-uremic syndrome,exact
+Host_Disease_SD,hepatitis,MONDO:0002251,hepatitis,exact
+Host_Disease_SD,hepatitis B,MONDO:0005344,hepatitis B virus infection,exact
+Host_Disease_SD,hepatitis C,NCIT:C3098,Hepatitis C Infection,exact
+Host_Disease_SD,hidradenitis suppurativa,MONDO:0006559,hidradenitis suppurativa,exact
+Host_Disease_SD,hypertension,NCIT:C3117,Hypertension,exact
+Host_Disease_SD,infectious coryza,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,infectious disease,MONDO:0005550,infectious disease,exact
+Host_Disease_SD,inflammatory bowel disease,MONDO:0005265,inflammatory bowel disease,exact
+Host_Disease_SD,influenza,MONDO:0005812,influenza,exact
+Host_Disease_SD,intestinal metaplasia,MONDO:0100190,gastric intestinal metaplasia,exact
+Host_Disease_SD,intra-abdominal infection,NCIT:C35669,Abdominal Infection,exact
+Host_Disease_SD,invasive Escherichia coli disease,MONDO:0020920,escherichia coli infection,broader
+Host_Disease_SD,invasive group A streptococcal disease,MONDO:0021680,streptococcal infection,broader
+Host_Disease_SD,invasive pneumococcal disease,MONDO:0005114,pneumococcal infection,broader
+Host_Disease_SD,keratitis,MONDO:0003085,keratitis,exact
+Host_Disease_SD,lactococcosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,legionellosis,MONDO:0005823,legionellosis,exact
+Host_Disease_SD,leprosy,MONDO:0005124,leprosy,exact
+Host_Disease_SD,leptospirosis,MONDO:0005825,leptospirosis,exact
+Host_Disease_SD,leukemia,MONDO:0005059,leukemia,exact
+Host_Disease_SD,listeriosis,MONDO:0005828,listeriosis,exact
+Host_Disease_SD,liver abscess,MONDO:0700051,liver abscess (disease),exact
+Host_Disease_SD,liver cirrhosis,MONDO:0005155,cirrhosis of liver,exact
+Host_Disease_SD,liver neoplasm,MONDO:0024477,liver and intrahepatic bile duct neoplasm,exact
+Host_Disease_SD,lung neoplasm,MONDO:0021117,lung neoplasm,exact
+Host_Disease_SD,lymphoma,MONDO:0005062,lymphoma,exact
+Host_Disease_SD,mastitis,MONDO:0006849,mastitis,exact
+Host_Disease_SD,mastoiditis,MONDO:0000748,mastoiditis,exact
+Host_Disease_SD,melanoma,MONDO:0005105,melanoma,exact
+Host_Disease_SD,melioidosis,MONDO:0017775,melioidosis,exact
+Host_Disease_SD,meningitis,MONDO:0021108,meningitis,exact
+Host_Disease_SD,meningococcal disease,MONDO:0005373,meningococcal infection,exact
+Host_Disease_SD,metritis,MONDO:1016935,"metritis, non-human animal",exact
+Host_Disease_SD,multiple myeloma,MONDO:0009693,plasma cell myeloma,exact
+Host_Disease_SD,mycobacteriosis,MONDO:0020590,mycobacterial infectious disease,exact
+Host_Disease_SD,necrotic enteritis,MONDO:1014436,"necrotic enteritis, non-human animal",exact
+Host_Disease_SD,necrotizing fasciitis,MONDO:0004835,necrotizing fasciitis,exact
+Host_Disease_SD,neoplasm/cancer,MONDO:0005070,neoplasm,exact
+Host_Disease_SD,nocardiosis,MONDO:0017776,nocardiosis,exact
+Host_Disease_SD,noma,MONDO:0017124,noma,exact
+Host_Disease_SD,nontuberculous mycobacterial disease,MONDO:0018469,pulmonary non-tuberculous mycobacterial infection,close
+Host_Disease_SD,obesity,MONDO:0011122,obesity disorder,exact
+Host_Disease_SD,ornithobacteriosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,osteomyelitis,MONDO:0005246,osteomyelitis,exact
+Host_Disease_SD,otitis,MONDO:0021666,ear infection,exact
+Host_Disease_SD,otitis externa,MONDO:0004795,otitis externa,exact
+Host_Disease_SD,otitis media,MONDO:0005441,otitis media,exact
+Host_Disease_SD,pancreatitis,MONDO:0004982,pancreatitis,exact
+Host_Disease_SD,paratuberculosis,MONDO:0025449,paratuberculosis,exact
+Host_Disease_SD,paratyphoid fever,MONDO:0018626,paratyphoid fever,exact
+Host_Disease_SD,pasteurellosis,MONDO:0005901,pasteurellosis,exact
+Host_Disease_SD,peptic ulcer disease,MONDO:0004247,peptic ulcer disease,exact
+Host_Disease_SD,periodontal disease,MONDO:0002635,periodontal disorder,exact
+Host_Disease_SD,peritonitis,NCIT:C26849,Peritonitis,exact
+Host_Disease_SD,pertussis,MONDO:0005077,pertussis,exact
+Host_Disease_SD,pharyngitis,MONDO:0002258,pharyngitis,exact
+Host_Disease_SD,placentitis,MONDO:1017000,"placentitis, non-human animal",exact
+Host_Disease_SD,plague,MONDO:0019095,plague,exact
+Host_Disease_SD,pneumococcal infection,MONDO:0005114,pneumococcal infection,exact
+Host_Disease_SD,pneumonia,MONDO:0005249,pneumonia,exact
+Host_Disease_SD,prosthetic joint infection,MONDO:0800179,periprosthetic joint infection,exact
+Host_Disease_SD,psittacosis,MONDO:0005888,ornithosis,exact
+Host_Disease_SD,psoriasis,MONDO:0005083,psoriasis,exact
+Host_Disease_SD,pullorum disease,MONDO:1014490,"Salmonella pullorum salmonellosis, non-human animal",exact
+Host_Disease_SD,pyometra,MONDO:0000497,pyometritis,exact
+Host_Disease_SD,relapsing fever,MONDO:0019633,relapsing fever,exact
+Host_Disease_SD,respiratory disease,MONDO:0005087,respiratory system disorder,exact
+Host_Disease_SD,respiratory infection,MONDO:0024355,respiratory tract infectious disorder,close
+Host_Disease_SD,rheumatoid arthritis,MONDO:0008383,rheumatoid arthritis,exact
+Host_Disease_SD,rhinitis,MONDO:0003014,rhinitis,exact
+Host_Disease_SD,rhodococcosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,salmonellosis,MONDO:0000827,salmonellosis,exact
+Host_Disease_SD,sarcoidosis,MONDO:0019338,sarcoidosis,exact
+Host_Disease_SD,scarlet fever,MONDO:0005952,scarlet fever,exact
+Host_Disease_SD,schizophrenia,MONDO:0005090,schizophrenia,exact
+Host_Disease_SD,scleroderma,MONDO:0019340,scleroderma,exact
+Host_Disease_SD,scrub typhus,MONDO:0019365,scrub typhus,exact
+Host_Disease_SD,sepsis/bacteremia,NCIT:C3364,Septicemia,close
+Host_Disease_SD,septic arthritis,MONDO:0004471,bacterial arthritis,exact
+Host_Disease_SD,serositis,MONDO:0043786,serositis,exact
+Host_Disease_SD,sexually transmitted infection,MONDO:0021681,sexually transmitted disease,exact
+Host_Disease_SD,shigellosis,MONDO:0019345,shigellosis,exact
+Host_Disease_SD,sinusitis,MONDO:0005961,sinusitis,exact
+Host_Disease_SD,skin and soft tissue infection,NCIT:C79745,Soft Tissue Infection,close
+Host_Disease_SD,skin infection,MONDO:0021201,skin infection,exact
+Host_Disease_SD,spina bifida,MONDO:0008449,spina bifida,exact
+Host_Disease_SD,strangles,MONDO:1014858,equine strangles,exact
+Host_Disease_SD,streptococcal toxic shock syndrome,MONDO:0020544,streptococcal toxic-shock syndrome,exact
+Host_Disease_SD,streptococcosis,MONDO:0021680,streptococcal infection,exact
+Host_Disease_SD,stroke/cerebrovascular disease,MONDO:0011057,cerebrovascular disorder,exact
+Host_Disease_SD,surgical site infection,NCIT:C112019,Surgical Site Infection,exact
+Host_Disease_SD,swine dysentery,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,syphilis,MONDO:0005976,syphilis,exact
+Host_Disease_SD,tenacibaculosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,tetanus,MONDO:0005526,tetanus,exact
+Host_Disease_SD,tonsillitis,MONDO:0001039,tonsillitis,exact
+Host_Disease_SD,toxic shock syndrome,MONDO:0001881,toxic shock syndrome,exact
+Host_Disease_SD,trachoma,MONDO:0001249,trachoma,exact
+Host_Disease_SD,traumatic brain injury,MONDO:0858950,traumatic brain injury,exact
+Host_Disease_SD,tuberculosis,MONDO:0018076,tuberculosis,exact
+Host_Disease_SD,tularemia,MONDO:0018077,tularemia,exact
+Host_Disease_SD,typhoid fever,MONDO:0005619,typhoid fever,exact
+Host_Disease_SD,urethritis,MONDO:0005297,urethritis,exact
+Host_Disease_SD,urinary tract infection,MONDO:0100338,urinary tract infection,exact
+Host_Disease_SD,vaginitis,MONDO:0002234,vaginitis,exact
+Host_Disease_SD,vibriosis,MONDO:0007014,vibrio infectious disease,exact
+Host_Disease_SD,weissellosis,MONDO:0005113,bacterial infectious disease,broader
+Host_Disease_SD,wound infection,NCIT:C50705,Wound Infection,exact
+Host_Disease_SD,yaws,MONDO:0006019,yaws,exact
+Host_Disease_SD,yersiniosis,MONDO:0007023,Yersinia infectious disease,exact
+Host_Health_State_SD,asymptomatic,NCIT:C3833,Asymptomatic,exact
+Host_Health_State_SD,diseased,NCIT:C175249,Diseased,exact
+Host_Health_State_SD,healthy,NCIT:C115935,Healthy,exact
+Host_Health_State_SD,symptomatic,NCIT:C25269,Symptomatic,exact
+Isolation_Site_SD,abscess,MONDO:0005227,abscess,exact
+Isolation_Site_SD,breast,UBERON:0000310,breast,exact
+Isolation_Site_SD,cloaca,UBERON:0000162,cloaca,exact
+Isolation_Site_SD,ear,UBERON:0001690,ear,exact
+Isolation_Site_SD,endosphere,PO:0009007,portion of plant tissue,broader
+Isolation_Site_SD,gastrointestinal tract,UBERON:0001555,digestive tract,exact
+Isolation_Site_SD,leaf tissue,PO:0025034,leaf,exact
+Isolation_Site_SD,lower respiratory tract/bronch/pleural cavity,UBERON:0001558,lower respiratory tract,exact
+Isolation_Site_SD,nasal cavity/sinus/upper respiratory tract,UBERON:0001557,upper respiratory tract,exact
+Isolation_Site_SD,nasopharynx/oropharynx,UBERON:0006562,pharynx,close
+Isolation_Site_SD,oral cavity,UBERON:0000167,oral cavity,exact
+Isolation_Site_SD,organ/tissue site,UBERON:0000062,organ,exact
+Isolation_Site_SD,phyllosphere,PO:0025034,leaf,close
+Isolation_Site_SD,plant root/rhizosphere,PO:0009005,root,exact
+Isolation_Site_SD,plant stem,PO:0009047,stem,exact
+Isolation_Site_SD,rectum/perianal region,UBERON:0001052,rectum,close
+Isolation_Site_SD,respiratory tract,UBERON:0000065,respiratory tract,exact
+Isolation_Site_SD,skin/body surface,UBERON:0002097,skin of body,exact
+Isolation_Site_SD,stomach,UBERON:0000945,stomach,exact
+Isolation_Site_SD,urogenital tract,UBERON:0004122,genitourinary system,exact
+Isolation_Site_SD,wound,NCIT:C3671,Injury,exact
+Isolation_Source_SD,agricultural environment,ENVO:00000077,agricultural ecosystem,exact
+Isolation_Source_SD,air,ENVO:00002005,air,exact
+Isolation_Source_SD,alga/fungus/protist-associated material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,animal clinical material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,animal feed,FOODON:00004325,animal feed,exact
+Isolation_Source_SD,animal or animal food (not stated),OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,animal-associated material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,beef/meat product,FOODON:00002574,butchery cut of beef,close
+Isolation_Source_SD,bioreactor/engineered system,ENVO:00002123,bioreactor,exact
+Isolation_Source_SD,built environment,ENVO:00000073,building,exact
+Isolation_Source_SD,clinical/host-associated material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,culture,NCIT:C16478,Culture,close
+Isolation_Source_SD,dairy food,FOODON:00001256,dairy food product,exact
+Isolation_Source_SD,egg product,FOODON:00001274,egg food product,exact
+Isolation_Source_SD,environmental material,ENVO:00010483,environmental material,exact
+Isolation_Source_SD,fermented food/beverage,FOODON:00001258,food (fermented),exact
+Isolation_Source_SD,food processing environment,ENVO:00003863,food processing building,exact
+Isolation_Source_SD,food/animal-production swab,OBI:0002613,environmental swab specimen,broader
+Isolation_Source_SD,food/food product,FOODON:00001002,food product,exact
+Isolation_Source_SD,freshwater/inland water,ENVO:00000873,freshwater biome,close
+Isolation_Source_SD,geothermal/geologic environment,ENVO:01000254,environmental system,broader
+Isolation_Source_SD,groundwater/subsurface,ENVO:01001004,groundwater,exact
+Isolation_Source_SD,healthcare facility,ENVO:03501134,healthcare facility,exact
+Isolation_Source_SD,healthcare-associated environment,ENVO:03501331,healthcare environment,exact
+Isolation_Source_SD,human clinical material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,human material (clinical status not stated),OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,human non-clinical material,OBI:0001479,specimen from organism,broader
+Isolation_Source_SD,laboratory environment,ENVO:01001405,laboratory environment,exact
+Isolation_Source_SD,marine/coastal environment,ENVO:00000447,marine biome,close
+Isolation_Source_SD,meat product,NCIT:C126482,Meat,exact
+Isolation_Source_SD,plant or plant food (not stated),FOODON:00004331,plant material,close
+Isolation_Source_SD,plant-associated material,FOODON:00004331,plant material,exact
+Isolation_Source_SD,plant/produce food product,FOODON:00001015,plant food product,exact
+Isolation_Source_SD,pork/meat product,FOODON:00001038,pork meat food product,exact
+Isolation_Source_SD,poultry meat/product,FOODON:00001131,poultry meat food product,exact
+Isolation_Source_SD,seafood/aquatic food product,FOODON:03310116,seafood (raw),exact
+Isolation_Source_SD,sediment (setting not stated),ENVO:00002007,sediment,exact
+Isolation_Source_SD,soil/terrestrial environment,ENVO:00000446,terrestrial biome,close
+Isolation_Source_SD,turkey meat/product,FOODON:00001286,turkey meat food product,exact
+Isolation_Source_SD,wastewater/organic waste,ENVO:00002001,waste water,close
+Isolation_Source_SD,water (type not stated),ENVO:00002006,liquid water,exact
+material,activated sludge,ENVO:00002046,activated sludge,exact
+material,agricultural soil,ENVO:00002259,agricultural soil,exact
+material,air/aerosol,ENVO:00002005,air,exact
+material,alcoholic beverage/ferment,FOODON:00001579,alcoholic beverage,exact
+material,algal/seaweed tissue,PO:0030027,thallus,broader
+material,amniotic fluid,UBERON:0000173,amniotic fluid,exact
+material,anaerobic digester sludge,ENVO:00003965,anaerobic digester sludge,exact
+material,animal feed,FOODON:00004325,animal feed,exact
+material,apple,FOODON:00001611,apple food product,exact
+material,aquaculture/pond water,ENVO:00002228,pond water,exact
+material,avocado/guacamole,FOODON:00001625,avocado food product,exact
+material,banana/plantain,FOODON:00001628,banana food product,exact
+material,bean/legume,FOODON:00001635,bean food product,close
+material,beef,FOODON:00002574,butchery cut of beef,close
+material,beef carcass,FOODON:03305517,cow carcass,exact
+material,berry,FOODON:00001640,berry food product,exact
+material,bile,UBERON:0001970,bile,exact
+material,biofilm,ENVO:00002034,biofilm,exact
+material,biological product,ENVO:02000043,biological product,exact
+material,biological waste material,ENVO:01000373,biological waste material,exact
+material,biopsy/tissue,UBERON:0000479,tissue,exact
+material,bioreactor content,ENVO:00002123,bioreactor,close
+material,blood,UBERON:0000178,blood,exact
+material,body fluid/aspirate (not specified),UBERON:0006314,bodily fluid,exact
+material,bone marrow,UBERON:0002371,bone marrow,exact
+material,bone tissue,UBERON:0002481,bone tissue,exact
+material,brain tissue,UBERON:0000955,brain,exact
+material,brine/hypersaline water,ENVO:00002012,hypersaline water,exact
+material,broccoli/cauliflower,FOODON:00001666,broccoli food product,close
+material,bronchoalveolar lavage fluid,NCIT:C13195,Bronchoalveolar Lavage Fluid,exact
+material,butter/cream,FOODON:03310351,butter,close
+material,cabbage/kale,FOODON:00001016,cabbage food product,close
+material,carcass,ENVO:00002033,carcass,exact
+material,carcass swab/rinse,OBI:0002599,swab specimen,broader
+material,carrot,FOODON:00001687,carrot food product,exact
+material,cecal content,GENEPIO:0100899,caecal content,exact
+material,celery,FOODON:00001704,celery food product,exact
+material,cereal/flour/bakery product,FOODON:00001093,cereal grain food product,exact
+material,cerebrospinal fluid,UBERON:0001359,cerebrospinal fluid,exact
+material,cervical specimen,OBI:2000000,uterine cervix specimen,exact
+material,cervical swab,OBI:0002599,swab specimen,broader
+material,cheese,FOODON:00001013,cheese food product,exact
+material,chicken carcass,FOODON:00003360,chicken carcass,exact
+material,chicken meat,FOODON:00001040,chicken meat food product,exact
+material,citrus fruit,FOODON:00001151,citrus fruit food product,exact
+material,clam/mussel/scallop,FOODON:00002044,mollusc food product,close
+material,clinical specimen (type not stated),OBI:0001479,specimen from organism,exact
+material,cloacal specimen,UBERON:0000162,cloaca,close
+material,cloacal swab,OBI:0002599,swab specimen,broader
+material,coastal/tidal sediment,ENVO:00002179,intertidal sediment,close
+material,coconut,FOODON:03316908,coconut food product,exact
+material,cold seep/deep-sea sediment,ENVO:03000033,marine sediment,broader
+material,compost,ENVO:00002170,compost,exact
+material,coral tissue,UBERON:0000479,tissue,broader
+material,corn,FOODON:00003428,maize cob,close
+material,crab/lobster/crayfish,FOODON:00001792,crustacean food product,close
+material,crude oil/hydrocarbon,ENVO:00002984,petroleum,exact
+material,cucumber,FOODON:00001795,cucumber food product,exact
+material,culture medium,OBI:0000079,culture medium,exact
+material,dairy product (type not stated),FOODON:00001256,dairy food product,exact
+material,dental calculus,UBERON:0001091,calcareous tooth,broader
+material,dental plaque,UBERON:0016482,dental plaque,exact
+material,dental tissue/root canal,UBERON:0001091,calcareous tooth,close
+material,desert soil/sand,ENVO:00001998,soil,broader
+material,dietary supplement/probiotic,FOODON:03401298,dietary supplement,exact
+material,dried fruit,FOODON:03305656,fruit (dried),exact
+material,drinking/tap water,ENVO:00003064,drinking water,exact
+material,duck/goose meat,FOODON:00001284,duck meat food product,close
+material,dust,ENVO:00002008,dust,exact
+material,ear specimen,UBERON:0001690,ear,close
+material,ear swab,OBI:0002599,swab specimen,broader
+material,edible offal,FOODON:00002165,organ meat product,exact
+material,edible seed,FOODON:03304497,edible seed food product,exact
+material,egg,FOODON:00001274,egg food product,exact
+material,eggplant,FOODON:00001830,eggplant food product,exact
+material,environmental material (type not stated),ENVO:00010483,environmental material,exact
+material,environmental surface/swab,OBI:0002613,environmental swab specimen,exact
+material,estuarine/brackish water,ENVO:00002019,brackish water,close
+material,eye specimen,OBI:2000004,eye specimen,exact
+material,eye swab,OBI:0002599,swab specimen,broader
+material,feather,UBERON:0000022,feather,exact
+material,fecal swab,OBI:0002599,swab specimen,broader
+material,feces/stool,UBERON:0001988,feces,exact
+material,fermented food (type not stated),FOODON:00001258,food (fermented),exact
+material,fermented soybean/legume food,FOODON:00001078,fermented soybean food product,exact
+material,fermented vegetable/kimchi,FOODON:03310784,fermented vegetable food product,exact
+material,fish,FOODON:00001248,fish food product,exact
+material,food (type not stated),FOODON:00001002,food product,exact
+material,forest soil,ENVO:00002261,forest soil,exact
+material,fresh water,ENVO:00002011,fresh water,exact
+material,fruit (type not stated),FOODON:03315615,fruit food product,exact
+material,fungal/mushroom tissue,UBERON:0000479,tissue,broader
+material,game/other meat,FOODON:00002956,game meat,exact
+material,gastric contents,GENEPIO:0004511,stomach content,exact
+material,gastric tissue/biopsy,UBERON:0000945,stomach,close
+material,genital/reproductive tract specimen,UBERON:0000990,reproductive system,close
+material,genital/reproductive tract swab,OBI:0002599,swab specimen,broader
+material,gill,UBERON:0002535,gill,exact
+material,grape/raisin,FOODON:00003417,grape,exact
+material,groundwater,ENVO:01001004,groundwater,exact
+material,groundwater/aquifer sediment,ENVO:00002007,sediment,broader
+material,gut content,UBERON:0035118,material entity in digestive tract,exact
+material,hair/wool,UBERON:0001037,strand of hair,close
+material,heart tissue,UBERON:0000948,heart,exact
+material,hemolymph,UBERON:0001011,hemolymph,exact
+material,herb,FOODON:00003042,herb food product,exact
+material,honey/confectionery/sugar,FOODON:00001178,honey food product,close
+material,hospital wastewater,ENVO:00002001,waste water,broader
+material,hot spring sediment,ENVO:00002007,sediment,broader
+material,hot spring water,ENVO:03600065,spring water,broader
+material,human milk,UBERON:0001913,milk,broader
+material,hydrothermal fluid,ENVO:01000134,hydrothermal fluid,exact
+material,hydrothermal vent deposit/chimney,ENVO:01000129,marine hydrothermal vent chimney,close
+material,ice cream/frozen dessert,FOODON:00004500,ice cream,exact
+material,ice/snow,ENVO:01001125,ice,close
+material,industrial effluent/process water,ENVO:01000964,industrial wastewater,close
+material,infant formula/milk powder,FOODON:03303130,infant formula,close
+material,intestinal tissue,UBERON:0000160,intestine,close
+material,irrigation/agricultural water,ENVO:00002011,fresh water,broader
+material,juice/soft drink,FOODON:03301977,beverage food product,close
+material,kidney tissue,UBERON:0002113,kidney,exact
+material,kombucha,FOODON:03311874,kombucha tea,exact
+material,lake/pond sediment,ENVO:00000546,lake sediment,exact
+material,lake/reservoir water,ENVO:04000007,lake water,exact
+material,lamb/goat meat,FOODON:00001992,lamb meat food product,close
+material,landfill leachate,ENVO:00002141,leachate,exact
+material,leafy greens (other),FOODON:03310765,greens (raw),exact
+material,lettuce,FOODON:00001998,lettuce head food product,exact
+material,lichen thallus,PO:0030027,thallus,broader
+material,liver tissue,UBERON:0002107,liver,exact
+material,lung tissue,UBERON:0002048,lung,exact
+material,lymph node,UBERON:0000029,lymph node,exact
+material,mango,FOODON:00003538,mango,exact
+material,manure,ENVO:03501300,manure,exact
+material,marine material (type not stated),ENVO:00010483,environmental material,broader
+material,marine sediment,ENVO:03000033,marine sediment,exact
+material,meat (type not stated),NCIT:C126482,Meat,exact
+material,medical device/catheter,OBI:0002830,catheter,close
+material,melon,FOODON:00003597,melon,exact
+material,menstrual fluid,UBERON:8480042,menstrual fluid,exact
+material,microbial mat,ENVO:01000008,microbial mat,exact
+material,milk,UBERON:0001913,milk,exact
+material,mine drainage,ENVO:00001996,mine drainage,exact
+material,mine tailings,ENVO:00000003,mine tailing,exact
+material,mucus,UBERON:0000912,mucus,exact
+material,muscle tissue,UBERON:0002385,muscle tissue,exact
+material,mushroom,FOODON:00002434,mushroom food product,exact
+material,nasal specimen,UBERON:0000004,nose,close
+material,nasal swab,OBI:0000917,nasal swab specimen,exact
+material,nasopharyngeal specimen,UBERON:0001728,nasopharynx,close
+material,nasopharyngeal swab,OBI:0002606,nasopharyngeal swab specimen,exact
+material,nut/seed butter,FOODON:03302438,nut butter,exact
+material,onion/garlic,FOODON:00002069,onion food product,close
+material,oral specimen,UBERON:0000167,oral cavity,close
+material,oral swab,OBI:0002607,oral swab specimen,exact
+material,organic material,ENVO:01000155,organic material,exact
+material,oyster,FOODON:00001292,oyster food product,exact
+material,papaya,FOODON:00003540,papaya,exact
+material,peanut,FOODON:00002099,peanut food product,exact
+material,peat,ENVO:00005774,peat soil,exact
+material,pepper (fresh),FOODON:03301174,capsicum pepper (raw),exact
+material,pericardial fluid,UBERON:0002409,pericardial fluid,exact
+material,peritoneal/ascitic fluid,UBERON:0001268,peritoneal fluid,close
+material,permafrost soil,ENVO:00000134,permafrost,exact
+material,pet food/treat,FOODON:00002682,pet food,exact
+material,placental/fetal tissue,UBERON:0001987,placenta,close
+material,plant endosphere,PO:0009007,portion of plant tissue,broader
+material,plant flower,PO:0009046,flower,exact
+material,plant gall/tumor,PO:0025626,plant gall,exact
+material,plant leaf,PO:0025034,leaf,exact
+material,plant litter,ENVO:01000628,plant litter,exact
+material,plant root,PO:0009005,root,exact
+material,plant seed,PO:0009010,seed,exact
+material,plant stem,PO:0009047,stem,exact
+material,plant tissue,PO:0009007,portion of plant tissue,exact
+material,plant tuber/bulb,PO:0025522,tuber,close
+material,plastic/microplastic,ENVO:06105101,plastic,exact
+material,pleural fluid,UBERON:0001087,pleural fluid,exact
+material,pork,FOODON:00001038,pork meat food product,exact
+material,pork carcass,FOODON:03317329,pig carcass,exact
+material,potato,FOODON:00001148,potato food product,exact
+material,poultry carcass,ENVO:00002033,carcass,close
+material,poultry litter/bedding,ENVO:00002191,animal litter,close
+material,poultry meat (type not stated),FOODON:00001131,poultry meat food product,exact
+material,produced water/fracturing fluid,ENVO:01001869,fracking liquid,close
+material,pus/abscess material,UBERON:0000177,pus,exact
+material,radish/beet/turnip,FOODON:00002184,radish food product,close
+material,rain/storm water,ENVO:01000600,rainwater,close
+material,ready-to-eat/mixed food,FOODON:00002501,multi-component food,close
+material,rectal/perianal specimen,UBERON:0001052,rectum,close
+material,rectal/perianal swab,OBI:0002609,rectal swab specimen,exact
+material,respiratory specimen,OBI:2000005,respiratory system specimen,exact
+material,respiratory swab,OBI:0002599,swab specimen,broader
+material,rhizosphere soil,ENVO:00005801,rhizosphere,exact
+material,rice,FOODON:00001185,rice food product,exact
+material,river/stream sediment,ENVO:00002007,sediment,broader
+material,river/stream water,ENVO:01000599,river water,exact
+material,rock/mineral,ENVO:00001995,rock,exact
+material,root nodule,PO:0003023,root nodule,exact
+material,rumen content,UBERON:0035118,material entity in digestive tract,broader
+material,saline water,ENVO:00002010,saline water,exact
+material,saliva,UBERON:0001836,saliva,exact
+material,sand,ENVO:01000017,sand,exact
+material,sausage/processed meat,FOODON:03315904,meat sausage,close
+material,seafood (type not stated),FOODON:03310116,seafood (raw),exact
+material,seawater,ENVO:00002149,ocean water,exact
+material,sediment,ENVO:00002007,sediment,exact
+material,semen,UBERON:0001968,semen,exact
+material,sewage,ENVO:00002018,sewage,exact
+material,shrimp/prawn,FOODON:00002239,shrimp food product,exact
+material,skin specimen,OBI:0002526,skin of body specimen,exact
+material,skin swab,NCIT:C207895,Skin Swab,exact
+material,sludge,ENVO:00002044,sludge,exact
+material,smoked fish/fish product,FOODON:00001248,fish food product,exact
+material,soil,ENVO:00001998,soil,exact
+material,sourdough/dough,FOODON:03304099,sourdough starter,close
+material,spice/seasoning,FOODON:03306052,spice,exact
+material,spinach,FOODON:00002269,spinach food product,exact
+material,spleen tissue,UBERON:0002106,spleen,exact
+material,sponge tissue,UBERON:0000479,tissue,broader
+material,spring water,ENVO:03600065,spring water,exact
+material,sprouts,FOODON:03420183,sprout,exact
+material,sputum,UBERON:0007311,sputum,exact
+material,squash/pumpkin,FOODON:00002271,squash food product,close
+material,squid/octopus/snail,FOODON:00002044,mollusc food product,close
+material,sterile site specimen,OBI:0001479,specimen from organism,broader
+material,stone fruit,FOODON:00002095,peach food product,close
+material,subsurface rock/core,ENVO:00001995,rock,broader
+material,surface water,ENVO:00002042,surface water,exact
+material,swab (site not stated),OBI:0002599,swab specimen,exact
+material,synovial/joint fluid,UBERON:0001090,synovial fluid,exact
+material,tea/coffee,FOODON:03315081,tea food product,close
+material,throat/oropharyngeal specimen,UBERON:0001729,oropharynx,close
+material,throat/oropharyngeal swab,OBI:0002608,oropharyngeal swab specimen,exact
+material,tomato,FOODON:00001164,tomato food product,exact
+material,tracheal/bronchial aspirate,OBI:0002778,tracheal aspirate specimen,close
+material,tracheal/bronchial specimen,UBERON:0003126,trachea,close
+material,tracheal/bronchial swab,OBI:0002599,swab specimen,broader
+material,tree nut,FOODON:03301354,tree nut,exact
+material,turkey carcass,FOODON:00004551,turkey carcass,exact
+material,turkey meat,FOODON:00001286,turkey meat food product,exact
+material,umbilical cord blood,UBERON:0012168,umbilical cord blood,exact
+material,urethral specimen,UBERON:0000057,urethra,close
+material,urethral swab,OBI:0002599,swab specimen,broader
+material,urine,UBERON:0001088,urine,exact
+material,vaginal specimen,OBI:0002554,vagina specimen,exact
+material,vaginal swab,OBI:0002611,vagina swab specimen,exact
+material,vegetable (type not stated),FOODON:00001261,vegetable food product,exact
+material,vinegar,FOODON:03301705,vinegar,exact
+material,wastewater,ENVO:00002001,waste water,exact
+material,water,ENVO:00002006,liquid water,exact
+material,wood,ENVO:00002040,wood,exact
+material,wound exudate/discharge,UBERON:0007780,exudate,close
+material,wound/lesion specimen,NCIT:C3671,Injury,close
+material,wound/lesion swab,OBI:0002599,swab specimen,broader
+material,yogurt/fermented milk,FOODON:00001875,fermented milk food product,exact

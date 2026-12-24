@@ -46,6 +46,8 @@ def scientific_host(row: Mapping[str, Any]) -> tuple[str, str]:
         return match[1], "context_scientific_name"
     if match := _SYMBIONT_OF.search(str(row.get("Organism Name") or "")):
         return match[1], "organism_name"
+    if match := re.fullmatch(r"([A-Z][a-z]{2,} [a-z]{3,})", str(row.get("Submitted Metagenome Source") or "").strip()):
+        return match[1], "submitted_metagenome_source"
     return "", ""
 
 
