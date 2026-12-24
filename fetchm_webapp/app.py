@@ -87,6 +87,8 @@ BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
 DATA_DIR = BASE_DIR / "data"
 JOBS_DIR = DATA_DIR / "jobs"
+# Files of a finished job are deleted after this many days. They can be made again from the same filters.
+JOB_FILE_DAYS = max(1, int(os.environ.get("FETCHM_WEBAPP_JOB_FILE_DAYS", "7")))
 GLOBAL_INSIGHTS_DIR_NAME = "global_insights"
 DATASET_VERSIONS_DIR_NAME = "dataset_versions"
 SPECIES_DIR = DATA_DIR / "species"
@@ -1624,6 +1626,8 @@ def inject_security_context() -> dict[str, Any]:
     return {
         "app_version": APP_VERSION,
         "asset_version": static_asset_version(),
+        "job_file_days": JOB_FILE_DAYS,
+        "job_files_until": job_files_until,
         "readable_day": readable_day,
         "csrf_token": get_csrf_token,
         "taxonomy_label_metadata": taxonomy_label_metadata,
@@ -14546,7 +14550,7 @@ def send_job_notification_email(job: JobRecord, recipient: str, event: str) -> N
     if event == "submitted":
         lines.extend(["", "Your job is queued and will be picked up by the background worker shortly."])
     elif event == "finished":
-        lines.extend(["", "Your outputs are ready for download from the fetchM web app."])
+        lines.extend(["", f"Your files are ready in the FetchM web app. They are kept until {job_files_until(job)} and then deleted, so download them before."])
     elif event == "failed":
         lines.extend(["", "Check the job log in the fetchM web app for the failure details."])
 
@@ -25014,6 +25018,7 @@ def run_worker_loop() -> None:
     worker_name = f"{os.uname().nodename}:{os.getpid()}"
     last_heartbeat = 0.0
     last_canonical_schedule_check = 0.0
+    last_job_cleanup = 0.0
     recovery_lock = acquire_startup_recovery_lock()
     with app.app_context():
         init_db()
@@ -25226,6 +25231,12 @@ def run_worker_loop() -> None:
                     continue
 
             if WORKER_MODE in {"all", "jobs"}:
+                if now - last_job_cleanup >= 3600:
+                    last_job_cleanup = now
+                    try:
+                        remove_expired_job_files()
+                    except Exception:
+                        logging.exception("Old job files could not be removed; next try in an hour.")
                 job = claim_next_job(worker_name)
                 if job is not None:
                     launch_job(job)
@@ -26795,6 +26806,24 @@ def remove_job_directory(job_id: str) -> tuple[bool, str | None]:
         return False, str(exc)
 
 
+def job_files_until(job: JobRecord) -> str:
+    """The last day the files of a finished job are kept."""
+    if job.status not in {"completed", "failed", "cancelled"}:
+        return ""
+    try:
+        return readable_day((parse_utc(str(job.updated_at)) + timedelta(days=JOB_FILE_DAYS)).isoformat())
+    except ValueError:
+        return ""
+
+
+def remove_expired_job_files() -> None:
+    """Run by the job workers, so that nobody has to remember it."""
+    result = cleanup_old_jobs(older_than_days=JOB_FILE_DAYS)
+    if result["removed"] or result["skipped"]:
+        logging.info("Job files older than %s days: %s jobs removed, %s could not be removed.", JOB_FILE_DAYS, result["removed"], result["skipped"])
+        record_audit_event("jobs.files_expired", target_type="job", metadata={"removed": result["removed"], "skipped": result["skipped"], "days": JOB_FILE_DAYS, "automatic": True})
+
+
 def cleanup_old_jobs(*, older_than_days: int) -> dict[str, Any]:
     cutoff = datetime.now(timezone.utc) - timedelta(days=older_than_days)
     removable_statuses = {"completed", "failed", "cancelled"}
@@ -26821,6 +26850,11 @@ def cleanup_old_jobs(*, older_than_days: int) -> dict[str, Any]:
         db.execute("DELETE FROM jobs WHERE id = ?", (row["id"],))
         removed += 1
     db.commit()
+    # Folders whose job is not in the list any more.
+    known = {str(row["id"]) for row in db.execute("SELECT id FROM jobs").fetchall()}
+    for folder in JOBS_DIR.iterdir() if JOBS_DIR.is_dir() else ():
+        if folder.is_dir() and not folder.is_symlink() and folder.name not in known and folder.stat().st_mtime < cutoff.timestamp():
+            remove_job_directory(folder.name)
     return {"removed": removed, "skipped": skipped, "errors": errors}
 
 
@@ -26864,7 +26898,7 @@ def _retained_global_insight_dirs(*, keep_snapshots: int) -> set[Path]:
     return set(retained)
 
 
-def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_than_days: int = 14, job_older_than_days: int = 30) -> dict[str, Any]:
+def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_than_days: int = 14, job_older_than_days: int = JOB_FILE_DAYS) -> dict[str, Any]:
     retained_insights = _retained_global_insight_dirs(keep_snapshots=keep_global_insights)
     insight_dirs = _global_insight_snapshot_dirs()
     removable_insight_dirs = [path for path in insight_dirs if path.resolve() not in retained_insights]
@@ -26895,7 +26929,7 @@ def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_tha
             removable_reports.append(row)
             removable_report_bytes += size
 
-    job_cutoff = utc_now_dt() - timedelta(days=max(1, int(job_older_than_days or 30)))
+    job_cutoff = utc_now_dt() - timedelta(days=max(1, int(job_older_than_days or JOB_FILE_DAYS)))
     removable_statuses = {"completed", "failed", "cancelled"}
     old_job_rows = []
     old_job_bytes = 0
@@ -26914,7 +26948,7 @@ def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_tha
     return {
         "keep_global_insights": max(1, int(keep_global_insights or 1)),
         "report_older_than_days": max(1, int(report_older_than_days or 14)),
-        "job_older_than_days": max(1, int(job_older_than_days or 30)),
+        "job_older_than_days": max(1, int(job_older_than_days or JOB_FILE_DAYS)),
         "global_insight_snapshots": len(insight_dirs),
         "removable_global_insight_snapshots": len(removable_insight_dirs),
         "global_insight_bytes_label": format_bytes(insight_bytes),
@@ -26930,7 +26964,7 @@ def retention_cleanup_summary(*, keep_global_insights: int = 2, report_older_tha
     }
 
 
-def cleanup_generated_artifacts(*, keep_global_insights: int = 2, report_older_than_days: int = 14, job_older_than_days: int = 30) -> dict[str, Any]:
+def cleanup_generated_artifacts(*, keep_global_insights: int = 2, report_older_than_days: int = 14, job_older_than_days: int = JOB_FILE_DAYS) -> dict[str, Any]:
     summary = retention_cleanup_summary(
         keep_global_insights=keep_global_insights,
         report_older_than_days=report_older_than_days,
@@ -26978,7 +27012,7 @@ def cleanup_generated_artifacts(*, keep_global_insights: int = 2, report_older_t
             errors.append(f"report {row['id']}: {exc}")
     db.commit()
 
-    job_result = cleanup_old_jobs(older_than_days=max(1, int(job_older_than_days or 30)))
+    job_result = cleanup_old_jobs(older_than_days=max(1, int(job_older_than_days or JOB_FILE_DAYS)))
     return {
         "before": summary,
         "removed_global_insight_snapshots": removed_insights,
@@ -27502,6 +27536,7 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                 "items": [
                     "If search suggestions do not appear, wait for the Searching status to clear and try a broader rank such as a genus or order.",
                     "If a long-running sequence job is needed, sign in so the job can be tracked safely.",
+                    f"The files of a sequence download or quality check are kept for {JOB_FILE_DAYS} days after it finishes. Download them before then. You can run the same job again at any time.",
                     "Use Feedback / Report on the homepage to report unclear metadata, broken pages, or missing documentation. Public feedback can be submitted without signing in; an email address is optional.",
                 ],
             },
@@ -31830,7 +31865,7 @@ def admin_cleanup_generated_artifacts() -> Any:
     except ValueError:
         report_days = 14
     try:
-        job_days = max(1, min(365, int(request.form.get("job_older_than_days") or "30")))
+        job_days = max(1, min(365, int(request.form.get("job_older_than_days") or JOB_FILE_DAYS)))
     except ValueError:
         job_days = 30
     try:

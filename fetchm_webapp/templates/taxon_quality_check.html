@@ -361,6 +361,7 @@
         <button type="submit" {% if not sequence_dashboard.matched_row_total %}disabled{% endif %}>Start quality check</button>
         <a class="button-like ghost" href="{{ sequence_page_url }}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}">Adjust filters</a>
       </div>
+      <p class="section-note">Files are kept for {{ job_file_days }} days after the job finishes. Download them before then.</p>
     </form>
   </section>
 

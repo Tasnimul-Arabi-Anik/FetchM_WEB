@@ -513,10 +513,22 @@ def connect() -> Iterator[Any]:
     with psycopg.connect(dataset_database_url(), connect_timeout=2) as connection:
         yield connection
 
+_schema_ready: set[tuple[int, str]] = set()
+
+
 def bootstrap_schema() -> None:
+    """Create what is missing, once per process.
+
+    The statements lock whole tables, also when nothing is missing. Repeated at every poll
+    of a worker they broke a running backup and made readers wait behind it.
+    """
+    key = (os.getpid(), dataset_database_url())
+    if key in _schema_ready:
+        return
     with connect() as connection:
         connection.execute(SCHEMA_SQL)
         connection.commit()
+    _schema_ready.add(key)
 
 
 def normalize_domain_pipeline_key(value: str | None) -> str:

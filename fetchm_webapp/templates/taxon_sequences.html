@@ -630,6 +630,7 @@
               <div class="launch-actions launch-actions-inline">
                 <button type="submit" {% if not sequence_dashboard.matched_row_total %}disabled{% endif %}>Download filtered sequences</button>
               </div>
+              <p class="section-note">Files are kept for {{ job_file_days }} days after the job finishes. Download them before then.</p>
             </div>
           </div>
     </form>

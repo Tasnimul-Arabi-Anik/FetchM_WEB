@@ -4,6 +4,14 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review; they have no measured accuracy yet. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-25, night: one app, and job files kept for a week
+
+The labels do not change (rule version `sha256:1e075a1e2acabf21`).
+
+- **Files of sequence downloads and quality checks are deleted 7 days after the job finishes.** The pages for starting a job, the job list, the job page, the e-mail and Help say so. The same job can be run again at any time.
+- The website and the worker that refreshes the genomes every two weeks now run the same code. They were two branches before.
+- The refresh worker locked tables of the genome database every few seconds. It now sets the database up once, so backups no longer break.
+
 ## 2026-12-25, night: clearer pages
 
 Code `b6cb828`, live since 01:54. The labels do not change: rule version `sha256:1e075a1e2acabf21`, as in v3 below. Only the website changes.

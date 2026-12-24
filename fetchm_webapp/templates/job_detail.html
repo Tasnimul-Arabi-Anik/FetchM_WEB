@@ -284,6 +284,7 @@
       <div class="job-meta">Date: {{ runtime_summary.date_label }}</div>
       <div class="job-meta">Runtime: {{ runtime_summary.duration_label }}</div>
       <div class="job-meta">Finished: {{ runtime_summary.updated_label }}</div>
+      {% if job_files_until(job) %}<div class="job-meta"><strong>Files kept until {{ job_files_until(job) }}</strong></div>{% endif %}
       {% if job.return_code is not none and job.return_code != 0 %}
         <div class="job-meta">Return code: {{ job.return_code }}</div>
       {% endif %}
