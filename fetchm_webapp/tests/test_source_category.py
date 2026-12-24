@@ -1,6 +1,10 @@
 """Two-level isolation source: labels, categories and the evidence rules."""
 
+import csv
+import tempfile
+import types
 import unittest
+from pathlib import Path
 
 import app
 import source_category as sc
@@ -127,6 +131,18 @@ class SourceCategoryTests(unittest.TestCase):
             ({**fish, "Isolation_Source": "Chinook salmon", "Host_Disease": "mycobacteriosis"}, sc.ANIMAL_CLINICAL, "Animal"),
             ({**fish, "Isolation_Source": "Chinook salmon"}, "seafood/aquatic food product", "Food"),
         ])
+
+    def test_the_report_shows_the_category_chart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "metadata_clean.csv"
+            rows = [{"Assembly Accession": f"GCA_{n}", "Organism Name": "Listeria monocytogenes", "Isolation_Source_SD": sc.HUMAN_CLINICAL, "Source_Category_SD": "Human"} for n in range(3)]
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+            species = types.SimpleNamespace(metadata_clean_path=str(path), species_name="Listeria monocytogenes", taxon_rank="species", slug="listeria", genome_count=3, id=0, metadata_last_built_at=None)
+            plots = app.load_taxon_metadata_analysis(species)["plots"]
+        self.assertIn("source_category_bar", plots)
 
     def test_a_second_run_changes_nothing(self):
         for kwargs in ({**HUMAN, "Isolation_Source": "stool"}, {**COW, "Isolation_Source": "feces"}, {"Isolation_Source": "marine metagenome"},

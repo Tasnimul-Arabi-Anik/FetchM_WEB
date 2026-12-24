@@ -19868,7 +19868,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "Annotation Count Gene Total", "Annotation Count Gene Protein-coding", "Annotation Count Gene Pseudogene",
         "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
         "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
-        "Host Health State", "Isolation Site",
+        "Host Health State", "Isolation Site", "Source_Category_SD",
     }
     path = Path(species.metadata_clean_path or "")
     with path.open(encoding="utf-8", newline="") as handle:
