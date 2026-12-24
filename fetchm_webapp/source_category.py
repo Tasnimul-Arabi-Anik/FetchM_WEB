@@ -210,6 +210,8 @@ def human_status(row: Mapping[str, Any]) -> str:
     disease = str(row.get("Host_Disease_SD") or "").strip()
     health = str(row.get("Host_Health_State_SD") or "").strip()
     submitted = _text(row, "Host Disease", "BioSample Host Disease")
+    if disease == "bacteriuria" and _HUMAN_HEALTHY.search(submitted):
+        return HUMAN_NON_CLINICAL
     if (disease and disease != "healthy/no disease reported") or health == "diseased":
         return HUMAN_CLINICAL
     text = _text(row, "Isolation Source", "Sample Type", "Isolation Site", "Host Health State", "BioSample Host Health State", "BioSample Disease State", "Host_Colonization_Status_SD")
@@ -458,6 +460,8 @@ def correct_measured(row: Mapping[str, Any], label: str, raw: str, kind: str) ->
             return ANIMAL_CLINICAL, "clinical_evidence_split"
     if label == SOIL and "mangrove" in _text(row, "Isolation Source", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium"):
         return MARINE, "environment_split"
+    if label in {ENVIRONMENT, COMBINED, ANIMAL} and re.fullmatch(r"(?:animal |horse |cattle |cow |bovine |swine |pig |chicken |poultry |fish |sheep |goat |turkey )?feeds?", raw):
+        return "animal feed", "food_label_corrected"
     if label == COMBINED and not kind and re.search(r"\bfracture fluids?\b", raw):
         return GROUND, "environment_split"
     if label in {FRESH, MARINE} and _ALGA.search(raw) and not re.search(r"\b(?:water from|bloom|mats?|ponds?|culture|sediments?)\b", raw):
@@ -466,16 +470,20 @@ def correct_measured(row: Mapping[str, Any], label: str, raw: str, kind: str) ->
         return label, ""
     said_food = source_type in {"food", "food/product"} and not _NOT_FOOD_ITSELF.search(raw) and "clinical" not in ifsac
     if category in {"Animal", "Plant", "Host type not stated", "Animal or animal food (not stated)", "Plant or plant food (not stated)", "Laboratory"}:
-        if (said_food or label in {ANIMAL, COMBINED}) and _FEED.search(raw) and (said_food or "farm" not in raw):
+        fed = _FEED.search(raw)
+        # A pig ear is a pet treat when it was collected as food, and otherwise part of a pig.
+        if fed and (said_food or (label in {ANIMAL, COMBINED} and "farm" not in raw and not (fed.group().startswith("pig ear") and _clean(row.get("Host")) and not re.search(r"\b(?:treats?|chews?|pets?|dogs?)\b", raw)))):
             return "animal feed", "food_label_corrected"
         if (said_food or label == COMBINED) and _DAIRY.search(raw) and not re.search(r"\bplants?\b|\bfacilit|\bfactor|\btank\b", raw):
             return "dairy food", "food_label_corrected"
         if label == ANIMAL and _CHICKEN_PART.search(raw) and (row.get("Host_Class") == "Aves" or _BIRD.search(raw)) and not re.search(r"\b(?:swabs?|lesions?|abscess|blisters?|bone|necro\w*)\b", raw) and str(row.get("Host_Genus") or "Gallus") in _FOOD_ANIMALS:
             return ("turkey meat/product" if row.get("Host_Genus") == "Meleagris" or "turkey" in raw else "poultry meat/product"), "food_label_corrected"
         if said_food or (_READY.search(raw) and not _NOT_FOOD_ITSELF.search(raw)):
-            named = ifsac_source(f"{raw} {ifsac}", "food")
+            if re.search(r"\bplant[- ]based\b", raw):
+                return "food/food product", "food_label_corrected"
+            named = ifsac_source(re.sub(r"\begg plants?\b", "eggplant", f"{raw} {ifsac}"), "food")
             if named in {"", "food/food product"}:
-                named = "plant/produce food product" if label == PLANT or category.startswith("Plant") else "meat product" if re.search(r"\b(?:livers?|hearts?|kidneys?|gizzards?|hoof\w*|skins?|ham|franks?)\b", raw) else "seafood/aquatic food product" if "gill" in raw or row.get("Host_Class") in {"Actinopteri", "Bivalvia"} else "food/food product"
+                named = "plant/produce food product" if label == PLANT or category.startswith("Plant") else "seafood/aquatic food product" if "gill" in raw or row.get("Host_Class") in {"Actinopteri", "Actinopterygii", "Bivalvia"} else "meat product" if re.search(r"\b(?:livers?|hearts?|kidneys?|gizzards?|hoof\w*|skins?|ham|franks?)\b", raw) else "food/food product"
             return named, "food_label_corrected"
     if label == "food/food product":
         text = f"{raw} ; {_text(row, 'Submitted Food Product', 'Environment (Local Scale)', 'Environment Medium')}"

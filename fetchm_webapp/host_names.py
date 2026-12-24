@@ -103,7 +103,7 @@ _SCIENTIFIC = re.compile(r"[A-Z][a-z]{3,} (?:sp\.?|spp\.?|[a-z]{4,})(?: .*)?")
 def _wrong_context(row: Mapping[str, Any], label: str, source: Any) -> bool:
     """A dog treat is not a dog, and the "female abdomens" of a whitefly are not a woman."""
     text, submitted = str(source or ""), str(row.get("Host") or "").strip()
-    if not submitted and (_FED.search(text) or (label.startswith(("Canis", "Felis")) and _PET_FOOD.search(text))):
+    if not submitted and ((_FED.search(text) and not re.search(r"(?i)\b(?:guts?|intestin\w*|f(?:a)?eces|f(?:a)?ecal|stool|ca?ecal|rumen|milk|fed)\b", text)) or (label.startswith(("Canis", "Felis")) and _PET_FOOD.search(text))):
         return True
     return label == "Homo sapiens" and bool(_SCIENTIFIC.fullmatch(submitted)) and not _PERSON.search(submitted) and not re.match(r"(?i)homo\b", submitted) and not _PERSON.search(text)
 

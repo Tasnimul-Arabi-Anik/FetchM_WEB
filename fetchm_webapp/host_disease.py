@@ -56,6 +56,9 @@ def correct_spelling(text: str) -> str:
     return re.sub(r"[a-z]{7,}", fix, text)
 
 
+_LONG_TERM = {"diabetes mellitus", "stroke/cerebrovascular disease", "leukemia", "neoplasm/cancer", "coronary artery disease", "chronic obstructive pulmonary disease", "hypertension",
+              "cardiovascular disease", "kidney disease", "chronic kidney disease", "hematologic disease", "lymphoma", "myelodysplastic syndrome"}
+_WEAK = {"respiratory infection", "salmonellosis"}
 GENERIC = {"infectious disease", "respiratory disease", "neoplasm/cancer"}
 _MISSING = {"", "absent", "missing", "unknown", "not applicable", "not collected", "not provided", "not available", "na", "n/a", "none", "other", "null", "-"}
 
@@ -331,7 +334,13 @@ def diseases_in(value: Any) -> list[str]:
                 text = pattern.sub(" ", text)
                 if rules is _CLASSES:
                     break
-    return list(dict.fromkeys(found))
+    found = list(dict.fromkeys(found))
+    # "Salmonella infection" or "lung infection" beside a named disease adds nothing to it.
+    # The infection comes before a long-term illness of the same patient, since the genome is of a bacterium.
+    named = [name for name in found if name not in _WEAK]
+    if "respiratory infection" in found and named and all(name in _LONG_TERM for name in named):
+        return ["respiratory infection"]
+    return named if named else found
 
 
 _WELL = re.compile(r"\b(no (?:known |apparent )?disease|disease[- ]?free|non ?diseased|not diseased)\b|\bno (?:sepsis|infections?|symptoms?)\b")
@@ -351,6 +360,9 @@ def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapp
         # The words gave the opposite of what was submitted.
         named = [name for name in diseases_in(evidence) if name not in GENERIC]
         _set(row, "Host_Disease_SD", named[0] if len(named) == 1 else "", "negated_disease_corrected", broad, ontology_ids)
+        return
+    if label == "colitis" and re.search(r"\bulcerative colitis\b", evidence):
+        _set(row, "Host_Disease_SD", "inflammatory bowel disease", "named_disease_review", broad, ontology_ids)
         return
     if label and label not in GENERIC:
         return

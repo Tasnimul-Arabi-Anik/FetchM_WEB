@@ -110,6 +110,25 @@ class HostTests(unittest.TestCase):
         self.assertEqual(label({"host": "Pseudoceratina sp.", "isolation_source": "coral reef"})["Host_Phylum"], "Porifera")
 
 
+class SmallFaultTests(unittest.TestCase):
+    """Faults seen while reading the changes of the full trial."""
+
+    def test_a_named_disease_beside_a_general_infection(self):
+        for text, wanted in (("Pancreatitis, lung infection", "pancreatitis"), ("Diarrhea - Salmonella infection", "diarrheal disease"),
+                             ("Pulmonary infection, renal insufficiency, diabetes", "respiratory infection"), ("Cerebral hemorrhage, pulmonary infection", "respiratory infection")):
+            self.assertEqual(label({"host": "Homo sapiens", "host_disease": text})["Host_Disease_SD"], wanted, text)
+
+    def test_pig_ear(self):
+        self.assertEqual(label({"host": "Sus scrofa", "sample_type": "pig ear"})["Isolation_Source_SD"], "animal-associated material")
+        self.assertEqual(label({"isolation_source": "pig ear", "source_type": "food"})["Isolation_Source_SD"], "animal feed")
+
+        self.assertEqual(label({"isolation_source": "Pig ear pet treat"})["Isolation_Source_SD"], "animal feed")
+
+    def test_plants_that_are_not_eggs_or_meat(self):
+        self.assertEqual(label({"isolation_source": "Egg plant", "source_type": "food"})["Isolation_Source_SD"], "plant/produce food product")
+        self.assertNotEqual(label({"isolation_source": "plant-based meat", "source_type": "food"})["Isolation_Source_SD"], "meat product")
+
+
 class GenomeTypeTests(unittest.TestCase):
     def test_isolates_without_a_package(self):
         self.assertEqual(genome_type({"Organism Name": "Escherichia coli", "Submitted Checklist": "ERC000028"})[0], "isolate genome")

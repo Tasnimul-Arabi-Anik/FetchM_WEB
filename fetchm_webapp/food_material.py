@@ -86,6 +86,9 @@ _DISH_SALAD = re.compile(r"\b(?:chicken|turkey|tuna|egg|ham|crab|shrimp|seafood|
 @lru_cache(maxsize=100_000)
 def food_material(text: str) -> str:
     """The commodity one cleaned text names, for a sample already known to be food."""
+    text = re.sub(r"\begg plants?\b", "eggplant", text)
+    if re.search(r"\bcotton ?seed\b.*\bmeal\b", text):
+        return "animal feed"
     if _DISH_SALAD.search(text):
         return "ready-to-eat/mixed food"
     animal = next((name for name, pattern in _ANIMALS if pattern.search(text)), "")

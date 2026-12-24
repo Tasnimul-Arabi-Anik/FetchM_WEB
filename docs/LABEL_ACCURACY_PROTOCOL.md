@@ -39,3 +39,7 @@ Blank is an answer: it means that the record does not say.
 - **Correct labels** = labels that are right (agreement, F right, both possible) out of all labels FetchM gives. Also a strict number that counts "both possible" and "too general" as wrong.
 - **Found** = genomes with the right label out of all genomes whose text states a value.
 - 95% Wilson intervals. The rules are not changed during the check. Mistakes found are listed and fixed later in a new version; the numbers stay those of this version.
+
+## Second round, for version 4 (written on 25 December 2026, before its sample was read)
+Same steps, with **new** random samples (seed 20261226: 300 genomes, 100 unusual wordings, 60 genomes with a submitted disease). Genomes of the first round are left out,
+because their mistakes were used to improve the rules. The rules are frozen (commit recorded in the results) before the answers are compared.
