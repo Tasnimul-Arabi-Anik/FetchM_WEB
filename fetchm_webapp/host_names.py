@@ -1,0 +1,142 @@
+"""The most exact host a submitter named, and one label for each NCBI taxonomy number.
+
+The host dictionary knows common hosts. For names it does not know it fell back on
+a broad group ("Teratoscincus przewalskii" became Reptilia) or on one word of the
+name ("Black Tiger Shrimp" became Panthera tigris). Two files built from NCBI
+Taxonomy repair that: every scientific name and reviewed common name seen in the
+submitted text, and the scientific name for labels that were common names.
+"""
+
+from __future__ import annotations
+
+import csv
+import functools
+import re
+from pathlib import Path
+from typing import Any, Mapping, NamedTuple
+
+_FOLDER = Path(__file__).resolve().parent / "standardization"
+CONTEXT_COLUMNS = ("Isolation Source", "Isolation Site", "Sample Type", "Environment Medium", "Submitted Metagenome Source")
+# These methods read one word of the text, so a full name in the same text is better evidence.
+_GUESSES = {"cleaned_match", "broad_dictionary", "context_cleaned_match", "context_broad_dictionary", "context_dictionary", "unmapped"}
+# "Rock nearby Barbacenia macrantha specimens" is not a sample of the plant.
+_AROUND = re.compile(
+    r"\b(?:nearby|near|adjacent|next to|beside|bulk|under|beneath|below|around|surround\w*|vicinity|field|orchard|plantation|forests?|humus|cultivated with|planted|estuary|river|lake|bay|"
+    r"pond|tank|tanks|aquarium|facility|carcass\w*|carrion|seawater|sea water|water|sediments?|(?:top)?soils?|mud|swabs?|process\w*|compost\w*|decompos\w*|termitarium|nest|bloom|culture medium|inoculat\w*|antagonis\w*|trap|bark beetle)\b", re.I)
+_ON_PLANT = re.compile(r"\brhizo\w*|\broots?\b|\bnodul\w*|\bendophy\w*|\bphyllo\w*|\blea(?:f|ves)\b|\bstems?\b", re.I)
+_PERSON = re.compile(r"\b(?:humans?|patients?|wom[ae]n|child\w*|infants?|clinical|homo sapiens|hospital\w*)\b", re.I)
+# Words that are not the host they look like, by the label they were given.
+_NOT_THIS_HOST = {
+    "Porifera": re.compile(
+        r"environ\w*|\bswab|\bdrain|\bfloor|\bcooler|\bwalk ?in|\bkitchen|\bcleaning|\bbags?\b|\bcarriers?\b|\broom\b|\bdoor|\bwall|\bsink|\bmachine|\bliquid|\bretail|\bprocessing|\bpackag\w*|\bdish|"
+        r"\bsponge #|\blocation not|\bshelv|\btable|\bequipment|\bsurface sponge", re.I),
+    "Metazoa": re.compile(r"\bfeeds?\b|\bpet food|\bhuman, animal\b|\bburrow", re.I),
+    "Mammalia": re.compile(r"\bfeeds?\b|\btrailer", re.I),
+    "Aves": re.compile(r"\bfeeds?\b", re.I),
+    "Viridiplantae": re.compile(
+        r"\b(?:treatment|cook|processing|power|bio-?gas|waste\w*|management|chemical|industrial|slaughter\w*|packing|manufactur\w*|production|desalination|dairy|food|poultry|meat|sewage|water|pilot|recycling|"
+        r"rendering|cement|nuclear|steel|sludge|composting|digest\w*|fermentation|bottling)(?: \w+){0,2} plants?\b|\bplant (?:floor|drain|environment|surface|equipment)|\bmangrove\b.*\b(?:sediments?|mud|soils?|water|swamp|lagoon)|\b(?:mud|clay|sediments?|soils?)\b.*\bmangrove|"
+        r"\bin-?plant\b|\btree-?holes?\b", re.I),
+    "Lepidoptera": re.compile(r"\bmoth beans?\b", re.I),
+    "Malus domestica": re.compile(r"\bapple snail|\bpineapple|\bcustard apple", re.I),
+    "Phocidae": re.compile(r"\bseal (?:of|on|from) (?:a|the)\b|\bdoor seal|\bseals?\b.*\b(?:pump|gasket|door)", re.I),
+    "Camellia sinensis": re.compile(r"\bherbal\b", re.I),
+    "Rhinocerotidae": re.compile(r"\bbeetles?\b", re.I),
+    "Clupeidae": re.compile(r"\bnon-host\b", re.I),
+}
+
+
+_PARASITES = {"Ixodida", "Siphonaptera", "Phthiraptera", "Acari", "Culicidae", "Diptera", "Eukaryota"}
+
+
+class Name(NamedTuple):
+    name: str
+    taxid: str
+    broader: frozenset[str]
+
+
+@functools.lru_cache(maxsize=1)
+def _names() -> dict[str, Name]:
+    with (_FOLDER / "host_names_from_taxonomy.csv").open(encoding="utf-8", newline="") as handle:
+        return {row["phrase"]: Name(row["name"], row["taxid"], frozenset(row["broader_names"].split("|"))) for row in csv.DictReader(handle)}
+
+
+@functools.lru_cache(maxsize=1)
+def _labels() -> dict[tuple[str, str], tuple[str, str]]:
+    with (_FOLDER / "host_label_names.csv").open(encoding="utf-8", newline="") as handle:
+        return {(row["label"], row["label_taxid"]): (row["name"], row["taxid"]) for row in csv.DictReader(handle)}
+
+
+def host_name_taxids() -> list[str]:
+    """Taxonomy numbers whose lineage is read once, together with the dictionary's own."""
+    return sorted({name.taxid for name in _names().values()} | {taxid for _, taxid in _labels().values()})
+
+
+@functools.lru_cache(maxsize=50_000)
+def names_in(text: str) -> tuple[Name, ...]:
+    """Every host named in the text, longest names first, without a group that contains another one."""
+    names, words, used, found = _names(), re.sub(r"[^a-z0-9.\- ]+", " | ", text.lower().replace("_", " ")).split(), set(), []
+    if whole := names.get(" ".join(words).strip(". ")):
+        return (whole,)
+    for length in (4, 3, 2):
+        for start in range(len(words) - length + 1):
+            if any(place in used for place in range(start, start + length)):
+                continue
+            phrase = " ".join(words[start:start + length]).strip(".")
+            if name := names.get(phrase) or (names.get(phrase[:-1]) if phrase.endswith("s") else None):
+                used.update(range(start, start + length))
+                if name not in found:
+                    found.append(name)
+    return tuple(name for name in found if not any(name.name.lower() in other.broader for other in found))
+
+
+def not_this_host(label: str, text: Any) -> bool:
+    pattern = _NOT_THIS_HOST.get(label)
+    return bool(pattern and pattern.search(str(text or "")))
+
+
+def exact_host(row: Mapping[str, Any], host: Mapping[str, Any], source: Any) -> tuple[dict[str, Any], Any]:
+    """The host with the most exact name the submitter gave, and the text that names it."""
+    host, method, label = dict(host), str(host.get("Host_SD_Method") or ""), str(host.get("Host_SD") or "")
+    if host.get("Host_TaxID") and method.startswith("context_") and not_this_host(label, source):
+        host = {"Host_SD": "", "Host_TaxID": "", "Host_SD_Method": "missing", "Host_SD_Confidence": "none"}
+        method, label = "missing", ""
+    if method in {"non_host_source", "not_identifiable"}:
+        return host, source
+    submitted = str(row.get("Host") or "").strip()
+    known = bool(host.get("Host_TaxID"))
+    texts = [(submitted, "taxonomy_name")] if submitted else []
+    if not submitted or method.startswith("context_") or not known:
+        texts += [(str(row.get(column) or "").strip(), "context_taxonomy_name") for column in CONTEXT_COLUMNS]
+    for text, found_in in texts:
+        found = names_in(text) if text else ()
+        if not found:
+            continue
+        name = found[0]
+        # "Eucalyptus urophylla x E. maidenii" is a cross, so only a name that is itself a cross fits it.
+        if len(found) > 1 or (" x " in text.lower() and " x " not in name.name) or (known and (name.name == label or label.lower().startswith(name.name.lower()))):
+            return host, source
+        if known and not (label.lower() in name.broader and " " not in label):
+            # A species label stays the label for its subspecies, and "Niviventer confucianus tick" is a tick.
+            if label.lower() in name.broader or label in _PARASITES:
+                return host, source
+            if method not in _GUESSES or text != str(source or "").strip() or _PERSON.search(text):
+                return host, source
+        if not known and found_in != "taxonomy_name" and _AROUND.search(text) and not _ON_PLANT.search(text):
+            return host, source
+        return {
+            "Host_SD": name.name, "Host_TaxID": name.taxid, "Host_SD_Method": found_in,
+            "Host_SD_Confidence": "high" if found_in == "taxonomy_name" else "medium", "Host_Review_Status": "accepted",
+        }, text
+    return host, source
+
+
+def scientific_label(host: Mapping[str, Any]) -> dict[str, Any]:
+    """"Giant panda" and "Ailuropoda melanoleuca" are one host, so they get one label."""
+    host = dict(host)
+    if name := _labels().get((str(host.get("Host_SD") or ""), str(host.get("Host_TaxID") or ""))):
+        host["Host_SD"], host["Host_TaxID"] = name
+    if not host.get("Host_TaxID"):
+        # "Hospital surface" or "Tool" stays readable in Host; a label always has a taxonomy number.
+        host["Host_SD"] = ""
+    return host

@@ -56,6 +56,8 @@ from phrase_context import (
 )
 import report_charts
 from host_disease import finalize_host_disease
+from final_labels import finish_labels
+from host_names import exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
 from submitted_evidence import evidence_method, host_from_evidence, scientific_host, use_informative_text
@@ -77,7 +79,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-full-records-v2"
+APP_VERSION = "2026.12-ontology-and-sample-types-v3"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -335,12 +337,14 @@ SEQUENCE_FILTER_FIELDS = {
     "host_disease": {"label": "Host disease (raw)", "column": "Host Disease", "group": "Host"},
     "host_health_state_sd": {"label": "Host health state", "column": "Host_Health_State_SD", "group": "Host"},
     "source_category_sd": {"label": "Source category", "column": "Source_Category_SD", "group": "Isolation and Environment"},
+    "genome_type_sd": {"label": "Genome type", "column": "Genome_Type_SD", "group": "Isolation and Environment"},
     "isolation_source_sd": {
         "label": "Isolation source (standardized)",
         "column": "Isolation_Source_SD",
         "group": "Isolation and Environment",
     },
     "isolation_source": {"label": "Isolation source (raw)", "column": "Isolation Source", "group": "Isolation and Environment"},
+    "sample_group_sd": {"label": "Sample group", "column": "Sample_Type_SD_Broad", "group": "Isolation and Environment"},
     "sample_type_sd": {"label": "Sample type (standardized)", "column": "Sample_Type_SD", "group": "Isolation and Environment"},
     "sample_type": {"label": "Sample type (raw)", "column": "Sample Type", "group": "Isolation and Environment"},
     "isolation_site_sd": {"label": "Isolation site", "column": "Isolation_Site_SD", "group": "Isolation and Environment"},
@@ -606,21 +610,30 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Host_SD_Confidence",
     "Host Disease",
     "Host_Disease_SD",
+    "Host_Disease_Ontology_ID",
     "Host Health State",
     "Host_Health_State_SD",
+    "Host_Health_State_Ontology_ID",
     "Host_Study_Group_SD",
     "Isolation Source",
     "Isolation_Source_SD",
+    "Isolation_Source_Ontology_ID",
     "Source_Category_SD",
     "Source_Category_SD_Method",
+    "Genome_Type_SD",
+    "Genome_Type_SD_Method",
     "Source_Text_Field",
     "Fields From Earlier Record",
     "Sample Type",
     "Sample_Type_SD",
+    "Sample_Type_SD_Broad",
+    "Sample_Type_Ontology_ID",
     "Isolation Site",
     "Isolation_Site_SD",
+    "Isolation_Site_Ontology_ID",
     "Environment (Broad Scale)",
     "Environment_Broad_Scale_SD",
+    "Environment_Broad_Scale_Ontology_ID",
     "Sample_Material_SD",
     "Sampling_Context_SD",
     "Host_Anatomical_Material_SD",
@@ -633,8 +646,10 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Semantic_Axis_Provenance",
     "Environment (Local Scale)",
     "Environment_Local_Scale_SD",
+    "Environment_Local_Scale_Ontology_ID",
     "Environment Medium",
     "Environment_Medium_SD",
+    "Environment_Medium_Ontology_ID",
     "Collection Date",
     "Submitted Collection Date",
     "Collection_Date_SD",
@@ -1855,7 +1870,7 @@ SEMANTIC_AXIS_STANDARDIZATION_COLUMNS = [
     "Semantic_Axis_Provenance",
 ]
 
-SOURCE_CATEGORY_COLUMNS = ["Source_Category_SD", "Source_Category_SD_Method"]
+SOURCE_CATEGORY_COLUMNS = ["Source_Category_SD", "Source_Category_SD_Method", "Genome_Type_SD", "Genome_Type_SD_Method"]
 
 SECONDARY_STANDARDIZATION_COLUMNS = [
     "Isolation_Source_SD",
@@ -2047,6 +2062,7 @@ def normalize_managed_metadata_row(
             if column in row:
                 normalized[column] = row.get(column)
         normalized = apply_managed_semantic_completion(normalized)
+        finish_labels(normalized, broad=broad_standardization_category)
         normalized[METADATA_STANDARDIZATION_INPUT_FINGERPRINT_COLUMN] = fingerprint
         return normalized, False
 
@@ -2082,6 +2098,8 @@ def normalize_managed_metadata_row(
                 **evidence_host, "Host_SD_Method": evidence_method(named_in), "Host_SD_Confidence": "medium",
             }
             host_source_value = evidence
+    host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
+    host_standardization = scientific_label(host_standardization)
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
         normalized[column] = host_standardization[column]
@@ -2102,6 +2120,7 @@ def normalize_managed_metadata_row(
             normalized["Host_Anatomical_Site_SD"] = anatomical_site
     normalized = apply_managed_semantic_completion(normalized)
     restore_submitted_text(normalized, held)
+    finish_labels(normalized, broad=broad_standardization_category)
     normalized[METADATA_STANDARDIZATION_INPUT_FINGERPRINT_COLUMN] = fingerprint
     normalized[METADATA_STANDARDIZATION_UPDATED_AT_COLUMN] = utc_now()
     return normalized, True
@@ -5024,7 +5043,7 @@ def host_lineage_cache() -> dict[str, dict[str, str]]:
     global HOST_LINEAGE_CACHE
     if HOST_LINEAGE_CACHE is None:
         HOST_LINEAGE_CACHE = run_taxonkit_lineage_batch(
-            [taxid for _, taxid in list(HOST_SYNONYMS.values()) + list(HOST_BROAD_SYNONYMS.values())]
+            [taxid for _, taxid in list(HOST_SYNONYMS.values()) + list(HOST_BROAD_SYNONYMS.values())] + host_name_taxids()
         )
     return HOST_LINEAGE_CACHE
 

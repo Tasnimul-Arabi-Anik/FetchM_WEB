@@ -174,14 +174,15 @@ class Evidence(unittest.TestCase):
     def test_laboratory_form_does_not_hide_the_specimen(self):
         row = self.check(("Bos taurus", "animal-associated material", "Animal", "isolation_source"), host="cattle", isolation_source="Cattle feces", sample_type="Bacterial isolate")
         self.assertEqual(("feces/stool", "Bacterial isolate"), (row["Sample_Type_SD"], row["Sample Type"]))
-        self.assertTrue(standardized(biosample(sample_type="cell culture"))["Sample_Type_SD"])
+        cultured = standardized(biosample(sample_type="cell culture"))
+        self.assertEqual(("", "isolate genome"), (cultured["Sample_Type_SD"], cultured["Genome_Type_SD"]))
 
     def test_answers_of_the_blind_check(self):
         self.check(("", "animal-associated material", "Animal", "submitted_metagenome_source"), metagenome_source="sponge metagenome", env_medium="organic material")
         self.check(("Homo sapiens", "", "Human", "host_only"), source_type="human", isolation_source="Isolated Organism")
         self.check(("Homo sapiens", "human clinical material", "Human", "isolation_source"), host="Homo sapiens", host_disease="hospital acquired infection")
-        self.check(("Syngnathus typhle", "", "Animal", "host_only"), host="Syngnathus typhle", isolation_source="Kiel Fjord")
-        self.assertEqual("", standardized(biosample(env_medium="fecal material"))["Environment_Medium_SD"])
+        self.check(("Syngnathus typhle", "animal-associated material", "Animal", "host_only"), host="Syngnathus typhle", isolation_source="Kiel Fjord")
+        self.assertEqual("feces/stool", standardized(biosample(env_medium="fecal material"))["Environment_Medium_SD"])
 
     def test_earlier_values_need_the_same_sample(self):
         earlier = {"Assembly BioSample Accession": "SAMEA13566051", "Host": "Mus musculus", "Host_TaxID": "10090", "Geographic Location": "Hungary"}
@@ -224,7 +225,7 @@ class Evidence(unittest.TestCase):
             self.assertIn(label, (None, row["Isolation_Source_SD"]), attributes)
 
     def test_wild_or_diseased_animals_are_not_food(self):
-        for source, category in (("rodent", "Animal"), ("diseased pig", "Animal"), ("pig", ""), ("chicken", "")):
+        for source, category in (("rodent", "Animal"), ("diseased pig", "Animal"), ("pig", "Animal or animal food (not stated)"), ("chicken", "Animal or animal food (not stated)")):
             self.assertEqual(category, standardized(biosample(isolation_source=source))["Source_Category_SD"], source)
 
     def test_country_names(self):

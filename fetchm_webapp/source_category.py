@@ -42,6 +42,9 @@ BUILT = "built environment"
 LABORATORY = "laboratory environment"
 AGRICULTURAL = "agricultural environment"
 FOOD_PROCESSING = "food processing environment"
+# "Chicken" or "lettuce" alone can be the living animal or plant, or food from it. The words do not say which.
+ANIMAL_OR_FOOD = "animal or animal food (not stated)"
+PLANT_OR_FOOD = "plant or plant food (not stated)"
 
 _GROUPS = {
     "Human": (HUMAN_CLINICAL, HUMAN_NON_CLINICAL, HUMAN_NOT_STATED),
@@ -53,6 +56,8 @@ _GROUPS = {
         "food/food product", "poultry meat/product", "turkey meat/product", "pork/meat product", "beef/meat product", "meat product",
         "seafood/aquatic food product", "dairy food", "egg product", "plant/produce food product", "fermented food/beverage",
     ),
+    "Animal or animal food (not stated)": (ANIMAL_OR_FOOD,),
+    "Plant or plant food (not stated)": (PLANT_OR_FOOD,),
     "Farm and food production": (AGRICULTURAL, FOOD_PROCESSING, "food/animal-production swab", "animal feed"),
     "Healthcare environment": ("healthcare facility", "healthcare-associated environment"),
     "Natural environment": (MARINE, FRESH, GROUND, SOIL, SEDIMENT, GEOLOGIC, WATER, AIR),
@@ -66,6 +71,7 @@ CATEGORY_BY_LABEL = {label: category for category, labels in _GROUPS.items() for
 # Legacy Isolation_Source_SD_Broad values for the new labels.
 BROAD_BY_LABEL = {
     HUMAN_CLINICAL: COMBINED, HUMAN_NON_CLINICAL: COMBINED, HUMAN_NOT_STATED: COMBINED, ANIMAL_CLINICAL: COMBINED, ANIMAL: COMBINED,
+    ANIMAL_OR_FOOD: "food/host-associated material", PLANT_OR_FOOD: "food/host-associated material",
     OTHER_HOST: "host-associated context", MARINE: ENVIRONMENT, FRESH: ENVIRONMENT, GROUND: ENVIRONMENT, WATER: "water", SOIL: "soil", SEDIMENT: "sediment",
     GEOLOGIC: "environmental/geologic material", ENGINEERED: "wastewater/organic waste", BUILT: "built environment", LABORATORY: "laboratory environment",
 }
@@ -148,11 +154,11 @@ _GEOLOGIC_TEXT = re.compile(r"\b(?:hot ?springs?|thermal springs?|geothermal|tra
 _REACTOR_TEXT = re.compile(r"\b(?:bio)?reactors?\b|\b(?:anammox|mesocosms?|microcosms?|fuel cells?|fermenters?|biofilters?|electrodes?|biogas|sand ?filters?)\b")
 _WASTE_TEXT = re.compile(r"\b(?:waste ?waters?|sewage|sludge|w{1,2}tps?|digesters?|digestate|landfill|leachate|compost\w*|effluents?|influents?)\b")
 _SOIL_TEXT = re.compile(r"\b(?:soils?|permafrost|peat\w*|tundra|desert|forest|grassland|cryoconite|glaci\w*|biocrusts?|rock)\b")
-_BUILT_TEXT = re.compile(r"\b(?:subway|(?:metro|train|railway) stations?|drinking water|tap water|potable|cooling (?:tower|system)s?|household|indoor|clean ?rooms?|factor(?:y|ies)|kitchen sinks?|plumbing|dust|spacecraft|air conditioning|swimming pools?|ice machines?|sinks?|drains?|showers?)\b")
+_BUILT_TEXT = re.compile(r"\b(?:subway|(?:metro|train|railway) stations?|drinking water|tap water|potable|cooling (?:tower|system)s?|household|indoor|clean ?rooms?|factor(?:y|ies)|kitchen sinks?|plumbing|dust|spacecraft|air conditioning|swimming pools?|ice machines?|sinks?|drains?|showers?|faucets?)\b")
 _HEALTHCARE_TEXT = re.compile(r"\b(?:hospitals?|wards?|icus?|bed ?rails?|patient rooms?|clinics?|nursing homes?)\b")
 _HOSPITAL_OBJECT = re.compile(r"\b(?:sinks?|drains?|bed ?(?:rail|side)s?|floors?|surfaces?|environment\w*|toilets?|taps?|faucets?|door ?handles?|water|air)\b")
 _FARM_TEXT = re.compile(r"\b(?:drag swabs?|farms?|barns?|broilers?|poultry|livestock|troughs?|aquaculture|hatchery|slurry|manure|litter|feedlots?)\b")
-_FOOD_PLANT_TEXT = re.compile(r"\b(?:production environment|processing|food[- ]contact|deli|bakery|kitchen(?! sink)|cold[- ]storage|conveyor|slicer|slaughter\w*|abattoir|food prep|produce (?:area|prep)|walk[- ]in cooler)\b|\bdrain[- ](?:produce|seafood|dairy)|\bdairy drain")
+_FOOD_PLANT_TEXT = re.compile(r"\b(?:production environment|processing|food[- ]contact|deli|(?:milk powder|food|dairy|feed) manufactur\w*|bakery|kitchen(?! sink)|cold[- ]storage|conveyor|slicer|slaughter\w*|abattoir|food prep|produce (?:area|prep)|walk[- ]?in cooler)\b|\bdrain[- ](?:produce|seafood|dairy)|\bdairy drain")
 _ANIMAL_PART = re.compile(r"^(?:fore|mid|hind)?gut$|^(?:gills?|coral skeleton|skeleton|tissue|whole (?:body|organism|animal)|hemolymph|skin|mucus)$|\b(?:digestive tract|intestin\w*|hindgut|midgut|foregut|gills?|hepatopancreas)\b")
 _HUMAN_PART = re.compile(r"\b(?:dental|plaque|gingiva\w*|subgingival|supragingival|molars?|tooth|teeth|oral|nasal|skin of)\b")
 _SURROUNDINGS = re.compile(r"\b(?:water|sediment|soil|ponds?|tank|environment\w*)\b")
@@ -188,7 +194,7 @@ def host_kind(row: Mapping[str, Any]) -> str:
         return "plant"
     if phylum in _ANIMAL_PHYLA:
         return "animal"
-    if phylum or _OTHER_HOST_NAMES.search(host) or row.get("Host_Class") == "Phaeophyceae":
+    if phylum or (row.get("Host_TaxID") and row.get("Host_Superkingdom") and host != "Metazoa") or _OTHER_HOST_NAMES.search(host) or row.get("Host_Class") == "Phaeophyceae":
         return "other"
     return "animal"
 

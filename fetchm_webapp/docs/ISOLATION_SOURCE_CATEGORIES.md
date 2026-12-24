@@ -1,7 +1,7 @@
 # Isolation source: two levels
 
-`Source_Category_SD` is the broad group (12 values). `Isolation_Source_SD` is the label under it.
-Body site, sample type, environmental medium and disease stay in their own fields.
+`Source_Category_SD` is the broad group (14 values). `Isolation_Source_SD` is the label under it.
+Body site, sample type, environmental medium and disease stay in their own fields. For sample type and medium see `SAMPLE_TYPES_AND_ONTOLOGY_TERMS.md`.
 Code: `source_category.py`. Tests: `tests/test_source_category.py`.
 
 | Source_Category_SD | Isolation_Source_SD labels |
@@ -12,6 +12,8 @@ Code: `source_category.py`. Tests: `tests/test_source_category.py`.
 | Other host (alga, fungus, protist) | alga/fungus/protist-associated material |
 | Host type not stated | clinical/host-associated material |
 | Food | food/food product; poultry, turkey, pork, beef and other meat; seafood; dairy; egg; plant/produce; fermented food/beverage |
+| Animal or animal food (not stated) | the same words; for "chicken", "oyster" or "milk" alone |
+| Plant or plant food (not stated) | the same words; for "lettuce" or "tomato" alone |
 | Farm and food production | agricultural environment; food processing environment; food/animal-production swab; animal feed |
 | Healthcare environment | healthcare-associated environment; healthcare facility, when no human host is given |
 | Natural environment | marine/coastal; freshwater/inland water; groundwater/subsurface; soil/terrestrial; geothermal/geologic; sediment (setting not stated); water (type not stated); air |
@@ -28,7 +30,8 @@ Code: `source_category.py`. Tests: `tests/test_source_category.py`.
 3. **Non-clinical needs evidence too:** healthy, asymptomatic, carriage, colonization, screening. Stool, rectal or nasopharyngeal samples without either are "not stated".
 4. **`pathogen.cl`** with a human host is clinical. It is the name of NCBI's "clinical or host-associated pathogen" package.
 5. **When the source is blank, the submitted host gives the category**, and `Source_Category_SD_Method` is `host_only`. If the only text is "chicken" or
-   "cucumber" and no host was submitted, it stays blank (`animal_or_food_not_stated`), because it may be food.
+   "cucumber" and no host was submitted, it is "Animal or animal food (not stated)" or the plant version, because it may be food.
+   A source text that only names the host, such as "human", gets the general label of that host group.
 6. **When no host was standardized**, a host named in the source or environment text is used if it names one kind only ("pig feces", "mouse gut").
 7. **Not stated is a real answer.** It is never folded into a more specific group.
 8. The step only makes generic labels more specific, so running it twice changes nothing.
