@@ -1,15 +1,17 @@
 code,name,genome_fields,source
-ENVO:00002003,fecal material,18994,ENVO release 2026-10-23
-ENVO:00000428,biome,16914,ENVO release 2026-10-23
+ENVO:00002003,fecal material,21702,ENVO release 2026-10-23
+ENVO:00000428,biome,16915,ENVO release 2026-10-23
 ENVO:01001029,fecal environment,14141,ENVO release 2026-10-23
-ENVO:00001998,soil,7696,ENVO release 2026-10-23
+ENVO:00001998,soil,11399,ENVO release 2026-10-23
 ENVO:01001055,environment associated with an animal part or small animal,4264,ENVO release 2026-10-23
 ENVO:03600087,greenhouse,4046,ENVO release 2026-10-23
 ENVO:03600045,plant pot,4032,ENVO release 2026-10-23
-ENVO:02100002,intestine environment,2816,ENVO release 2026-10-23
+ENVO:02100002,intestine environment,3793,ENVO release 2026-10-23
+ENVO:01000179,desert biome,3709,ENVO release 2026-10-23
 ENVO:01000301,estuarine water,2779,ENVO release 2026-10-23
 ENVO:00002043,wastewater treatment plant,2570,ENVO release 2026-10-23
-ENVO:00000447,marine biome,2521,ENVO release 2026-10-23
+ENVO:00000447,marine biome,2527,ENVO release 2026-10-23
+ENVO:00009003,human-associated habitat,2461,ENVO release 2026-10-23
 ENVO:01000048,ocean biome,2119,ENVO release 2026-10-23
 ENVO:00002149,ocean water,2032,ENVO release 2026-10-23
 ENVO:01000020,estuarine biome,1979,ENVO release 2026-10-23
@@ -28,13 +30,13 @@ UBERON:0004983,mucosa of vagina,1377,Uberon release 2026-11-05
 ENVO:02000049,coastal water body,1348,ENVO release 2026-10-23
 ENVO:01000320,marine environment,1343,ENVO release 2026-10-23
 ENVO:06105103,macroplastic particle,1021,ENVO release 2026-10-23
-ENVO:00009003,human-associated habitat,905,ENVO release 2026-10-23
 ENVO:01001004,groundwater,842,ENVO release 2026-10-23
 ENVO:00002044,sludge,775,ENVO release 2026-10-23
 ENVO:06105104,mesoplastic particle,736,ENVO release 2026-10-23
 ENVO:00000446,terrestrial biome,734,ENVO release 2026-10-23
 ENVO:01001315,estuarine open water surface layer,731,ENVO release 2026-10-23
 ENVO:01001002,animal-associated environment,724,ENVO release 2026-10-23
+ENVO:00002007,sediment,703,ENVO release 2026-10-23
 ENVO:01000312,culturing environment,702,ENVO release 2026-10-23
 ENVO:01000008,microbial mat,670,ENVO release 2026-10-23
 ENVO:00005801,rhizosphere,626,ENVO release 2026-10-23
@@ -44,7 +46,6 @@ ENVO:00002046,activated sludge,604,ENVO release 2026-10-23
 ENVO:01000002,water well,563,ENVO release 2026-10-23
 ENVO:01001790,terrestrial ecosystem,524,ENVO release 2026-10-23
 ENVO:00000106,grassland area,521,ENVO release 2026-10-23
-ENVO:00002007,sediment,482,ENVO release 2026-10-23
 ENVO:00000891,large freshwater lake biome,456,ENVO release 2026-10-23
 ENVO:01000224,mediterranean grassland biome,454,ENVO release 2026-10-23
 ENVO:01000047,mediterranean sea biome,406,ENVO release 2026-10-23
@@ -52,8 +53,9 @@ ENVO:00000115,orchard,406,ENVO release 2026-10-23
 ENVO:00005792,underground water,405,ENVO release 2026-10-23
 ENVO:01000253,freshwater river biome,362,ENVO release 2026-10-23
 ENVO:00000316,intertidal zone,360,ENVO release 2026-10-23
-ENVO:01000026,marine bathyal zone biome,353,ENVO release 2026-10-23
-ENVO:00000533,landfill,349,ENVO release 2026-10-23
+ENVO:00000077,agricultural ecosystem,357,ENVO release 2026-10-23
+ENVO:01000026,marine bathyal zone biome,354,ENVO release 2026-10-23
+ENVO:00000533,landfill,350,ENVO release 2026-10-23
 ENVO:00001995,rock,338,ENVO release 2026-10-23
 ENVO:00002151,ocean water,313,ENVO release 2026-10-23
 ENVO:03600018,organic horizon,308,ENVO release 2026-10-23
@@ -61,8 +63,9 @@ ENVO:00003965,anaerobic digester sludge,297,ENVO release 2026-10-23
 ENVO:01000779,public infrastructure,285,ENVO release 2026-10-23
 ENVO:00002150,coastal sea water,284,ENVO release 2026-10-23
 ENVO:00002181,neutral hot spring,260,ENVO release 2026-10-23
-ENVO:00000077,agricultural ecosystem,260,ENVO release 2026-10-23
 ENVO:00002173,hospital,257,ENVO release 2026-10-23
+ENVO:01000313,anthropogenic environment,256,ENVO release 2026-10-23
+ENVO:00000303,sea coast,255,ENVO release 2026-10-23
 ENVO:00002126,aerobic bioreactor,252,ENVO release 2026-10-23
 ENVO:00002160,estuarine mud,250,ENVO release 2026-10-23
 ENVO:00000052,volcanic crater lake,250,ENVO release 2026-10-23
@@ -76,12 +79,12 @@ ENVO:06105011,water column,209,ENVO release 2026-10-23
 ENVO:01001033,digestive tract environment,198,ENVO release 2026-10-23
 ENVO:02000005,livestock-associated habitat,190,ENVO release 2026-10-23
 ENVO:01001001,plant-associated environment,184,ENVO release 2026-10-23
+ENVO:00000486,shoreline,184,ENVO release 2026-10-23
 ENVO:01000964,industrial wastewater,184,ENVO release 2026-10-23
-ENVO:00000486,shoreline,183,ENVO release 2026-10-23
 ENVO:01000157,microbial mat material,183,ENVO release 2026-10-23
 ENVO:00000045,estuary,183,ENVO release 2026-10-23
 ENVO:04000007,lake water,180,ENVO release 2026-10-23
-ENVO:01000313,anthropogenic environment,178,ENVO release 2026-10-23
+ENVO:00002006,liquid water,176,ENVO release 2026-10-23
 ENVO:00002259,agricultural soil,175,ENVO release 2026-10-23
 ENVO:00000890,small river biome,174,ENVO release 2026-10-23
 ENVO:00000078,farm,171,ENVO release 2026-10-23
@@ -89,14 +92,13 @@ ENVO:01000036,oceanic mesopelagic zone biome,164,ENVO release 2026-10-23
 ENVO:00002057,raw primary sludge,162,ENVO release 2026-10-23
 ENVO:01001829,human settlement,159,ENVO release 2026-10-23
 ENVO:00000199,meromictic lake,159,ENVO release 2026-10-23
+ENVO:00000569,marine habitat,157,ENVO release 2026-10-23
 ENVO:00000116,vineyard,156,ENVO release 2026-10-23
-ENVO:00000569,marine habitat,156,ENVO release 2026-10-23
 ENVO:00002023,high pressure habitat,148,ENVO release 2026-10-23
 ENVO:01000317,aquatic environment,148,ENVO release 2026-10-23
 ENVO:00000244,abyssal plain,147,ENVO release 2026-10-23
 ENVO:00000211,marine bathypelagic zone,147,ENVO release 2026-10-23
 ENVO:01001078,weather,144,ENVO release 2026-10-23
-ENVO:00002006,liquid water,141,ENVO release 2026-10-23
 ENVO:01000249,urban biome,140,ENVO release 2026-10-23
 UBERON:0000165,mouth,139,Uberon release 2026-11-05
 ENVO:01000548,eutrophic lake,137,ENVO release 2026-10-23
@@ -112,14 +114,15 @@ ENVO:00003064,drinking water,113,ENVO release 2026-10-23
 ENVO:01000311,cultivated environment,111,ENVO release 2026-10-23
 ENVO:00002113,deep marine sediment,110,ENVO release 2026-10-23
 PO:0009002,plant cell,108,Plant Ontology
+ENVO:01000023,marine pelagic biome,104,ENVO release 2026-10-23
 ENVO:00002011,fresh water,103,ENVO release 2026-10-23
 ENVO:00000022,river,101,ENVO release 2026-10-23
 ENVO:00002261,forest soil,98,ENVO release 2026-10-23
 ENVO:01001357,desert,98,ENVO release 2026-10-23
 ENVO:00000279,saline pan,97,ENVO release 2026-10-23
 ENVO:01001051,environment determined by a biofilm on a non-saline surface,92,ENVO release 2026-10-23
+ENVO:01000181,mangrove biome,90,ENVO release 2026-10-23
 ENVO:01001268,urban stormwater,89,ENVO release 2026-10-23
-ENVO:01000181,mangrove biome,87,ENVO release 2026-10-23
 ENVO:01001703,polar environment,83,ENVO release 2026-10-23
 ENVO:01000382,cold desert,82,ENVO release 2026-10-23
 ENVO:02000019,bodily fluid material,81,ENVO release 2026-10-23
@@ -131,7 +134,6 @@ ENVO:03501134,healthcare facility,71,ENVO release 2026-10-23
 ENVO:03501348,veterinary facility,71,ENVO release 2026-10-23
 ENVO:03501158,micobiology unit facility,71,ENVO release 2026-10-23
 ENVO:00002984,petroleum,71,ENVO release 2026-10-23
-ENVO:01000023,marine pelagic biome,69,ENVO release 2026-10-23
 FOODON:00001256,dairy food product,69,name given by other submitters
 ENVO:01000216,montane shrubland biome,69,ENVO release 2026-10-23
 ENVO:01000129,marine hydrothermal vent chimney,68,ENVO release 2026-10-23
@@ -166,10 +168,10 @@ ENVO:00005751,jungle soil,46,ENVO release 2026-10-23
 ENVO:00000054,saline marsh,46,ENVO release 2026-10-23
 ENVO:01000033,oceanic pelagic zone biome,44,ENVO release 2026-10-23
 ENVO:00000873,freshwater biome,44,ENVO release 2026-10-23
+ENVO:01000155,organic material,43,ENVO release 2026-10-23
 ENVO:00000020,lake,43,ENVO release 2026-10-23
 ENVO:00002875,oil contaminated soil,43,ENVO release 2026-10-23
 ENVO:01000245,cropland biome,43,ENVO release 2026-10-23
-ENVO:01000155,organic material,42,ENVO release 2026-10-23
 ENVO:00005749,farm soil,42,ENVO release 2026-10-23
 ENVO:00000150,coral reef,40,ENVO release 2026-10-23
 ENVO:01000999,rhizosphere environment,40,ENVO release 2026-10-23
@@ -183,7 +185,6 @@ ENVO:00002264,waste material,36,ENVO release 2026-10-23
 ENVO:01000649,trench,36,ENVO release 2026-10-23
 ENVO:01001201,marine environmental zone,35,ENVO release 2026-10-23
 ENVO:01000892,area of cropland,35,ENVO release 2026-10-23
-ENVO:00000303,sea coast,34,ENVO release 2026-10-23
 ENVO:01001831,temperate biome,34,ENVO release 2026-10-23
 ENVO:01000768,primary forest,32,ENVO release 2026-10-23
 ENVO:01000248,dense settlement biome,32,ENVO release 2026-10-23
@@ -191,10 +192,10 @@ ENVO:00002275,technosol,32,ENVO release 2026-10-23
 ENVO:00005802,bulk soil,32,ENVO release 2026-10-23
 FOODON:00001002,food product,31,name given by other submitters
 ENVO:01000254,environmental system,31,ENVO release 2026-10-23
+ENVO:01001964,seawater,31,ENVO release 2026-10-23
 ENVO:00003081,metal contaminated soil,31,ENVO release 2026-10-23
 ENVO:01000145,marine coral reef back reef,30,ENVO release 2026-10-23
 ENVO:00001999,marine water body,30,ENVO release 2026-10-23
-ENVO:01001964,seawater,30,ENVO release 2026-10-23
 ENVO:00005775,salt contaminated soil,30,ENVO release 2026-10-23
 ENVO:00000133,glacier,30,ENVO release 2026-10-23
 ENVO:01001621,englacial,30,ENVO release 2026-10-23
@@ -216,9 +217,9 @@ ENVO:00002138,beach sand,26,ENVO release 2026-10-23
 ENVO:01000156,biofilm material,26,ENVO release 2026-10-23
 ENVO:00000117,plantation,26,ENVO release 2026-10-23
 FOODON:00001258,food (fermented),26,name given by other submitters
+ENVO:00000546,lake sediment,24,ENVO release 2026-10-23
 ENVO:01001020,hypersaline lake,24,ENVO release 2026-10-23
 FOODON:00001075,"mammalian milk (nonfat, dry)",24,name given by other submitters
-ENVO:00000546,lake sediment,23,ENVO release 2026-10-23
 ENVO:06105300,wastewater treatment process,23,ENVO release 2026-10-23
 ENVO:01000599,river water,22,ENVO release 2026-10-23
 ENVO:01000164,root nodule,22,ENVO release 2026-10-23
@@ -229,6 +230,7 @@ ENVO:03600015,polluted river,22,ENVO release 2026-10-23
 ENVO:01000016,silt,22,ENVO release 2026-10-23
 ENVO:00002223,oligotrophic water,21,ENVO release 2026-10-23
 ENVO:00002120,acidic hot spring,21,ENVO release 2026-10-23
+ENVO:00002010,saline water,21,ENVO release 2026-10-23
 ENVO:01000035,oceanic epipelagic zone biome,21,ENVO release 2026-10-23
 ENVO:01000339,polar biome,21,ENVO release 2026-10-23
 ENVO:00000101,delta,21,ENVO release 2026-10-23

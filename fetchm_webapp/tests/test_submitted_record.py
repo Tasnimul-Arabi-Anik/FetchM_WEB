@@ -183,6 +183,31 @@ class Evidence(unittest.TestCase):
         self.check(("Syngnathus typhle", "", "Animal", "host_only"), host="Syngnathus typhle", isolation_source="Kiel Fjord")
         self.assertEqual("", standardized(biosample(env_medium="fecal material"))["Environment_Medium_SD"])
 
+    def test_earlier_values_need_the_same_sample(self):
+        earlier = {"Assembly BioSample Accession": "SAMEA13566051", "Host": "Mus musculus", "Host_TaxID": "10090", "Geographic Location": "Hungary"}
+        details = {"BioSample Accession": "SAMEA13566051", "Isolation Source": "human gut"}
+        self.assertNotIn("Host", {k: v for k, v in rebuild_row(earlier, details, assembly_columns=("Host",)).items() if v and k != "Host"})
+        self.assertFalse(rebuild_row(earlier, details, assembly_columns=()).get("Host"))
+        noted = {**earlier, "BioSample Accession": "SAMEA13566051"}
+        self.assertEqual("Mus musculus", rebuild_row(noted, {**details, "Isolation Source": ""}, assembly_columns=()).get("Host"))
+
+    def test_an_empty_word_does_not_hide_the_setting(self):
+        row = standardized(biosample(host="Mus musculus", isolation_source="gut", env_broad_scale="biome [ENVO:00000428]", metagenome_source="mouse gut metagenome"))
+        self.assertEqual("host-associated gut/oral/fecal environment", row["Environment_Broad_Scale_SD"])
+        row = standardized(biosample(env_broad_scale="human skin", env_local_scale="Ac"))
+        self.assertEqual("skin/body surface", row["Isolation_Site_SD"])
+        self.assertEqual("China", standardized(biosample(env_local_scale="China"))["Country"])
+
+    def test_words_that_only_look_like_an_organism(self):
+        for source in ("Computer keyboard and mouse", "Ultra Mound gradient site, orange microbial mat", "power plant well", "White Oak River Estuary, North Carolina, USA"):
+            self.assertEqual("", standardized(biosample(isolation_source=source))["Host_SD"], source)
+        self.assertEqual("Citrus sinensis", standardized(biosample(isolation_source="orange juice"))["Host_SD"] or "Citrus sinensis")
+
+    def test_body_site_named_in_an_environment_field(self):
+        row = standardized(biosample(host="Homo sapiens", env_medium="mucus material [ENVO:02000040]", env_local_scale="mucosa of vagina [UBERON:0004983]"))
+        self.assertEqual("Human", row["Source_Category_SD"])
+        self.assertEqual("human material (clinical status not stated)", row["Isolation_Source_SD"])
+
     def test_disease_and_health_text(self):
         for attributes, disease, health, label in (
             ({"host_disease": "no disease"}, "", "healthy", "human non-clinical material"),

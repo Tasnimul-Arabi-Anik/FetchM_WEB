@@ -195,8 +195,23 @@ def _earlier_value(row: Mapping[str, Any], column: str, details: Mapping[str, st
         return bool(row.get("Host_TaxID")) and value != row.get("BioSample LAB Host")
     if column == "Isolation Source":
         # Older copies filled this column from other fields, which now have columns of their own.
-        return bool(_MATERIAL.search(str(value).lower())) and not is_laboratory_form(value) and all(text not in attribute_key(other) for other in details.values())
+        return bool(_MATERIAL.search(str(value).lower()) or text in {"clinical_specimen", "clinical_sample"}) and not is_laboratory_form(value) and all(text not in attribute_key(other) for other in details.values())
     return column != "Host Disease" or not row.get("BioSample Ifsac Category")
+
+
+def shares_no_evidence(row: Mapping[str, Any], details: Mapping[str, str]) -> bool:
+    """True when nothing shows that the earlier copy of a SAMD or SAMEA sample described this sample.
+
+    The first copies did not note which sample they were looked up under, and the same digits as SAMN belong to another one.
+    """
+    if not str(row.get("Assembly BioSample Accession") or "").startswith(("SAMD", "SAMEA")):
+        return False
+    if is_missing(row.get("BioSample Accession")):
+        return True
+    old, new = ([attribute_key(record.get(column)) if not is_missing(record.get(column)) else "" for column in ("Host", "Isolation Source")]
+                + [str(record.get("Collection Date") or "")[:4]] for record in (row, details))
+    pairs = [(a, b) for a, b in zip(old, new) if a and b]
+    return bool(pairs) and all(a != b for a, b in pairs)
 
 
 def rebuild_row(row: Mapping[str, Any], details: Mapping[str, str] | None, *, assembly_columns: Iterable[str]) -> dict[str, Any]:
@@ -209,7 +224,7 @@ def rebuild_row(row: Mapping[str, Any], details: Mapping[str, str] | None, *, as
     if details and details.get("Host") and earlier and earlier != details["Host"] and row.get("Host_TaxID") and not carries_other_sample(row):
         # NCBI renames host species faster than the local taxonomy file learns the names.
         rebuilt[EARLIER_HOST] = earlier
-    if details and not carries_other_sample(row):
+    if details and not carries_other_sample(row) and not shares_no_evidence(row, details):
         kept = [column for column in _KEPT_FROM_EARLIER_RECORD if column not in details and _earlier_value(row, column, details)]
         rebuilt.update({column: row[column] for column in kept})
         rebuilt[EARLIER_FIELDS] = ", ".join(kept)

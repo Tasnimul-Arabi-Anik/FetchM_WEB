@@ -1993,6 +1993,34 @@ def restore_submitted_text(row: dict[str, Any], held: Mapping[str, Any]) -> None
         row.update({column: labels[column] for column in SECONDARY_STANDARDIZATION_COLUMNS if column.startswith("Sample_Type_")})
 
 
+@lru_cache(maxsize=100_000)
+def setting_labels(text: str) -> dict[str, str]:
+    """The broad setting, local setting and body site that one source text names by itself."""
+    labels = standardize_secondary_metadata({"Isolation Source": text}, {})
+    return {column: labels[column] for column in SECONDARY_STANDARDIZATION_COLUMNS if column.startswith(_SETTING_PREFIXES)}
+
+
+_SETTING_PREFIXES = ("Environment_Broad_Scale_", "Environment_Local_Scale_", "Isolation_Site_")
+
+
+def fill_unread_settings(row: dict[str, Any], labels: dict[str, str]) -> None:
+    """A field that says only "biome" must not hide the setting that the isolation source names, and the other way round."""
+    source = str(row.get("Isolation Source") or "")
+    texts = {
+        prefix: [source] if not metadata_value_is_missing(source) and not metadata_value_is_missing(row.get(column)) else []
+        for prefix, column in zip(_SETTING_PREFIXES, ("Environment (Broad Scale)", "Environment (Local Scale)"))
+    }
+    if metadata_value_is_missing(source) and metadata_value_is_missing(row.get("Isolation Site")):
+        texts["Isolation_Site_"] = [str(row.get(column) or "") for column in ("Environment (Local Scale)", "Environment (Broad Scale)")]
+    for prefix, candidates in texts.items():
+        for text in candidates:
+            if str(labels.get(f"{prefix}SD") or "").strip() or metadata_value_is_missing(text):
+                continue
+            found = setting_labels(text)
+            if found[f"{prefix}SD"]:
+                labels.update({column: value for column, value in found.items() if column.startswith(prefix)})
+
+
 def normalize_managed_metadata_row(
     row: dict[str, Any],
     *,
@@ -2065,6 +2093,7 @@ def normalize_managed_metadata_row(
         if value and not str(normalized.get(column) or "").strip():
             normalized[column] = value
     secondary_standardization = standardize_secondary_metadata(normalized, host_standardization)
+    fill_unread_settings(normalized, secondary_standardization)
     for column in SECONDARY_STANDARDIZATION_COLUMNS:
         normalized[column] = secondary_standardization[column]
     if not str(normalized.get("Host_Anatomical_Site_SD") or "").strip():
@@ -3209,6 +3238,13 @@ def microbial_self_descriptor_context(value: Any) -> tuple[str, str] | None:
     return None
 
 
+# A colour, a place, a machine: "orange microbial mat", "White Oak River", "power plant well", "computer keyboard and mouse".
+NOT_AN_ORGANISM_PATTERN = re.compile(
+    r"\borange (?!juice|peel|fruit|tree|grove|orchard|leaf|leaves|root|rhizosphere)\w+|\b(?:power|water|sewage|cement|steel) plant\b|\boak (?:river|ridge)\b|\bplum island\b|"
+    r"\bapple island\b|\bcomputer\b|\bkeyboard\b"
+)
+
+
 def context_host_recovery_blocked(field_name: str, value: Any) -> bool:
     cleaned = clean_host_lookup_text(value)
     if not cleaned:
@@ -3216,6 +3252,8 @@ def context_host_recovery_blocked(field_name: str, value: Any) -> bool:
     if field_name in {"Environment Medium", "Environment (Local Scale)", "Environment (Broad Scale)"}:
         return True
     if SEAFOOD_SOURCE_CONTEXT_PATTERN.search(cleaned):
+        return True
+    if field_name != "Host" and NOT_AN_ORGANISM_PATTERN.search(cleaned):
         return True
     if re.search(
         r"\b(?:"
@@ -5880,6 +5918,7 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
             row.get("BioSample Environment Biome"),
             row.get("BioSample Biome"),
             row.get("BioSample Metagenome Source"),
+            row.get("Submitted Metagenome Source"),
             row.get("Environment Medium"),
             row.get("Isolation Source"),
             row.get("Sample Type"),
@@ -6678,6 +6717,11 @@ def recover_secondary_geography(row: Mapping[str, Any]) -> tuple[str, str, str, 
         if recovered:
             country, evidence, status = recovered
             return country, column, evidence[:180], status
+    for column in ("Environment (Local Scale)", "Environment (Broad Scale)"):
+        value = str(row.get(column) or "").strip()
+        # A country typed in the wrong box; "turkey" there is more often the bird.
+        if value in COUNTRY_MAPPING and value != "Turkey":
+            return value, column, value, "rule_secondary"
     return None
 
 
