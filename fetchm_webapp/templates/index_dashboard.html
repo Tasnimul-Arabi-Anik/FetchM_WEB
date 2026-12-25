@@ -439,6 +439,7 @@
     const isOpen = !feedbackPanel.hidden;
     feedbackPanel.hidden = isOpen;
     feedbackToggle.setAttribute("aria-expanded", String(!isOpen));
+    if (!isOpen) feedbackPanel.scrollIntoView({ block: "nearest" });
   });
 
   function openFeedbackPanel() {

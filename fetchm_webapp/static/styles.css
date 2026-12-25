@@ -3483,6 +3483,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .public-section-card h2 { font-size: 1.25rem; }
 .public-section-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .home-search .dashboard-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.home-search .dashboard-links .alt-toggle, .home-search .dashboard-links .alt-toggle:hover { background: none; box-shadow: none; transform: none; color: var(--accent); text-decoration: none; }
+.home-search .dashboard-links > :hover, .home-search .dashboard-links .alt-toggle:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: .25em; }
 .public-section-card p, .public-check-list { max-width: 68ch; }
 .public-table tbody th { background: none; }
 .public-table .taxon-name a { color: var(--accent-strong); text-underline-offset: .2em; }
