@@ -107,7 +107,7 @@
         if (!label) return;
         const address = new URL(explore, location.href);
         if (filter === "year") { address.searchParams.set("from", label); address.searchParams.set("to", label); }
-        else address.searchParams.set("f_" + filter, label);
+        else address.searchParams.set("f_" + filter, "=" + label);  // that label alone, as the bar counts it
         address.hash = "genomes";
         location.assign(address);
       });

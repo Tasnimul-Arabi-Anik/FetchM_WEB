@@ -137,7 +137,7 @@ class PageTests(unittest.TestCase):
         self.publish("a" * 24)
         home = html.unescape(self.client.get("/").data.decode())
         self.assertIn('href="/explore?f_country=France#genomes"', home)
-        self.assertIn('href="/explore?f_source=soil/terrestrial+environment#genomes"', home.replace("%2F", "/").replace("%20", "+"))
+        self.assertIn('href="/explore?f_source==soil/terrestrial+environment#genomes"', home.replace("%2F", "/").replace("%3D", "=").replace("%20", "+"))
         page = self.client.get("/explore?f_country=France").data.decode()
         self.assertIn("10 of 30 genomes", page)
         with self.client.get("/explore/download?f_country=France") as answer:

@@ -113,7 +113,7 @@ class AlertTests(unittest.TestCase):
                 patch.object(app, "mail_is_configured", return_value=True), patch.object(app, "send_email", side_effect=lambda *a: sent.append(a)), patch.object(app, "flash") as flash, \
                 patch.object(app, "validate_csrf", create=True), app.app.test_request_context("/admin/alerts/test", method="POST"):
             self.assertEqual(app.admin_test_alert().status_code, 302)
-            self.assertEqual((sent[0][0], sent[0][1]), ("a@b.org", "FetchM: test message"))
+            self.assertEqual((sent[0][0], sent[0][1]), ("a@b.org", "FetchM: test message, nothing is wrong"))
             saved["alert_emails"] = ""
             app.admin_test_alert()
         self.assertEqual(len(sent), 1)

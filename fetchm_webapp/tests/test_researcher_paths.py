@@ -62,8 +62,33 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(self.chosen([("f_source", "~WATER river")])[0], [2])
         self.assertEqual(self.chosen([("f_source", "~")])[0], [])
 
+    def test_a_word_stands_for_every_label_with_it(self):
+        for typed, rows in (("wastewater", [0, 1]), ("Wastewater", [0, 1]), ("=wastewater", [0]), ("hospital wastewater", [1]), ("water", [2]), ("~water", [0, 1, 2]), ("waste", []), ("not given", [4]), ("=not given", [4])):
+            self.assertEqual(self.chosen([("f_source", typed)])[0], rows, typed)
+        self.assertEqual(self.chosen([("f_source", "=blood")])[1].filters["source"], ("blood",))  # No other label has the word, so no mark.
+        self.assertEqual(self.chosen([("f_country", "=India")])[1].filters["country"], ("India",))
+
+    def test_a_word_means_the_same_in_a_small_set(self):
+        """A visitor's report: "wound" left out "wound/lesion swab" in all countries and found it in one."""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        table = [["Assembly Accession", "Country", "Sample_Type_SD"], ["GCA_000000001.1", "India", "wound"], ["GCA_000000002.1", "Bangladesh", "wound/lesion swab"],
+                 ["GCA_000000003.1", "Bangladesh", "blood"], ["GCA_000000004.1", "Guinea", "wound"], ["GCA_000000005.1", "Equatorial Guinea", "blood"]]
+        indexes = {}
+        for name, rows in {"all": table, "Bangladesh": [row for row in table if row[1] in {"Country", "Bangladesh"}]}.items():
+            with (folder / f"{name}.csv").open("w", encoding="utf-8", newline="") as handle:
+                csv.writer(handle).writerows(rows)
+            report_explore.build(folder / f"{name}.csv", folder / name)
+            indexes[name] = report_explore.load(folder / name)
+        def found(name, *args):
+            selection = report_explore.read_selection(MultiDict(args), indexes[name], everything=indexes["all"])
+            return [bytes(indexes[name].accession[row]).decode()[:15] for row in np.flatnonzero(report_explore.matching(indexes[name], selection))]
+        self.assertEqual(found("all", ("f_sample", "wound")), ["GCA_000000001.1", "GCA_000000002.1", "GCA_000000004.1"])
+        for typed in ("wound", "=wound", "swab", "Wound/Lesion swab", "~woun", "blood", "!wound"):
+            self.assertEqual(found("Bangladesh", ("f_sample", typed)), found("all", ("f_sample", typed), ("f_country", "Bangladesh")), typed)
+        self.assertEqual(found("all", ("f_country", "Guinea")), ["GCA_000000004.1"])
+
     def test_text_that_is_no_label_is_answered_with_labels(self):
-        rows, selection = self.chosen([("f_source", "water")])
+        rows, selection = self.chosen([("f_source", "wat")])
         self.assertEqual(rows, [])
         [offer] = report_explore.suggestions(self.index, selection)
         self.assertEqual((sorted(label for label, _ in offer["labels"]), offer["genomes"]), (["hospital wastewater", "river water", "wastewater"], 3))
@@ -93,7 +118,8 @@ class SelectionTests(unittest.TestCase):
     def test_leaving_out(self):
         self.assertEqual(self.chosen([("f_country", "!india")])[0], [2, 3, 4])
         self.assertEqual(self.chosen([("f_country", "!India"), ("f_country", "!Kenya")])[0], [2, 3])
-        self.assertEqual(self.chosen([("f_source", "~water"), ("f_source", "!wastewater")])[0], [1, 2])
+        self.assertEqual(self.chosen([("f_source", "~water"), ("f_source", "!=wastewater")])[0], [1, 2])
+        self.assertEqual(self.chosen([("f_source", "~water"), ("f_source", "!wastewater")])[0], [2])
         self.assertEqual(self.chosen([("f_source", "!not given")])[0], [0, 1, 2, 3])
 
     def test_strain_release_and_contigs(self):
@@ -184,9 +210,18 @@ class PageTests(unittest.TestCase):
                         self.assertEqual(answer.status_code, 200)
 
     def test_page_offers_labels_and_keeps_two_values(self):
-        page = self.client.get("/explore?f_source=water").data.decode()
+        page = self.client.get("/explore?f_source=wat").data.decode()
         self.assertIn("Accept all 3", page)
-        self.assertIn("f_source=~water", page)
+        self.assertIn("f_source=~wat", page)
+        page = self.client.get("/explore?f_source=wastewater&by=source").data.decode()
+        self.assertIn("2 of 5 genomes", page)
+        self.assertIn("“wastewater” takes in these 2 labels of isolation source", page)
+        self.assertIn("f_source=%3Dwastewater", page.replace("f_source==", "f_source=%3D"))
+        self.assertRegex(page, r"Isolation source: wastewater \(labels: (?:hospital wastewater, wastewater|wastewater, hospital wastewater)\)")
+        page = self.client.get("/explore?f_source==wastewater").data.decode()
+        self.assertIn("1 of 5 genomes", page)
+        self.assertIn("only “wastewater”", page)
+        self.assertIn("with “water” inside another word", self.client.get("/explore?f_source=water").data.decode())
         page = self.client.get("/explore?f_country=India&f_country=Kenya&f_source=%3Cb%3E").data.decode()
         self.assertEqual(page.count('class="chosen-value"'), 3)
         self.assertNotIn("<b></", page)

@@ -99,6 +99,16 @@
   {% for item in explore.read_as %}
   <p class="plot-note" role="status">You typed “{{ item.typed }}”, which our labels call <strong>{{ item.label }}</strong>.{% if item.others %} <a href="{{ item.url }}">Show the {{ "label" if item.others == 1 else n(item.others) ~ " labels" }} with the text “{{ item.typed }}” instead</a>{% endif %}</p>
   {% endfor %}
+  {% for item in explore.taken_in %}
+  <div class="offer" role="status">
+    {% if item.labels %}
+    <p>“{{ item.text }}” takes in {{ "this label" if item.count == 1 else "these " ~ n(item.count) ~ " labels" }} of {{ item.field|lower }}. Choose one to see it alone:</p>
+    <ul class="filter-chips">{% for one in item.labels %}<li><a href="{{ one.url }}">{{ one.label }} <small>{{ n(one.count) }}</small></a></li>{% endfor %}</ul>
+    {% endif %}
+    {% if item.more %}<p class="plot-note">and {{ n(item.more) }} less common ones.</p>{% endif %}
+    {% if item.inside %}<p class="plot-note"><a href="{{ item.inside_url }}">Add {{ "one label" if item.inside == 1 else n(item.inside) ~ " labels" }} with “{{ item.text }}” inside another word</a></p>{% endif %}
+  </div>
+  {% endfor %}
   {% for offer in explore.offers %}
   <div class="offer" role="status">
     {% if offer.labels %}

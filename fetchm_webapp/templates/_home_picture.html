@@ -33,7 +33,7 @@
   <h2 id="home-groups-title">What they came from</h2>
   <ul>
     {% for group in picture.groups %}
-    <li><a href="{{ url_for('explore_all_genomes', **{'f_' ~ group.field: group.label}) }}#genomes">{{ icon(group.icon) }}<span>{{ group.name }}</span><b>{{ "{:,}".format(group.count) }}</b></a></li>
+    <li><a href="{{ url_for('explore_all_genomes', **{'f_' ~ group.field: ('=' if group.field == 'source' else '') ~ group.label}) }}#genomes">{{ icon(group.icon) }}<span>{{ group.name }}</span><b>{{ "{:,}".format(group.count) }}</b></a></li>
     {% endfor %}
   </ul>
   <p class="plot-note">Counts show what was sequenced and submitted, not how common bacteria are in each place.</p>

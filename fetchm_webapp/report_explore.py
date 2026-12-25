@@ -69,9 +69,17 @@ CONTAMINATION_COLUMN = "CheckM contamination"
 ID_COLUMNS = {"sample_id": "Assembly BioSample Accession", "project_id": "Assembly BioProject Accession"}
 CONTAINS = "~"  # "~wastewater" stands for every label with this text.
 WITHOUT = "!"  # "!Homo sapiens" leaves these genomes out.
+EXACT = "="  # "=wound" is that label alone, as a bar of a chart counts it.
+# In these fields people type a word. It stands for every label with that word, in every set of genomes alike:
+# "wound" takes in "wound/lesion swab". Names of countries or species must not do this (Guinea, Equatorial Guinea).
+WORD_FIELDS = {"source", "sample", "disease", "place"}
 STRAIN_COLUMN, RELEASE_COLUMN, CONTIG_COLUMN = "Organism Infraspecific Names Strain", "Assembly Release Date", "Assembly Stats Number of Contigs"
 MOST_VALUES = 50
 _YEAR = re.compile(r"(?:19|20)\d{2}")
+
+
+def _words(text: str) -> str:
+    return " ".join(re.findall(r"[^\W_]+", text))
 
 
 def row_starts(csv_path: Path, block: int = 1 << 26) -> np.ndarray:
@@ -190,6 +198,7 @@ class Index:
         self.number = np.load(folder / "number.npy", mmap_mode="r") if (folder / "number.npy").is_file() else None
         self.ids = {key: (np.load(folder / f"{key}.npy", mmap_mode="r"), np.load(folder / f"{key}_order.npy", mmap_mode="r")) for key in ID_COLUMNS if (folder / f"{key}_order.npy").is_file()}
         self._exact: dict[str, dict[str, str]] = {}
+        self._words: dict[str, list[tuple[str, str]]] = {}
         self.release, self.contigs = (np.load(folder / f"{name}.npy", mmap_mode="r") if (folder / f"{name}.npy").is_file() else None for name in ("release", "contigs"))
         self._strain_file = folder / "strain.txt" if (folder / "strain_starts.npy").is_file() else None
         self.strain_starts = np.load(folder / "strain_starts.npy", mmap_mode="r") if self._strain_file else None
@@ -223,16 +232,31 @@ class Index:
         joined = "".join(words)  # "waste water" also finds "wastewater".
         return [label for low, label in self.exact(key).items() if words and (all(word in low for word in words) or joined in low.replace(" ", ""))]
 
+    def family(self, key: str, phrase: str) -> list[str]:
+        """The labels that hold these whole words side by side, the label itself included."""
+        if key not in self._words:
+            self._words[key] = [(label, f" {_words(low)} ") for low, label in self.exact(key).items()]
+        words = _words(phrase.casefold())
+        return [label for label, text in self._words[key] if f" {words} " in text] if words else []
+
     def codes_of(self, key: str, values: tuple[str, ...]) -> np.ndarray:
         """Which numbers of a field the chosen values stand for."""
         labels = self.labels[key]
         def named(items: Iterable[str]) -> np.ndarray:
-            chosen = {label for value in items for label in (self.containing(key, value[1:]) if value.startswith(CONTAINS) else [value])}
+            chosen = {label for value in items for label in self.labels_of(key, value)}
             return np.array([(NOT_GIVEN if not label else label) in chosen for label in labels], dtype=bool)
 
         kept = [value for value in values if not value.startswith(WITHOUT)]
         left_out = [value[1:] for value in values if value.startswith(WITHOUT)]
         return (named(kept) if kept else np.ones(len(labels), dtype=bool)) & ~named(left_out)
+
+    def labels_of(self, key: str, value: str) -> list[str]:
+        """The labels that one chosen value stands for."""
+        if value.startswith(CONTAINS):
+            return self.containing(key, value[1:])
+        if value.startswith(EXACT):
+            return [value[1:]]
+        return self.family(key, value) if key in WORD_FIELDS and value != NOT_GIVEN else [value]
 
     def counts(self, key: str, mask: np.ndarray | None = None) -> list[tuple[str, int]]:
         codes = self.codes[key] if mask is None else self.codes[key][mask]
@@ -290,8 +314,19 @@ def _values(args: Mapping[str, Any], name: str) -> list[str]:
     return [str(value).strip()[:200] for value in ([found] if isinstance(found, str) else found) if str(value).strip()][:MOST_VALUES]
 
 
-def read_selection(args: Mapping[str, Any], index: Index, list_id: str = "", listed: Iterable[str] = (), meaning: Callable[[str, str], str] | None = None) -> Selection:
-    """The selection an address asks for. "meaning" turns everyday words into labels, such as "cow" into "Bos taurus"."""
+def read_selection(args: Mapping[str, Any], index: Index, list_id: str = "", listed: Iterable[str] = (), meaning: Callable[[str, str], str] | None = None, everything: Index | None = None) -> Selection:
+    """The selection an address asks for. "meaning" turns everyday words into labels, such as "cow" into "Bos taurus".
+
+    "everything" is the index of all genomes. A word is read by its labels too, so that it means the same in a small set.
+    """
+    def label_named(key: str, text: str) -> str:
+        low = text.casefold()
+        return index.exact(key).get(low) or (everything.exact(key).get(low, "") if everything is not None and key in everything.labels else "")
+
+    def alone(key: str, label: str) -> bool:
+        """Whether no other label has the words of this one, so that it needs no mark."""
+        return key not in WORD_FIELDS or not any(other != label for source in (index, everything) if source is not None and key in source.labels for other in source.family(key, label))
+
     def number(name: str, low: int, high: int) -> int:
         text = str(args.get(name) or "").strip()
         return int(text) if text.isdigit() and len(text) < 8 and low <= int(text) <= high else 0
@@ -301,16 +336,22 @@ def read_selection(args: Mapping[str, Any], index: Index, list_id: str = "", lis
     for field in index.fields:
         chosen = []
         for wanted in _values(args, f"f_{field.key}"):
-            labels = index.exact(field.key)
             sign = WITHOUT if wanted.startswith(WITHOUT) else ""
             wanted = wanted.removeprefix(sign).strip()
+            if wanted.removeprefix(EXACT).strip().casefold() == NOT_GIVEN:
+                wanted = NOT_GIVEN
             if wanted.casefold() == NOT_GIVEN:
                 wanted = NOT_GIVEN
-            elif wanted.casefold() in labels:
+            elif wanted.startswith(EXACT):
+                wanted = wanted[1:].strip()
+                wanted = label_named(field.key, wanted) or wanted
+                if not alone(field.key, wanted):
+                    wanted = EXACT + wanted
+            elif label := label_named(field.key, wanted):
                 # Typed text may differ in capitals from the label.
-                wanted = labels[wanted.casefold()]
+                wanted = label
             elif meaning is not None and not wanted.startswith(CONTAINS):
-                label = labels.get(meaning(field.key, wanted).casefold(), "")
+                label = label_named(field.key, meaning(field.key, wanted))
                 if label:
                     read_as.append((field.key, wanted, label))
                     wanted = label
@@ -402,13 +443,28 @@ def matching(index: Index, selection: Selection, *, whole: bool = False) -> np.n
     return mask
 
 
+def taken_in(index: Index, selection: Selection, mask: np.ndarray) -> list[dict[str, Any]]:
+    """For a word that stands for other labels than itself: which ones the chosen genomes have, most common first."""
+    found = []
+    for key, values in selection.filters.items():
+        for value in values:
+            if key not in WORD_FIELDS or value == NOT_GIVEN or value.startswith((CONTAINS, EXACT, WITHOUT)):
+                continue
+            family = set(index.family(key, value))
+            labels = [item for item in index.counts(key, mask) if item[0] in family]
+            inside = len(set(index.containing(key, value)) - family)  # "water" is also inside "wastewater".
+            if labels and [label for label, _ in labels] != [value] or family and inside:
+                found.append({"key": key, "text": value, "labels": labels, "inside": inside})
+    return found
+
+
 def suggestions(index: Index, selection: Selection) -> list[dict[str, Any]]:
     """For typed text that is no label: the labels that hold it, most common first."""
     found = []
     for key, values in selection.filters.items():
         for value in values:
             value = value.removeprefix(WITHOUT)
-            if value == NOT_GIVEN or value.startswith(CONTAINS) or value.casefold() in index.exact(key):
+            if value == NOT_GIVEN or value.startswith((CONTAINS, EXACT)) or value.casefold() in index.exact(key) or (key in WORD_FIELDS and index.family(key, value)):
                 continue
             labels = set(index.containing(key, value))
             counts = [item for item in index.counts(key) if item[0] in labels] if labels else []

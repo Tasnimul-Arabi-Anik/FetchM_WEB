@@ -10147,7 +10147,7 @@ def alert_addresses() -> list[str]:
 def send_alert(subject: str, lines: list[str]) -> None:
     link = f"{request_free_base_url()}/admin" if request_free_base_url() else ""
     for address in alert_addresses():
-        send_email(address, subject, [*lines, "", *([link] if link else []), "This message was sent by FetchM Web itself."])
+        send_email(address, subject, [*lines, "", *([link] if link else []), "FetchM Web sent this message by itself."])
 
 
 def request_free_base_url() -> str:
@@ -28109,7 +28109,7 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                     "/api/taxa/search?q=salmonella returns taxon suggestions as JSON.",
                     "/metadata-analysis-download/species/Vibrio%20cholerae?columns=standardized returns a metadata table as CSV. Leave out columns=standardized for all columns. Open the report once first, so the table is ready.",
                     "Filters of the Explore tab work in the same address, for example &f_host=Homo%20sapiens&from=2015&to=2020.",
-                    "Repeat a filter to accept several values: &f_country=India&f_country=Bangladesh. Start a value with ~ to match every label that contains it: &f_source=~wastewater.",
+                    "Repeat a filter to accept several values: &f_country=India&f_country=Bangladesh. Start a value with ~ to match every label that contains it: &f_source=~wastewater. In source, sample, disease and place, a plain word stands for every label with that word, and = means one label alone: &f_sample==wound.",
                     "/explore?list=PRJNA230969 opens the genomes of a BioProject. Up to 25 assembly, BioSample or BioProject numbers fit, separated by commas.",
                     "&columns=counts&by=host&with=country returns a table of counts instead of genomes. &strain=MG1655, &since=2026-01-01 (release date) and &contigs=100 are filters too. A value that starts with ! is left out: &f_host=!Homo%20sapiens.",
                     "&take=5&per=country keeps up to 5 random genomes of each country. The choice is the same every time.",
@@ -29996,7 +29996,7 @@ def admin_test_alert() -> Any:
         flash("No mail server is set up.", "error")
     else:
         try:
-            send_alert("FetchM: test message", ["Messages about failed refreshes and backups arrive at this address."])
+            send_alert("FetchM: test message, nothing is wrong", ["This is only a test. You need not do anything.", "From now on, FetchM writes to this address when a refresh or a backup fails, and after each finished refresh."])
             flash(f"Test message sent to {', '.join(addresses)}.", "success")
         except Exception as exc:
             logging.exception("The test message could not be sent")
@@ -31295,7 +31295,7 @@ def genome_list_name(name: str, country: str, selection: report_explore.Selectio
     filtered = selection is not None and selection.active
     if filtered and name == "Bacteria":
         # In the page of all genomes the filters say more than the word Bacteria.
-        chosen = {key: values[0] for key, values in selection.filters.items() if len(values) == 1 and values[0] != report_explore.NOT_GIVEN and values[0][:1] not in {report_explore.WITHOUT, report_explore.CONTAINS}}
+        chosen = {key: values[0] for key, values in selection.filters.items() if len(values) == 1 and values[0] != report_explore.NOT_GIVEN and values[0][:1] not in {report_explore.WITHOUT, report_explore.CONTAINS, report_explore.EXACT}}
         name, country = "My_list" if selection.list_id else chosen.get("species", name), chosen.get("country", "")
     return secure_filename("_".join(part for part in (name, country, "filtered" if filtered else "") if part))
 
@@ -31303,7 +31303,14 @@ def genome_list_name(name: str, country: str, selection: report_explore.Selectio
 def explore_value_text(value: str) -> str:
     if value.startswith(report_explore.WITHOUT):
         return "not " + explore_value_text(value[1:])
+    if value.startswith(report_explore.EXACT):
+        return f"only \u201c{value[1:]}\u201d"
     return f"contains \u201c{value[1:]}\u201d" if value.startswith(report_explore.CONTAINS) else value
+
+
+def index_of_all_genomes() -> report_explore.Index | None:
+    found = all_genomes()
+    return found[2] if found else None
 
 
 CROSS_ROWS, CROSS_COLUMNS = 15, 8
@@ -31330,10 +31337,17 @@ def explore_methods_text(target: Any, matched: int, chips: list[dict[str, Any]],
             + (f" using these filters: {chosen}." if chosen else " without filters.") + f" {link}")
 
 
+def chips_in_words(chips: list[dict[str, Any]], taken_in: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """For the methods section: "wound (labels: wound, wound/lesion swab)"."""
+    named = {(item["field"], item["text"]): f"{item['text']} (labels: {', '.join(label['label'] for label in item['labels'])}{' and ' + str(item['more']) + ' more' if item['more'] else ''})" for item in taken_in}
+    return [{**chip, "value": named.get((chip["label"], chip["value"]), chip["value"])} for chip in chips]
+
+
 def explore_answer(index: report_explore.Index, target: Any, page_address: Callable[..., str], file_address: Callable[..., str], table_limit: int | None = None, quality_url: str = "",
                    genome_list: tuple[str, list[str]] = ("", [])) -> dict[str, Any]:
-    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning)
+    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning, everything=index_of_all_genomes())
     answer = report_explore.answer(index, selection)
+    only = lambda key, label: report_explore.EXACT + label if key in report_explore.WORD_FIELDS and label != report_explore.NOT_GIVEN else label
 
     def page_url(**changes: Any) -> str:
         return page_address(**selection.query(**changes)) + "#genomes"
@@ -31366,10 +31380,10 @@ def explore_answer(index: report_explore.Index, target: Any, page_address: Calla
     counts = []
     for label, count in shown:
         by_year = selection.count_by == "year"
-        change = {"from": label, "to": label} if by_year else {f"f_{selection.count_by}": label}
+        change = {"from": label, "to": label} if by_year else {f"f_{selection.count_by}": only(selection.count_by, label)}
         counts.append({"label": label, "count": count, "percent": 100 * count / max(1, answer["matched"]), "width": 100 * count / top,
                        "url": "" if by_year and label == report_explore.NOT_GIVEN else page_url(**change),
-                       "without_url": "" if by_year or answer["matched"] == count else page_url(**{f"f_{selection.count_by}": [*selection.filters.get(selection.count_by, ()), report_explore.WITHOUT + label]})})
+                       "without_url": "" if by_year or answer["matched"] == count else page_url(**{f"f_{selection.count_by}": [*selection.filters.get(selection.count_by, ()), report_explore.WITHOUT + only(selection.count_by, label)]})})
     cross = None
     if selection.cross and answer["matched"]:
         rows, columns, table = report_explore.cross_counts(index, answer["mask"], selection.count_by, selection.cross)
@@ -31380,17 +31394,21 @@ def explore_answer(index: report_explore.Index, target: Any, page_address: Calla
         name, others = f"f_{offer['key']}", [value for value in selection.filters[offer["key"]] if value != offer["text"]]
         offers.append({
             "field": names[offer["key"]], "text": offer["text"], "genomes": offer["genomes"], "count": len(offer["labels"]), "url": page_url(**{name: [*others, report_explore.CONTAINS + offer["text"]]}),
-            "labels": [{"label": label, "count": count, "url": page_url(**{name: [*others, label]})} for label, count in offer["labels"][:12]],
+            "labels": [{"label": label, "count": count, "url": page_url(**{name: [*others, only(offer["key"], label)]})} for label, count in offer["labels"][:12]],
         })
+    taken_in = [{"field": names[item["key"]], "text": item["text"], "count": len(item["labels"]), "more": max(0, len(item["labels"]) - 12), "inside": item["inside"],
+                 "inside_url": page_url(**{f"f_{item['key']}": [report_explore.CONTAINS + item["text"] if value == item["text"] else value for value in selection.filters[item["key"]]]}),
+                 "labels": [{"label": label, "count": count, "url": page_url(**{f"f_{item['key']}": only(item["key"], label)})} for label, count in item["labels"][:12]]}
+                for item in report_explore.taken_in(index, selection, answer["mask"])]
     count_fields = [(field.key, field.label) for field in fields] + [("year", "Collection year")]
     return {
         **answer, "fields": fields, "main_fields": [field for field in fields if field.place == "main"], "more_fields": [field for field in fields if field.place == "more"],
-        "table_fields": [field for field in fields if field.key in report_explore.TABLE_FIELDS or field.key in selection.filters], "offers": offers,
+        "table_fields": [field for field in fields if field.key in report_explore.TABLE_FIELDS or field.key in selection.filters], "offers": offers, "taken_in": taken_in,
         "more_open": bool(selection.take or selection.strain or selection.since or selection.contigs) or any(field.key in selection.filters for field in fields if field.place != "main"),
         "selection": selection, "chips": chips, "counts": counts, "labels": len(labels), "shown_labels": min(15, len(labels)),
         "options": {field.key: index.counts(field.key)[:300] for field in fields if field.place != "linked"}, "value_text": explore_value_text,
         "extra": {"strain": index.has_strains, "since": index.release is not None, "contigs": index.contigs is not None},
-        "cross": cross, "counts_url": file_address(**selection.query(), columns="counts"), "methods": explore_methods_text(target, answer["matched"], chips, explore_link(page_address, selection)),
+        "cross": cross, "counts_url": file_address(**selection.query(), columns="counts"), "methods": explore_methods_text(target, answer["matched"], chips_in_words(chips, taken_in), explore_link(page_address, selection)),
         "read_as": [{"field": names[key], "typed": typed, "label": label, "others": len(index.containing(key, typed)),
                      "url": page_url(**{f"f_{key}": [value for value in selection.filters[key] if value != label] + [report_explore.CONTAINS + typed]})} for key, typed, label in selection.read_as],
         "count_fields": count_fields, "list_missing": report_explore.rows_of_list(index, selection.listed)[1] if selection.list_id else [],
@@ -31625,7 +31643,7 @@ def explore_file(csv_path: Path, index: report_explore.Index | None, name: str, 
     collected = re.match(r"(\d{4})(\d{2})(\d{2})T", snapshot_id)
     day = "-".join(collected.groups()) if collected else snapshot_id
     columns = request.args.get("columns")
-    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning) if index is not None else None
+    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning, everything=index_of_all_genomes()) if index is not None else None
     filtered = selection is not None and selection.active
     if not filtered and any(value and (key.startswith("f_") or key in {"from", "to", "take", "list", "strain", "since", "contigs"}) for key, value in request.args.items()):
         abort(400, "These filters are not available for this report.")
