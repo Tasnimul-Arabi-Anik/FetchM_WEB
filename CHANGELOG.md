@@ -13,6 +13,7 @@ Words that were taken for something else. Found by comparing the labels with Bac
 - **Plants.** Roots, stems and root nodules in soil are plant material; "potato rhizosphere" and "diseased strawberry" are not food; a "rye ear" is no ear and "palm wine" no skin.
 - **Next to an animal.** Soil under a carcass is soil. A diseased fish is an animal, not food.
 - **Plants of unknown species** ("tree sap", "seagrass beds") had the category "Animal or animal food (not stated)". Seaweed and microalgae count as algae, not plants.
+- **A named host outranks the place.** With the host "Acropora" and the isolation source "marine", the source is the coral, not the sea. The same for a poplar from a "deciduous woodland" and for the "crop" of a chicken, which had been read as a field. It holds only when the submitter named the host and no sampled water, soil or sediment.
 - **Hosts.** A hot dog is no dog, a sea cucumber no cucumber, a cocoa bean no bean, a leaf hopper no plant.
 
 ## 2026-12-25, afternoon: a typed word means the same everywhere

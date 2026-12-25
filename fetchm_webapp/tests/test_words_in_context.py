@@ -15,7 +15,7 @@ COMBINED, PLANT, SOIL, BUILT = "clinical/host-associated material", "plant-assoc
 ENGINEERED, WASTE, FOOD, PRODUCE = "bioreactor/engineered system", "wastewater/organic waste", "food/food product", "plant/produce food product"
 PLACE, MARINE, FARM, ANIMAL_CLINICAL = "food processing environment", "marine/coastal environment", "agricultural environment", "animal clinical material"
 HOSTS = {"Homo sapiens": "Chordata", "Sus scrofa": "Chordata", "Bos taurus": "Chordata", "Osedax mucofloris": "Annelida", "Lates calcarifer": "Chordata", "Zea mays": "Streptophyta", "Glycine max": "Streptophyta", "Viridiplantae": "",
-         "Solanum tuberosum": "Streptophyta", "Bivalvia": "Mollusca"}
+         "Solanum tuberosum": "Streptophyta", "Bivalvia": "Mollusca", "Acropora": "Cnidaria", "Populus alba": "Streptophyta", "Gallus gallus": "Chordata", "Steinernema": "Nematoda", "Trachemys scripta": "Chordata", "Oryza sativa": "Streptophyta", "Zostera marina": "Streptophyta"}
 
 
 def row(text, label, host="", submitted=False):
@@ -54,6 +54,20 @@ class WordsInContext(unittest.TestCase):
             ("enrichment culture of drinking water treatment residuals", WASTE, ""), ("seawater aquarium system", ENGINEERED, ""), ("cheese", "dairy food", ""), ("soil from a paper mill", SOIL, ""),
         ):
             self.assertIn(corrected_label(row(text, label, host)), {"", label}, text)
+
+    def test_the_named_host_is_the_source_and_the_place_only_where_it_lived(self):
+        animal, sea, lake = "animal-associated material", MARINE, "freshwater/inland water"
+        for text, label, host, expected in (
+            ("marine", sea, "Acropora", animal), ("the red sea", sea, "Acropora", animal), ("deciduous woodland, university campus", SOIL, "Populus alba", PLANT), ("crop", FARM, "Gallus gallus", animal), ("nematodes", SOIL, "Steinernema", animal),
+            ("turtle from irrigation pond", lake, "Trachemys scripta", animal), ("environmental, corn", "environmental material", "Zea mays", PLANT), ("wounds of a burned man", SOIL, "Homo sapiens", "human clinical material"),
+        ):
+            self.assertEqual(expected, corrected_label(row(text, label, host, True)), text)
+        for text, label, host in (
+            ("sea water", sea, "Acropora"), ("coral reef sediment", sea, "Acropora"), ("river water", lake, "Homo sapiens"), ("pond", lake, "Trachemys scripta"), ("rice paddy", SOIL, "Oryza sativa"), ("oryza sativa, rhizosphere soil", SOIL, "Oryza sativa"),
+            ("marine intertidal mudflat", sea, "Zostera marina"), ("air", "air", "Sus scrofa"), ("hot spring", "geothermal/geologic environment", "Viridiplantae"),
+        ):
+            self.assertIn(corrected_label(row(text, label, host, True)), {"", label}, text)
+        self.assertEqual("", corrected_label(row("marine", sea, "Acropora")), "the host was only read from other words")
 
     def test_twice_is_the_same(self):
         for text, label, host in (("milk powder plant", PLANT, ""), ("diseased strawberry", PRODUCE, ""), ("hay", FOOD, ""), ("tree sap", "animal or animal food (not stated)", "Viridiplantae"), ("fermentation bed", FOOD, ""), ("sink", "human material (clinical status not stated)", "Homo sapiens")):

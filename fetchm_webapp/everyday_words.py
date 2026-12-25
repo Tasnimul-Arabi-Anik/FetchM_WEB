@@ -35,12 +35,13 @@ _OIL_FLUID = _rx(r"\b(?:oil|gas|petroleum) (?:reservoir|field|well)s?\b|\bproduc
 _VESSEL = _rx(r"\b(?:bio)?-?reactors?\b|\bbio-?gas\b|\bbio-?filters?\b|\banaerobic(?:ally)? digest\w*|\banaerobic digest\w*|\bdigesters?\b|\bferment[eo]rs? (?:fed|treating|inoculated)\b")
 _KITCHEN_VESSEL = _rx(r"\b(?:kimchi|yogh?urt|beer|wine|cheese|cocoa|soy sauce|vinegar|baijiu|daqu|sourdough|gut model|simulator|in vitro|colon\w*|rumen\w*|f(?:a)?eces|f(?:a)?ecal)\b")
 _WASTE_VESSEL = _rx(r"\bdigest\w*|\bbio-?gas\b|\bsludge\b|\bwaste ?-?waters?\b|\bsewage\b")
-_ORGANIC_WASTE = _rx(r"\b(?:swine|cattle|pig|cow|food|kitchen|potato|starch|milk product|slaughterhouse) wastes?\b(?!-? ?water)|\bblack liquor\b|\b(?:pulp|paper) mills?\b")
+_ORGANIC_WASTE = _rx(r"\b(?:swine|cattle|pig|piggery|cow|food|kitchen|potato|starch|olive mill|milk product|slaughterhouse)[ -]wastes?\b(?!-? ?water)|\bprocessing effluents?\b|^(?:waste )?disposal plant$|\bblack liquor\b|\b(?:pulp|paper) mills?\b")
+_TREATED = _rx(r"\bcompost\w*|\b(?:treating|treatment of) \w+ waste ?-?waters?\b|\banaerobic (?:fermentation|sludge|digest\w*|upflow)\b|\banaerobic s\w* .*\breactors?\b")
 _WASTE_FERMENTATION = _rx(r"\bwaste[- ]corn ferment")
 _PIG_BEDDING = _rx(r"\bfermentation beds?\b")
 _FOOD_FACTORY = _rx(r"\b(?:milk powder|powdered (?:infant|milk)(?: formula)?|infant formula|dairy|cheese|chocolate|sugar)(?: (?:manufacturing|production|producing|processing))? (?:plants?|factor(?:y|ies)|facilit(?:y|ies))\b")
 _OTHER_FACTORY = _rx(
-    r"\b(?:wood ?-?working|wood processing|oxygen[- ]producing|fuel ethanol(?: production)?|bio-?ethanol(?: production)?|oil production|chemical|paper|pulp|steel|textile|leather|tannery|dye\w*|metallurgical)(?: \w+)?"
+    r"\b(?:wood ?-?working|(?:wood|cork)[- ]processing|oxygen[- ]producing|fuel ethanol(?: production)?|bio-?ethanol(?: production)?|oil production|chemical|paper|pulp|steel|textile|leather|tannery|dye\w*|metallurgical)(?: \w+)?"
     r" (?:plants?|mills?|factor(?:y|ies)|facilit(?:y|ies)|processing)\b")
 _COOLING = _rx(r"\bcool(?:ing|ed) (?:tower|system|water)|\bair conditioning\b")
 
@@ -67,7 +68,7 @@ _PALM_PLACE = _rx(r"\bpalm (?:groves?|plantations?|trees?|forests?)\b")
 _ALGA = _rx(r"\b(?:sea ?weeds?|(?:micro|macro)?-?algae?l?|kelps?)\b")
 _GREENERY = _rx(r"\b(?:trees?|plants?|grass(?:es)?|turfgrass|saps?|shrubs?|moss(?:es)?|ferns?)\b")
 _SHORE = _rx(r"\b(?:sea ?grass (?:beds?|meadows?)|mangroves?|tidal|estuar\w*)\b")
-_HAY = _rx(r"^(?:(?:\w+ )?(?:silages?|hay|haylage)(?: (?:bales?|samples?|feeds?))?|.*\bsilages? (?:for )?(?:cattle|cow) feeds?)$")
+_HAY = _rx(r"^(?:(?:[\w().-]+ ){0,5}silages?|(?:\w+ )?(?:hay|haylage)(?: (?:bales?|samples?|feeds?))?|.*\bsilages? (?:for )?(?:cattle|cow) feeds?)$")
 _HAY_FIELD = _rx(r"\bhay (?:fields?|meadows?)\b")
 
 # Ground, water and air next to an animal, a crop or a machine.
@@ -83,7 +84,7 @@ _FLAT = _rx(r"^(?:[\w-]+ ){0,4}(?:tidal|mud|sand) ?flats?(?: (?:sediments?|areas
 _HIGH_AIR = _rx(r"\b(?:stratospher\w*|tropospher\w*|upper atmosphere)\b")
 
 # Animals and plants that are ill, and food named after something else.
-_ILL = _rx(r"\b(?:diseased|moribund|sick|dying|infected|suffering|dead|cholera|necrosis|johne'?s disease|spotty liver disease)\b")
+_ILL = _rx(r"\b(?:diseased|moribund|sick|dying|infected|suffering|dead|endocarditis|(?:scab|dermal|skin) lesions?|cholera|necrosis|johne'?s disease|spotty liver disease)\b")
 _WATER_ANIMAL = _rx(r"\b(?:fish|shrimps?|prawns?|oysters?|clams?|mussels?|crabs?|lobsters?|salmon|trout|carp|eels?|larvae|chickens?|turkeys?|animals?|bats?|zebra|pigs?|cows?|cattle)\b")
 _ICE_CREAM = _rx(r"\bice[- ]?cream\b|\braw cream\b")
 _MILK_PRODUCT = _rx(r"\bmilk products?\b")
@@ -93,6 +94,45 @@ _NEVER_MEAT = {"Annelida", "Porifera", "Nematoda", "Platyhelminthes", "Tardigrad
 
 def _named_by_host(row: Mapping[str, Any]) -> bool:
     return not is_missing(row.get("Host"))
+
+
+# Words for the material that was sampled. Without one, "marine" or "Red Sea" only says where the host lived.
+_SAMPLED_PLACE = _rx(
+    r"\b(?:\w*waters?|\w*sediments?|(?:top|sub)?soils?|sands?|mud|clay|air|aerosols?|dust|ice|snow|biofilms?|mats?|rocks?|stones?|rhizo\w*|root zone|compost\w*|manure|litter|bedding|ponds?|tanks?|aquari\w*|reservoirs?|"
+    r"nests?|mounds?|burrows?|patch(?:es)?|traps?|baits?|swabs?|plankton|sludge|sewage|effluents?|feed|substrates?|surroundings?|galler(?:y|ies)|product|debris|cages?|pens?|core|grab|enrichment|mud ?flats?|padd(?:y|ies)|fields?|gardens?|hot springs?)\b")
+_HEAD = _rx(r"\b(?:from|in|at|on|collected|under|near|living|inhabiting)\b|\(")
+_BODY_PART = _rx(r"^(?:the )?(?:inner |whole |internal )?(?:guts?|pharynx|surfaces?|tissues?|intestin\w*|gills?|mantle|hemolymph|skin|mucus|shells?|eggs?|f(?:a)?eces|nephridia|(?:accessory|acessory) nidamental gland|pool of internal organs|coral mucus)\b")
+_ALGAE = _rx(r"^(?:(?:marine|coastal|green|red|brown|toxic|intertidal|freshwater|stream) )*(?:algae?|macroalgae?|microalgae?|seaweeds?|diatoms?)(?: surface| [a-z-]+ [a-z]+)?$|^(?:green|red|brown) algae?, ")
+_PLACE_OF_HOST = {"animal": ANIMAL, "plant": PLANT, "other": OTHER_HOST}
+
+
+def _the_host_itself(row: Mapping[str, Any], raw: str, label: str, category: str, kind: str) -> str:
+    """The submitter named a coral, a tick or a poplar, and the isolation source only the place or a part of it."""
+    if category == "Food" and label == "egg product" and row.get("Host_Phylum") in {"Arthropoda", "Mollusca"} and raw == "eggs":
+        return ANIMAL
+    if label == AGRICULTURAL and kind == "animal" and raw in {"crop", "crops"}:
+        return ANIMAL  # The crop of a chicken, not of a farmer.
+    if category == _NATURAL and _ALGAE.match(raw) and kind in {"", "other", "plant"} and not _SAMPLED_PLACE.search(raw):
+        return OTHER_HOST
+    if category == _NATURAL and kind == "human" and re.match(r"(?:wounds?|cerebrospinal fluid)\b", raw):
+        return human_status(row)
+    own = "" if row.get("Host_SD") in {"Viridiplantae", "Metazoa"} else _PLACE_OF_HOST.get(kind, "")
+    if not own or category not in {_NATURAL, "Environment type not stated"}:
+        return ""
+    ill = str(row.get("Host_Disease_SD") or "") not in {"", "healthy/no disease reported"} or row.get("Host_Health_State_SD") == "diseased" or bool(_ILL.search(raw))
+    own = ANIMAL_CLINICAL if own == ANIMAL and ill else own
+    if raw.startswith("environmental, "):
+        rest = raw.removeprefix("environmental, ")
+        return "" if _SAMPLED_PLACE.search(rest) or "swab" in rest else own
+    if label == ENVIRONMENT:
+        return ""
+    head = _HEAD.split(raw)[0].strip()
+    if _SAMPLED_PLACE.search(head):
+        return ""
+    genus = str(row.get("Host_SD") or "").lower().split(" ")[0]
+    if _BODY_PART.match(raw) or (genus and genus in raw and genus in head) or (kind == "animal" and re.search(r"\b(?:nematodes?|ticks?|turtles?|toads?|frogs?|fish|oysters?|mussels?|clams?|mammals?|beetle eggs)\b", head)):
+        return own
+    return own if _named_by_host(row) and not _SAMPLED_PLACE.search(raw) else ""
 
 
 def corrected_label(row: Mapping[str, Any]) -> str:
@@ -112,14 +152,16 @@ def corrected_label(row: Mapping[str, Any]) -> str:
         return ENGINEERED
     if label == COMBINED and _OIL_FLUID.search(raw):
         return GEOLOGIC
-    if (food or either or vague or category == "Plant") and not (food and _SOLD_AS_FOOD.search(raw)):
+    if label == FOOD_PROCESSING and _TREATED.search(raw):
+        return WASTE
+    if food or either or vague or category == "Plant":
         if _VESSEL.search(raw) and not _KITCHEN_VESSEL.search(raw) and not _OTHER_FACTORY.search(raw):
             return WASTE if _WASTE_VESSEL.search(raw) else ENGINEERED
         if _WASTE_FERMENTATION.search(raw):
             return ENGINEERED
         if _PIG_BEDDING.search(raw):
             return AGRICULTURAL
-    if (food or either or vague or category == "Plant" or (category == _NATURAL and "lagoon" in raw)) and _ORGANIC_WASTE.search(raw) and not _ROOT_ZONE.search(raw):
+    if (food or either or vague or category == "Plant" or (category == _NATURAL and re.search(r"\blagoon\b|\bpiggery\b", raw))) and _ORGANIC_WASTE.search(raw) and not _ROOT_ZONE.search(raw):
         return "" if label == "" and "mill" in raw else WASTE
     if (label in {"", PLANT, COMBINED, ENVIRONMENT, FOOD_PROCESSING} or food or guessed_human) and not _NODULE.search(raw):
         if label != FOOD_PROCESSING and not food and _FOOD_FACTORY.search(raw) and not re.search(r"\b(?:soils?|waste ?waters?|effluents?|sludge)\b", raw):
@@ -148,8 +190,20 @@ def corrected_label(row: Mapping[str, Any]) -> str:
         return PLANT
     if food and label not in {"dairy food"} and _ICE_CREAM.search(raw) and not re.search(r"\bpizza\b|\bsandwich", raw):
         return "dairy food"
-    if food and "tumulus" in raw:
+    if (food or category == _NATURAL) and re.search(r"\b(?:tumulus|catacombs?)\b", raw) and not _GROUND_FIRST.search(raw):
         return BUILT
+    if food and re.search(r"\bwalls? of\b.*\bcellar", raw):
+        return FOOD_PROCESSING
+    if label == COMBINED and re.search(r"\bpalm (?:brown )?sugar\b", raw):
+        return "food/food product"
+    if label == GEOLOGIC and re.search(r"\bbrine of\b.*\b(?:tofu|cheese|olives?|pickles?|cucumbers?)\b", raw):
+        return FERMENTED
+    if label in {AIR, WATER} and "humidifier" in raw:
+        return BUILT
+    if label in {WATER, BUILT, ENVIRONMENT, COMBINED} and kind != "human" and re.search(r"\bha?emodialysis\b", raw):
+        return HEALTHCARE
+    if label == ANIMAL and not _named_by_host(row) and re.fullmatch(r"(?:.*\benvironment of (?:a |the )?)?(?:small animal )?(?:veterinary|medical) clinic(?: for [\w ]+)?", raw):
+        return HEALTHCARE
 
     # Soil, water and air beside something edible.
     if food and _GROUND_FIRST.search(raw) and not re.search(r"\bmud (?:carp|crab)", raw):
@@ -172,12 +226,24 @@ def corrected_label(row: Mapping[str, Any]) -> str:
         return AIR
     if label in {HEALTHCARE, BUILT} and _GARDEN_SOIL.search(raw):
         return SOIL
-    if label in {COMBINED, ANIMAL_OR_FOOD} and _FLAT.search(raw):
+    if label in {COMBINED, ANIMAL_OR_FOOD, PLANT_OR_FOOD} and _FLAT.search(raw):
         return MARINE
+    if label == COMBINED and not kind and re.search(r"\bbeach(?:es)?$|\bbeach sand\b", raw):
+        return MARINE
+    if label == BUILT and "dust" in raw and re.search(r"\b(?:desert|sahara\w*|cliffs?)\b", raw):
+        return SOIL
+    if label == WASTE and re.search(r"\bsediment\w*\b.*\blake\b", raw):
+        return FRESH
     if label in {"", ENVIRONMENT, BUILT, COMBINED} and _HIGH_AIR.search(raw):
         return AIR
 
     # The animal or plant itself.
+    if (own := _the_host_itself(row, raw, label, category, kind)):
+        return own
+    if label in {PLANT, PLANT_OR_FOOD, ANIMAL_OR_FOOD} and re.search(r"\bgrass ?grubs?\b", raw):
+        return ANIMAL
+    if label == ANIMAL and re.match(r"moss(?:es)?\b", raw):
+        return PLANT
     if label in {PLANT, PLANT_OR_FOOD} and kind in {"animal", "human"} and re.search(r"\b(?:caries|explants?)\b", raw):
         return human_status(row) if kind == "human" else ANIMAL
     if label in {PLANT, PLANT_OR_FOOD} and kind == "animal" and _ANIMAL_WORD.search(raw):
@@ -198,7 +264,7 @@ def corrected_label(row: Mapping[str, Any]) -> str:
         return SOIL if re.search(r"\bsoils?\b", raw) else PLANT
     if label == "plant/produce food product" and _CROP_PLANT.search(raw) and not _NOT_THE_ORGAN.search(raw) and not _SOLD_AS_FOOD.search(raw):
         return PLANT
-    if kind == "plant" and label == ANIMAL_OR_FOOD:
+    if kind == "plant" and (label == ANIMAL_OR_FOOD or (label == PLANT_OR_FOOD and row.get("Host_SD") == "Viridiplantae")):
         # "Viridiplantae" has no phylum, so these had been taken for animals.
         return OTHER_HOST if _ALGA.search(raw) else MARINE if _SHORE.search(raw) or _MARINE_TEXT.search(raw) else PLANT if _GREENERY.search(raw) or _ORGAN_OF_PLANT.search(raw) else PLANT_OR_FOOD
     if label == PLANT and row.get("Host_SD") == "Viridiplantae" and _ALGA.search(raw) and not re.search(r"\b(?:sea ?grass|leaves|trees?|soils?)\b", raw):

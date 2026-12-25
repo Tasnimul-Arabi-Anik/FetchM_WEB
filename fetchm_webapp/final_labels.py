@@ -98,7 +98,7 @@ def sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
     if row.get("Source_Category_SD") in HOST_GROUPS and source.count(",") >= 2 and len(set(_SPECIMEN_LIST.findall(source))) >= 3:
         # A list of everything a study collected does not say which one this was.
         return "clinical specimen (type not stated)", "sample_material"
-    if row.get("Isolation_Source_SD") == "animal feed" and label in {"", "biopsy/tissue", "ear specimen", "muscle tissue", "bone tissue"}:
+    if row.get("Isolation_Source_SD") == "animal feed" and label in {"", "biopsy/tissue", "ear specimen", "muscle tissue", "bone tissue", "plant tissue", "plant litter"}:
         fed = next((food for column in _FOOD_FIELDS if (food := food_material(_value(row, column))) in {"pet food/treat", "animal feed"}), "")
         return (fed, "food_commodity") if fed else (label, method)
     settings = " ; ".join(_value(row, column) for column in _SETTINGS)
