@@ -88,6 +88,15 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(found("Bangladesh", ("f_sample", typed)), found("all", ("f_sample", typed), ("f_country", "Bangladesh")), typed)
         self.assertEqual(found("all", ("f_country", "Guinea")), ["GCA_000000004.1"])
 
+    def test_brackets_and_non(self):
+        index = report_explore.Index.__new__(report_explore.Index)
+        index._exact, index._words = {}, {}
+        index.labels = {"source": ["", "human clinical material", "human non-clinical material", "human material (clinical status not stated)", "clinical/host-associated material", "meat (type not stated)", "chicken meat"]}
+        self.assertEqual(index.family("source", "clinical"), ["human clinical material", "clinical/host-associated material"])
+        self.assertEqual(index.family("source", "non-clinical"), ["human non-clinical material"])
+        self.assertEqual(index.family("source", "meat"), ["meat (type not stated)", "chicken meat"])
+        self.assertEqual(index.family("source", "Meat (type not stated)"), ["meat (type not stated)"])
+
     def test_text_that_is_no_label_is_answered_with_labels(self):
         rows, selection = self.chosen([("f_source", "wat")])
         self.assertEqual(rows, [])

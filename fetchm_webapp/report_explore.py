@@ -79,7 +79,7 @@ _YEAR = re.compile(r"(?:19|20)\d{2}")
 
 
 def _words(text: str) -> str:
-    return " ".join(re.findall(r"[^\W_]+", text))
+    return " ".join(re.findall(r"[^\W_]+", re.sub(r"\bnon-", "non", text)))
 
 
 def row_starts(csv_path: Path, block: int = 1 << 26) -> np.ndarray:
@@ -198,7 +198,7 @@ class Index:
         self.number = np.load(folder / "number.npy", mmap_mode="r") if (folder / "number.npy").is_file() else None
         self.ids = {key: (np.load(folder / f"{key}.npy", mmap_mode="r"), np.load(folder / f"{key}_order.npy", mmap_mode="r")) for key in ID_COLUMNS if (folder / f"{key}_order.npy").is_file()}
         self._exact: dict[str, dict[str, str]] = {}
-        self._words: dict[str, list[tuple[str, str]]] = {}
+        self._words: dict[str, list[tuple[str, str, str]]] = {}
         self.release, self.contigs = (np.load(folder / f"{name}.npy", mmap_mode="r") if (folder / f"{name}.npy").is_file() else None for name in ("release", "contigs"))
         self._strain_file = folder / "strain.txt" if (folder / "strain_starts.npy").is_file() else None
         self.strain_starts = np.load(folder / "strain_starts.npy", mmap_mode="r") if self._strain_file else None
@@ -235,9 +235,10 @@ class Index:
     def family(self, key: str, phrase: str) -> list[str]:
         """The labels that hold these whole words side by side, the label itself included."""
         if key not in self._words:
-            self._words[key] = [(label, f" {_words(low)} ") for low, label in self.exact(key).items()]
-        words = _words(phrase.casefold())
-        return [label for label, text in self._words[key] if f" {words} " in text] if words else []
+            # Remarks in brackets, such as "(clinical status not stated)", count only for text with brackets.
+            self._words[key] = [(label, f" {_words(low)} ", f" {_words(re.sub(r'[(].*?[)]', ' ', low))} ") for low, label in self.exact(key).items()]
+        words, whole = _words(phrase.casefold()), "(" in phrase
+        return [label for label, text, short in self._words[key] if f" {words} " in (text if whole else short)] if words else []
 
     def codes_of(self, key: str, values: tuple[str, ...]) -> np.ndarray:
         """Which numbers of a field the chosen values stand for."""

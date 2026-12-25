@@ -4,7 +4,15 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Not live yet: the refresh looks after itself
+## 2026-12-25, afternoon: a typed word means the same everywhere
+
+The labels do not change (rule version `sha256:5406b28af5cd7ef5`). Reported by a visitor.
+
+- Explore, in isolation source, sample type, host disease and place: a typed word stands for every label with that word, and the page lists them. Before, "wound" was read as "wound/lesion specimen" in all countries, which left out "wound/lesion swab", but found those swabs in the report of one country.
+- A click on a bar or a count still shows that label alone. In addresses, `=` means one label alone: `f_sample==wound/lesion swab`.
+- Selections saved as an address earlier that day with a plain word in these four fields can hold more genomes now.
+
+## 2026-12-25, 11:22: the refresh looks after itself
 
 The labels do not change (rule version `sha256:5406b28af5cd7ef5`). Details: `docs/BACTERIAL_AUTOMATIC_UPDATES.md`.
 
