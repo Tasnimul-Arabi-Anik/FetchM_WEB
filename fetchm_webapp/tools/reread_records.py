@@ -130,7 +130,7 @@ def main() -> int:
                 found = changes(before, after)
                 if not found:
                     continue
-                fields.update(found)
+                fields.update(found.keys())
                 relabelled += any(name in found for name in LABELS)
                 table.writerows([after["Assembly Accession"], name, *("" if value is None else value for value in pair)] for name, pair in found.items())
                 keep.append((report, after))

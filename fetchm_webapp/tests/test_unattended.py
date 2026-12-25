@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -188,6 +190,35 @@ class RereadTests(unittest.TestCase):
         with patch.object(reread_records, "fetch_reports", side_effect=fetch):
             found = reread_records.tolerant_reports([f"GCA_{number}.1" for number in range(20)], "")
         self.assertEqual(len(found), 19)
+
+    def test_the_whole_tool(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        report = lambda number: {"accession": f"GCA_{number}.1", "organism": {"organism_name": "Vibrio cholerae"}, "checkm_info": {"completeness": 99.5},
+                                 "assembly_info": {"biosample": {"accession": f"SAMN{number}", "attributes": [{"name": "geo_loc_name", "value": "Bangladesh"}]}}}
+        blank = {f"GCA_{number}.1": {"Assembly Accession": f"GCA_{number}.1"} for number in range(1, 5)}
+        present = {name: reread_records.read_again((row, report(name[4]))) for name, row in blank.items()}
+        present["GCA_2.1"]["CheckM completeness"] = None
+        present["GCA_3.1"]["Country"] = "India"
+        def run(*more):
+            shown = io.StringIO()
+            with patch.object(reread_records, "older_accessions", return_value=list(present)), patch.object(reread_records, "stored_rows", side_effect=lambda names: {name: present[name] for name in names}), \
+                    patch.object(reread_records, "tolerant_reports", side_effect=lambda names, key: [report(name[4]) for name in names]), patch.object(reread_records, "insert_inventory_batch") as records, \
+                    patch.object(reread_records, "seed_standardized_metadata_batch", side_effect=lambda snapshot, rows, **_: {"seeded": len(rows)}) as labels, \
+                    patch("sys.argv", ["x", "--snapshot-id", "s", "--part", "1", "--workers", "1", "--folder", str(folder), *more]), redirect_stdout(shown):
+                code = reread_records.main()
+            return code, json.loads(shown.getvalue().splitlines()[-1]), records, labels
+        code, summary, records, labels = run("--dry-run")
+        self.assertEqual((code, summary["read"], summary["changed"], summary["relabelled"], summary["written"]), (0, 4, 2, 1, 0))
+        records.assert_not_called(), labels.assert_not_called()
+        code, summary, records, labels = run()
+        self.assertEqual((summary["written"], [row["Assembly Accession"] for row in labels.call_args[0][1]]), (2, ["GCA_2.1", "GCA_3.1"]))
+        lines = gzip.open(folder / summary["list"], "rt").read().splitlines()
+        self.assertIn("GCA_2.1,CheckM completeness,,99.5", lines)
+        self.assertIn("GCA_3.1,Country,India,Bangladesh", lines)
+        with patch.object(reread_records, "MOST_LABEL_CHANGES", 0.01), patch.object(reread_records, "verdict", return_value="too many"):
+            code, summary, records, labels = run()
+        self.assertEqual((code, summary["stopped"], summary["written"]), (3, "too many", 0))
+        labels.assert_not_called()
 
     def test_when_nothing_is_written(self):
         self.assertEqual(reread_records.verdict(5000, 4990, 40), "")
