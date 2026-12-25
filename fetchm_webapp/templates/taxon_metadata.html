@@ -119,7 +119,7 @@
       <article class="metric-card"><strong>{{ n(analysis.row_total) }}</strong><span>Genomes</span></article>
       {% if target_rank != "species" %}
         {% if target_rank != "genus" %}<article class="metric-card"><strong>{{ n(analysis.distinct_genus_count) }}</strong><span>Genera</span></article>{% endif %}
-        <article class="metric-card"><strong>{{ n(analysis.distinct_species_count) }}</strong><span>Species-level labels</span></article>
+        <article class="metric-card"><strong>{{ n(analysis.distinct_species_count) }}</strong><span>Named species</span></article>
       {% endif %}
       <article class="metric-card"><strong>{{ n(analysis.distinct_standardized_host_count) }}</strong><span>Hosts</span></article>
       <article class="metric-card"><strong>{{ n(analysis.distinct_country_count) }}</strong><span>Countries</span></article>
@@ -152,12 +152,12 @@
     </div>
   {% elif active_section == "species_diversity" %}
     <section class="metrics-grid report-metrics">
-      <article class="metric-card"><strong>{{ n(analysis.species_diversity.distinct_species_total) }}</strong><span>Species-level labels</span></article>
-      <article class="metric-card"><strong>{{ n(analysis.species_diversity.singleton_species_total) }}</strong><span>With a single genome</span></article>
-      <article class="metric-card"><strong>{{ analysis.species_diversity.top_five_share_percent }}%</strong><span>Genomes in the top five</span></article>
-      <article class="metric-card"><strong>{{ analysis.species_diversity.median_genomes_per_species }}</strong><span>Median genomes per label</span></article>
+      <article class="metric-card"><strong>{{ n(analysis.species_diversity.named_species_total) }}</strong><span>Named species</span></article>
+      <article class="metric-card"><strong>{{ analysis.species_diversity.named_share_percent }}%</strong><span>Genomes with a species name</span></article>
+      <article class="metric-card"><strong>{{ analysis.species_diversity.named_top_five_percent }}%</strong><span>Of these in the top five species</span></article>
+      <article class="metric-card"><strong>{{ n(analysis.species_diversity.distinct_species_total - analysis.species_diversity.named_species_total) }}</strong><span>Working names, such as sp. NW11</span></article>
     </section>
-    {{ chart("Species", [("species_diversity_bar", "Largest"), ("species_cumulative_line", "Running share")], "Species-level labels include provisional and unresolved names, such as Escherichia sp. Types within a species, such as serovars, count under their species.") }}
+    {{ chart("Species", [("named_species_bar", "Named species"), ("species_diversity_bar", "All labels"), ("species_cumulative_line", "Running share")], "Names follow NCBI Taxonomy. Types within a species, such as serovars, count under their species.") }}
     {{ serotypes() }}
     {% if analysis.taxonomic_diversity.lower_ranks and target_rank != "genus" %}
       <section class="panel">
@@ -199,7 +199,7 @@
     {{ chart("How complete is the metadata?", [("standardized_context_coverage", "Coverage")], "A standardized field can be fuller than the submitted one, because related fields of the sample record are read too.") }}
     </div>
   {% elif active_section == "temporal" %}
-    {{ chart("Genomes by collection year", [("temporal_count_line", "Genomes")], "Recent years are incomplete, because many genomes are submitted years after collection.") }}
+    {{ chart("Genomes by collection year", [("temporal_count_line", "Genomes")], "Recent years are incomplete, because many genomes are submitted years after collection. A sample dated by a range of up to five years counts in its first year; longer ranges have no year.") }}
     {{ chart("Genome features by collection year", [("year_length_scatter", "Genome length"), ("year_gene_total_scatter", "Genes"), ("year_gene_protein_scatter", "Protein-coding genes"), ("year_gene_pseudo_scatter", "Pseudogenes")], "The dark line is the median of each year with at least five genomes. Changes can come from what was sampled and how it was sequenced, not only from the bacteria.", choose="Feature") }}
     {% if not analysis.plots.get("temporal_count_line") %}<section class="panel"><p class="empty">No genome here has a collection year.</p></section>{% endif %}
   {% elif active_section == "quality" %}
@@ -209,6 +209,7 @@
     </div>
     <section class="panel">
       <h2>Completeness groups (CheckM)</h2>
+      <p class="plot-note">NCBI gives CheckM values for about one genome in five. The rest are not poor, only not reported.</p>
       <div class="coverage-bars quality-bands">
         {% for item in analysis.quality_bands %}
           <div class="coverage-bar-card">
@@ -224,9 +225,9 @@
     </div>
   {% elif active_section == "genomic" %}
     <section class="metrics-grid report-metrics">
-      <article class="metric-card"><strong>{{ analysis.genome_length_display }}</strong><span>Mean genome length</span></article>
-      <article class="metric-card"><strong>{% if analysis.contigs %}{{ "{:,.0f}".format(analysis.contigs.mean) }}{% else %}Unknown{% endif %}</strong><span>Mean number of contigs</span></article>
-      <article class="metric-card"><strong>{% if analysis.scaffolds %}{{ "{:,.0f}".format(analysis.scaffolds.mean) }}{% else %}Unknown{% endif %}</strong><span>Mean number of scaffolds</span></article>
+      <article class="metric-card"><strong>{{ analysis.genome_length_display }}</strong><span>Median genome length</span></article>
+      <article class="metric-card"><strong>{% if analysis.contigs %}{{ "{:,.0f}".format(analysis.contigs.median) }}{% else %}Unknown{% endif %}</strong><span>Median number of contigs</span></article>
+      <article class="metric-card"><strong>{% if analysis.scaffolds %}{{ "{:,.0f}".format(analysis.scaffolds.median) }}{% else %}Unknown{% endif %}</strong><span>Median number of scaffolds</span></article>
     </section>
     <div class="chart-columns">
     {{ chart("Genome length", [("genome_length_hist", "Length")]) }}

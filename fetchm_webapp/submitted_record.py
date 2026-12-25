@@ -331,8 +331,28 @@ def _date_parts(text: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
+# "1900/2015" says only that the sample is older than 2015, so it has no collection year.
+LONGEST_YEAR_RANGE = 5
+
+
+def year_range(value: Any) -> tuple[int, int] | None:
+    """First and last year of a date given as a range over more than one year."""
+    match = re.fullmatch(r"\s*(\d{4})(?:-\d{1,2}){0,2}(?:T[\d:.]+Z?)?\s*/\s*(\d{4})(?:-\d{1,2}){0,2}(?:T[\d:.]+Z?)?\s*", str(value or ""))
+    if not match:
+        return None
+    first, last = sorted(map(int, match.groups()))
+    return (first, last) if first != last else None
+
+
+def too_long_a_range(value: Any) -> bool:
+    years = year_range(value)
+    return years is not None and years[1] - years[0] > LONGEST_YEAR_RANGE
+
+
 def full_date(value: Any, year: Any) -> tuple[str, str]:
-    """The date as precisely as it was submitted, and "day", "month" or "year"."""
+    """The date as precisely as it was submitted, and "day", "month", "year" or "range"."""
+    if years := year_range(value):
+        return f"{years[0]}/{years[1]}", "range"
     if not re.fullmatch(r"\d{4}", str(year or "")):
         return "", ""
     ends = [_date_parts(part) for part in str(value or "").split("/")] if re.match(r"\d{4}[-\d]*/\d{4}-", str(value or "")) else [_date_parts(str(value or ""))]

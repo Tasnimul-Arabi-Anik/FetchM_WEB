@@ -46,8 +46,10 @@ def build_key_facts(frame: pd.DataFrame, rank: str, *, country: str = "") -> lis
     if rank != "species":
         species, labelled = _leading(frame, "Taxonomy Species")
         if species:
-            distinct = usable(frame["Taxonomy Species"]).nunique()
-            add("Species", f"{distinct:,} species-level labels. Most common: {named(species)}.", "species_diversity")
+            from app import is_named_species
+            labels = usable(frame["Taxonomy Species"]).unique()
+            distinct = sum(map(is_named_species, labels))
+            add("Species", f"{distinct:,} named species and {len(labels) - distinct:,} working names. Most common: {named(species)}.", "species_diversity")
     if not country:
         countries, known = _leading(frame, "Country")
         add("Place", f"{known:,} genomes ({share(known)}) name a country. Most common: {named(countries)}." if countries else "No genome names a country.", "geography")

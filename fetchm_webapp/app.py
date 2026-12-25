@@ -65,7 +65,7 @@ from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
 from submitted_evidence import evidence_method, host_from_evidence, scientific_host, use_informative_text
 from serotype import serotype_of
-from submitted_record import EARLIER_HOST, full_date, location_detail
+from submitted_record import EARLIER_HOST, full_date, location_detail, too_long_a_range
 from external_tools.quality_check import (
     DEFAULT_QUALITY_THRESHOLDS,
     QUALITY_PROFILES,
@@ -83,7 +83,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-disease-and-genome-type-v4"
+APP_VERSION = "2026.12-taxonomy-serotypes-and-dates-v5"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -6510,7 +6510,7 @@ def standardize_secondary_metadata(row: dict[str, Any], host_standardization: di
 def standardize_primary_metadata_value(field: str, value: Any) -> str:
     text = "" if value is None else str(value).strip()
     if field == "Collection Date":
-        return standardize_date(text)
+        return "unknown" if too_long_a_range(text) else standardize_date(text)
     if field == "Geographic Location":
         return standardize_location(text)
     if field == "Host":
@@ -6673,7 +6673,7 @@ load_reviewed_collection_date_rules()
 
 def standardize_collection_year_value(value: Any) -> str | None:
     text = "" if value is None else str(value).strip()
-    if metadata_value_is_missing(text) or COLLECTION_DATE_FALSE_POSITIVE_PATTERN.search(text):
+    if metadata_value_is_missing(text) or COLLECTION_DATE_FALSE_POSITIVE_PATTERN.search(text) or too_long_a_range(text):
         return None
     if re.search(r"\bmissing\b", text, re.IGNORECASE):
         return None
@@ -19690,6 +19690,15 @@ def taxonomy_value_counts(frame: pd.DataFrame, rank: str, *, limit: int | None =
     return [(str(index), int(value)) for index, value in counts.items()]
 
 
+_NAMED_SPECIES = re.compile(r"(?:Candidatus )?[A-Z][a-z]+(?: \(subgen\. [A-Z][a-z]+\))? [a-z][a-z-]+")
+
+
+def is_named_species(label: str) -> bool:
+    """"Salmonella enterica" names a species. "Salmonella sp. NW11" and "uncultured Alistipes sp." do not."""
+    from dataset_production_store import NON_CANONICAL_SPECIES_TOKENS
+    return bool(_NAMED_SPECIES.fullmatch(label)) and label.rsplit(" ", 1)[1] not in NON_CANONICAL_SPECIES_TOKENS
+
+
 def species_value_counts(frame: pd.DataFrame, *, limit: int | None = None) -> list[tuple[str, int]]:
     return taxonomy_value_counts(frame, "species", limit=limit)
 
@@ -19746,7 +19755,12 @@ def build_taxonomic_diversity_summary(frame: pd.DataFrame, current_rank: str) ->
 
 def build_species_diversity_summary(frame: pd.DataFrame) -> dict[str, Any]:
     summary = build_rank_diversity_summary(frame, "species")
+    named = [(label, count) for label, count in summary["counts"] if is_named_species(label)]
+    named_genomes = sum(count for _, count in named)
     return {
+        "named_species_total": len(named),
+        "named_share_percent": round(100 * named_genomes / len(frame), 1) if len(frame) else 0.0,
+        "named_top_five_percent": round(100 * sum(count for _, count in named[:5]) / named_genomes, 1) if named_genomes else 0.0,
         "distinct_species_total": summary["distinct_total"],
         "singleton_species_total": summary["singleton_total"],
         "dominant_species": summary["dominant_label"],
@@ -20024,6 +20038,13 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
         labelled = sum(count for _, count in species_counts)
         add_plot("species_diversity_bar", report_charts.ranked_bar(species_counts[:20], title="Most common species-level labels", total=total),
                  report_charts.note(labelled, total, min(20, len(species_counts)), len(species_counts), "species-level label"), styled=True)
+        named = [(label, count) for label, count in species_counts if is_named_species(label)]
+        if named:
+            with_name = sum(count for _, count in named)
+            text = report_charts.note(with_name, total, min(20, len(named)), len(named), "species name")
+            if labelled > with_name:
+                text += f" The other {labelled - with_name:,} have only a working name, such as \u201c{next(label for label, _ in species_counts if not is_named_species(label))}\u201d."
+            add_plot("named_species_bar", report_charts.ranked_bar(named[:20], title="Most common species", total=total), text, styled=True)
         running = np.cumsum([count for _, count in species_counts[:20]]) / labelled * 100
         figure = go.Figure(go.Scatter(
             x=list(range(1, len(running) + 1)), y=[round(float(value), 1) for value in running], mode="lines+markers", line={"color": report_charts.STANDARDIZED, "width": 3}, marker={"size": 7},
@@ -20087,21 +20108,21 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
 
     for key, field, title, axis, color, long_tail in [
         ("completeness_hist", "CheckM completeness", "CheckM completeness", "Completeness (%)", "#0e6f65", False),
-        ("genome_length_hist", "Assembly Stats Total Sequence Length", "Genome length", "Assembly length (bp)", "#1d4f73", False),
+        ("genome_length_hist", "Assembly Stats Total Sequence Length", "Genome length", "Assembly length (bp)", "#1d4f73", None),
         ("contig_hist", "Assembly Stats Number of Contigs", "Contigs per assembly", "Contigs", "#1d4f73", True),
         ("scaffold_hist", "Assembly Stats Number of Scaffolds", "Scaffolds per assembly", "Scaffolds", "#1d4f73", True),
-        ("gene_total_hist", "Annotation Count Gene Total", "Annotated genes", "Genes", "#0e6f65", False),
-        ("gene_protein_hist", "Annotation Count Gene Protein-coding", "Protein-coding genes", "Protein-coding genes", "#0e6f65", False),
+        ("gene_total_hist", "Annotation Count Gene Total", "Annotated genes", "Genes", "#0e6f65", None),
+        ("gene_protein_hist", "Annotation Count Gene Protein-coding", "Protein-coding genes", "Protein-coding genes", "#0e6f65", None),
         ("gene_pseudo_hist", "Annotation Count Gene Pseudogene", "Pseudogenes", "Pseudogenes", "#0e6f65", True),
     ]:
         values = metadata_numeric_series(frame, field)
         if values.empty:
             continue
-        chart = report_charts.long_tail_histogram if long_tail else report_charts.histogram
+        chart = report_charts.long_tail_histogram if long_tail else report_charts.core_histogram if long_tail is None else report_charts.histogram
         text = report_charts.note(len(values), total, 1, 1, "reported value")
         figure = chart(values, title=title, x_title=axis, color=color)
         if len(figure.data) > 1:
-            text += " The pale bar holds the 1% of genomes with the highest counts."
+            text += " The pale bar holds the 1% of genomes with the highest counts." if long_tail else " The pale bars hold the few genomes far outside the usual range."
         add_plot(key, figure, text)
 
     if "Collection Date" in frame.columns:
@@ -20123,8 +20144,13 @@ def build_plot_bundle(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
                 continue
             trend = pd.DataFrame({"Year": years, axis: pd.to_numeric(frame[field], errors="coerce")}).dropna()
             if len(trend) >= 5:
-                figure = report_charts.value_by_year(trend, axis, title=title, color=color, opacity=0.45)
-                add_plot(key, report_charts.add_yearly_median(figure, trend, axis, color), report_charts.note(len(trend), total, 1, 1, "year and a value"))
+                low, high = report_charts.usual_range(trend[axis].to_numpy(dtype=float))
+                usual = trend[(trend[axis] >= low) & (trend[axis] <= high)]
+                figure = report_charts.value_by_year(usual, axis, title=title, color=color, opacity=0.45)
+                text = report_charts.note(len(trend), total, 1, 1, "year and a value")
+                if len(usual) < len(trend):
+                    text += f" {len(trend) - len(usual):,} with values far outside the usual range are not drawn."
+                add_plot(key, report_charts.add_yearly_median(figure, trend, axis, color), text)
 
     return plots
 
@@ -20212,6 +20238,7 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "Host_Rank", "Host_Superkingdom", "Host_Phylum", "Host_Class", "Host_Order", "Host_Family",
         "Host_Genus", "Host_Species", "Host_SD_Method", "Host_SD_Confidence", "Host Disease",
         "Host Health State", "Isolation Site", "Source_Category_SD", "Genome_Type_SD", "Sample_Type_SD_Broad",
+        "Serotype_SD",
     }
     path = Path(species.metadata_clean_path or "")
     with path.open(encoding="utf-8", newline="") as handle:
@@ -20287,14 +20314,14 @@ def load_taxon_metadata_analysis(species: SpeciesRecord, *, country: str = "") -
         "distinct_standardized_host_count": metadata_distinct_count(frame, "Host_SD"),
         "distinct_country_count": metadata_distinct_count(frame, "Country"),
         "distinct_continent_count": metadata_distinct_count(frame, "Continent"),
-        "distinct_species_count": species_diversity["distinct_species_total"],
+        "distinct_species_count": species_diversity["named_species_total"],
         "distinct_genus_count": taxonomic_diversity["genus_diversity"]["distinct_total"],
         "genome_length": length,
         "completeness": completeness,
         "contamination": contamination,
         "contigs": numeric("Assembly Stats Number of Contigs"),
         "scaffolds": numeric("Assembly Stats Number of Scaffolds"),
-        "genome_length_display": format_sequence_length(length["mean"]) if length else "N/A",
+        "genome_length_display": format_sequence_length(length["median"]) if length else "N/A",
         "top_hosts": top("Host"),
         "top_standardized_hosts": metadata_value_counts(frame, "Host_SD"),
         "top_host_ranks": metadata_value_counts(frame, "Host_Rank"),
@@ -30734,7 +30761,7 @@ def explore_context(output_dir: Path, target: Any) -> dict[str, Any] | None:
 
 # Which filter of the Explore tab a chart stands for. Its bars lead there.
 CHART_FILTERS = {
-    "geography_map": "country", "country_bar": "country", "continent_bar": "continent", "subcontinent_bar": "region", "species_diversity_bar": "species", "serotype_bar": "serotype",
+    "geography_map": "country", "country_bar": "country", "continent_bar": "continent", "subcontinent_bar": "region", "species_diversity_bar": "species", "named_species_bar": "species", "serotype_bar": "serotype",
     "host_bar": "host", "host_class_bar": "host_class", "host_order_bar": "host_order", "host_family_bar": "host_family", "host_disease_bar": "disease", "host_health_state_bar": "health",
     "source_category_bar": "category", "source_bar": "source", "sample_type_bar": "sample", "sample_group_bar": "group", "environment_medium_bar": "medium",
     "environment_local_bar": "local", "environment_bar": "broad", "isolation_site_bar": "site", "temporal_count_line": "year", "genome_type_bar": "genome_type", "assembly_level_bar": "level",

@@ -244,5 +244,44 @@ class TaxonomyTests(unittest.TestCase):
                         self.assertEqual(taxonomy_files.refresh(), folder)
 
 
+class DateAndChartTests(unittest.TestCase):
+    def test_a_long_range_has_no_year(self):
+        cases = {"1900/2015": ("absent", "1900/2015", "range"), "2013/2015": ("2013", "2013/2015", "range"), "2015-03-01/2016-02": ("2015", "2015/2016", "range"),
+                 "2015-03-01/2015-04-02": ("2015", "2015", "year"), "2015": ("2015", "2015", "year"), "1900": ("1900", "1900", "year")}
+        for text, expected in cases.items():
+            row, _ = app.normalize_managed_metadata_row({"Assembly Accession": "GCA_1", "Collection Date": text, "Submitted Collection Date": text}, force_standardization=True)
+            self.assertEqual((row["Collection Date"], row["Collection_Date_SD"], row["Collection_Date_Precision"]), expected, text)
+
+    def test_update_tool_agrees_with_the_rules(self):
+        from tools.update_dates_and_serotypes import date_changes
+        row = {"Submitted Collection Date": "1900/2015", "Collection Date": "1900", "Collection_Date_SD": "1900", "Collection_Date_Precision": "year", "Collection_Date_Recovery_Status": "trusted_primary"}
+        self.assertEqual(date_changes(row), {
+            "Collection Date": "absent", "Collection_Date_SD": "1900/2015", "Collection_Date_Precision": "range", "Collection_Date_Recovery_Status": "absent"})
+        self.assertEqual(date_changes({**row, "Submitted Collection Date": "2015"}), {})
+        self.assertEqual(date_changes({**row, **date_changes(row)}), {})
+
+    def test_one_broken_assembly_does_not_flatten_the_chart(self):
+        import report_charts
+        values = np.concatenate([np.random.default_rng(1).normal(4.8e6, 1e5, 5000), [2166, 153_720_000]])
+        figure = report_charts.core_histogram(values, title="t", x_title="x", color="#000")
+        self.assertEqual(sum(sum(bar.y) for bar in figure.data), 5002)
+        self.assertLess(max(figure.data[0].x), 6e6)
+        self.assertGreater(sum(count > 0 for count in figure.data[0].y), 8)
+        few = report_charts.core_histogram([1, 2, 900], title="t", x_title="x", color="#000")
+        self.assertEqual(len(few.data), 1)
+
+    def test_named_species(self):
+        for name in ("Salmonella enterica", "Candidatus Pelagibacter ubique", "Rhodococcus (subgen. Prescottella) equi", "Escherichia coli"):
+            self.assertTrue(app.is_named_species(name), name)
+        for name in ("Salmonella sp. NW11", "uncultured Alistipes sp.", "Lachnospiraceae bacterium", "Prevotella sp.", "Bacteroidota bacterium CRBC_G3130", "uncultured bacterium"):
+            self.assertFalse(app.is_named_species(name), name)
+
+    def test_words_written_apart_find_the_joined_label(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_table(folder / "t.csv")
+        report_explore.build(folder / "t.csv", folder / "explore")
+        self.assertEqual(sorted(report_explore.load(folder / "explore").containing("source", "waste water")), ["hospital wastewater", "wastewater"])
+
+
 if __name__ == "__main__":
     unittest.main()

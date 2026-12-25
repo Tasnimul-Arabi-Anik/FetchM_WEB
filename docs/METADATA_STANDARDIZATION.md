@@ -47,6 +47,11 @@ Policy:
 
 - Partial and full dates can recover a year when evidence is clear.
 - Protocol/publication/accession-like text and future/impossible years are blocked.
+- A range over more than five years ("1900/2015") gives no year. A shorter range gives its first year; `Collection_Date_SD` keeps the range and `Collection_Date_Precision` says `range`.
+
+### Serotype
+
+`Serotype_SD` holds the serotype or serovar that NCBI's organism name states or, if it states none, a single clear type given by the submitter. Salmonella serovar names must exist in NCBI Taxonomy (`standardization/salmonella_serovars.csv`) or be an antigenic formula. FetchM does not predict serotypes from sequences.
 
 ### Host
 

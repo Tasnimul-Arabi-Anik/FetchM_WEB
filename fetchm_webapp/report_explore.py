@@ -171,7 +171,8 @@ class Index:
 
     def containing(self, key: str, text: str) -> list[str]:
         words = text.casefold().split()
-        return [label for low, label in self.exact(key).items() if words and all(word in low for word in words)]
+        joined = "".join(words)  # "waste water" also finds "wastewater".
+        return [label for low, label in self.exact(key).items() if words and (all(word in low for word in words) or joined in low.replace(" ", ""))]
 
     def codes_of(self, key: str, values: tuple[str, ...]) -> np.ndarray:
         """Which numbers of a field the chosen values stand for."""

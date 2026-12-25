@@ -57,9 +57,9 @@ Place | standardized | Location_Detail_SD | State, city or site below the countr
 Place | submitted | Geographic Location | Location text used for the country.
 Place | submitted | Submitted Geographic Location | Location exactly as written in the sample record.
 Place | submitted | Submitted Latitude Longitude | Coordinates as submitted.
-Time | standardized | Collection Date | Collection year.
-Time | standardized | Collection_Date_SD | Collection date as exact as submitted: day, month or year.
-Time | standardized | Collection_Date_Precision | Whether the date is known to the day, month or year.
+Time | standardized | Collection Date | Collection year. A range of up to five years gives its first year; a longer range gives none.
+Time | standardized | Collection_Date_SD | Collection date as exact as submitted: day, month, year, or a range of years.
+Time | standardized | Collection_Date_Precision | Whether the date is known to the day, month or year, or only as a range of years.
 Time | submitted | Submitted Collection Date | Date exactly as written in the sample record.
 Time | method | Collection_Date_Source | Field the date came from.
 Time | method | Collection_Date_Evidence | Text the date was read from.

@@ -59,7 +59,7 @@ def histogram(values: Any, *, title: str, x_title: str, color: str, nbins: int =
     figure = go.Figure(go.Bar(
         x=[float(value) for value in centres], y=[int(count) for count in counts], width=width, marker={"color": color},
         customdata=[bin_label(low, high, whole, year=year) for low, high in zip(edges[:-1], edges[1:])],
-        text=[f"{count:,}" if count else "" for count in counts], textposition="outside", cliponaxis=False,
+        text=[f"{count:,}" if count else "" for count in counts] if len(counts) <= 15 else None, textposition="outside", cliponaxis=False,
         hovertemplate=f"{x_title}: %{{customdata}}<br>Genomes: %{{y:,}}<extra></extra>",
     ))
     figure.update_layout(title={"text": title}, xaxis_title=x_title, yaxis_title="Genomes", showlegend=False, bargap=0)
@@ -230,6 +230,36 @@ def long_tail_histogram(values: Any, *, title: str, x_title: str, color: str) ->
         hovertemplate=f"{x_title}: more than {_number(limit)}, up to {_number(float(numbers.max()))}<br>Genomes: %{{y:,}}<extra></extra>",
     ))
     figure.add_annotation(x=float(bar.x[-1]) + 2 * step, y=0, yshift=-30, showarrow=False, text=f"over {_number(limit)}", font={"size": 11, "color": MUTED})
+    return figure
+
+
+def usual_range(values: Any) -> tuple[float, float]:
+    """Limits that hold nearly all values. A few broken assemblies (2 kb, or 150 Mb) would otherwise flatten a chart."""
+    numbers = np.asarray(values, dtype=float)
+    low, high = float(numbers.min()), float(numbers.max())
+    if len(numbers) < 200:
+        return low, high
+    inner_low, inner_high = (float(value) for value in np.percentile(numbers, [0.1, 99.9]))
+    margin = 0.25 * max(inner_high - inner_low, 1.0)
+    return max(low, inner_low - margin), min(high, inner_high + margin)
+
+
+def core_histogram(values: Any, *, title: str, x_title: str, color: str) -> go.Figure:
+    """The usual range in detail, with one pale bar on each side for the genomes far outside it."""
+    numbers = np.asarray(values, dtype=float)
+    low, high = usual_range(numbers)
+    figure = histogram(numbers[(numbers >= low) & (numbers <= high)], title=title, x_title=x_title, color=color)
+    bar = figure.data[0]
+    step = float(bar.width)
+    for count, place, limit, word in ((int((numbers < low).sum()), float(bar.x[0]) - 2 * step, low, "under"), (int((numbers > high).sum()), float(bar.x[-1]) + 2 * step, high, "over")):
+        if count:
+            rounded = round(limit)
+            short = f"{rounded / 1e6:.1f}M" if rounded >= 1e6 else f"{rounded:,}"
+            figure.add_trace(go.Bar(
+                x=[place], y=[count], width=step, marker={"color": color, "opacity": 0.45}, text=[f"{count:,}"], textposition="outside", cliponaxis=False,
+                hovertemplate=f"{x_title}: {word} {rounded:,}<br>Genomes: %{{y:,}}<extra></extra>",
+            ))
+            figure.add_annotation(x=place, y=0, yshift=-30, showarrow=False, text=f"{word} {short}", font={"size": 11, "color": MUTED})
     return figure
 
 
