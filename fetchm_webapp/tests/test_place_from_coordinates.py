@@ -52,6 +52,11 @@ class CountryOfARecordTests(unittest.TestCase):
         row = self.read(Submitted_Geographic_Location="China: Beijing", Geographic_Location="China: Beijing", Submitted_Latitude_Longitude="55.7 N 12.5 E")
         self.assertEqual((row["Country"], row["Country_Source"]), ("China", "Country"))
 
+    def test_the_field_a_country_came_from_is_kept(self):
+        row = self.read(Isolation_Source="river water in Bangladesh")
+        self.assertEqual((row["Country"], row["Country_Source"]), ("Bangladesh", "Isolation Source"))
+        self.assertEqual(app.harmonize_geography_metadata(row), row)
+
     def test_a_corrected_record_replaces_the_country_read_from_coordinates(self):
         row = self.read(Submitted_Latitude_Longitude="23.81 N 90.41 E")
         row["Submitted Latitude Longitude"] = "52.52 N 13.41 E"

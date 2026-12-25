@@ -6962,8 +6962,8 @@ def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
     submitted_country = extract_country(normalized.get("Submitted Geographic Location") or None)
     if submitted_country:
         normalized["Country"] = submitted_country
-    elif normalized.get("Geo_Recovery_Status") == "from_coordinates":
-        normalized["Country"] = None  # Read the coordinates again; the stored country came from them.
+    elif normalized.get("Geo_Recovery_Status") in {"from_coordinates", "rule_secondary", "reviewed_secondary"}:
+        normalized["Country"] = None  # The stored country was read from another field, so read that field again.
     country = normalize_country_candidate(normalized.get("Country"))
     country_source = "Country" if country else ""
     country_confidence = "trusted" if country_source else ""
