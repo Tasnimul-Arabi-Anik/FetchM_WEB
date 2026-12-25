@@ -66,6 +66,7 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "Submitted Host Sex": ("host_sex",),
     "Submitted Latitude Longitude": ("lat_lon",),
     "Submitted Checklist": ("ena_checklist",),
+    "Submitted Serotype": ("serovar", "serotype", "submitted_serotype", "serogroup"),
 }
 EARLIER_HOST = "Host Earlier Name"
 EARLIER_FIELDS = "Fields From Earlier Record"

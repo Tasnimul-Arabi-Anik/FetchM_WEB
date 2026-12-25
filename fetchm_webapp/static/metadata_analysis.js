@@ -96,6 +96,23 @@
     if (note) foot.append(note);
     foot.append(tools);
     shell.append(foot);
+    const {filter, explore} = shell.dataset;
+    if (filter && explore) {
+      // A bar, a country or a year leads to its genomes, with their table and sequences.
+      chart.classList.add("is-clickable");
+      chart.on("plotly_click", event => {
+        const point = event.points && event.points[0];
+        if (!point) return;
+        const label = filter === "year" ? String(point.x) : point.customdata && point.customdata[0];
+        if (!label) return;
+        const address = new URL(explore, location.href);
+        if (filter === "year") { address.searchParams.set("from", label); address.searchParams.set("to", label); }
+        else address.searchParams.set("f_" + filter, label);
+        address.hash = "genomes";
+        location.assign(address);
+      });
+      if (note) note.insertAdjacentText("beforeend", filter === "country" && shell.dataset.figure === "geography_map" ? ", or click a country." : filter === "year" ? ", or click a year." : ", or click a bar.");
+    }
     if (!shell.hidden && !shell.closest("details:not([open])")) fitToScreen(shell);
   }
 
@@ -139,6 +156,19 @@
         button.textContent = "Press Ctrl+C";
       }
       setTimeout(() => { button.textContent = "Copy commands"; }, 2500);
+    });
+  }
+  // Genome only, or with proteins, genes and annotation too.
+  for (const parts of document.querySelectorAll("[data-parts]")) {
+    parts.hidden = false;
+    const boxes = [...parts.querySelectorAll("input")];
+    parts.addEventListener("change", event => {
+      const chosen = boxes.filter(box => box.checked);
+      if (!chosen.length) { event.target.checked = true; return; }
+      for (const link of document.querySelectorAll("[data-ncbi]")) {
+        link.href = link.href.replace(/include_annotation_type=[A-Z_,&a-z=]*?(?=&filename)/, "include_annotation_type=" + chosen.map(box => box.value).join("&include_annotation_type="));
+      }
+      for (const word of document.querySelectorAll("[data-include]")) word.textContent = chosen.map(box => box.dataset.word).join(",");
     });
   }
   // Which parts were already started, so nobody loses count.

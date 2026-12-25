@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='metadata_analysis.css', v=asset_version) }}">
 {% endblock %}
 
+{% macro section_url(key) %}{% if is_canonical %}{{ url_for('canonical_metadata_analysis_section', rank=metadata_target.rank, name=metadata_target.name, section=key, country=metadata_target.country or None) }}{% else %}{{ url_for('taxon_metadata_section', species_id=species.id, section=key) }}{% endif %}{% endmacro %}
+
 {# One panel per question. A panel can hold several views, for example standardized labels and the text as submitted. #}
 {% macro chart(title, views, caption="", choose="") %}
   {% set shown = [] %}
@@ -31,9 +33,10 @@
       {% endif %}
     </div>
     {% for key, label in shown %}
-    <div class="plot-shell" data-figure="{{ key }}" data-title="{{ analysis.plots[key].title or title }}" {% if not loop.first %}hidden{% endif %}>
+    {% set filter = chart_filters.get(key) if is_canonical and not (key in ["country_bar", "geography_map"] and metadata_target.country) else "" %}
+    <div class="plot-shell" data-figure="{{ key }}" {% if filter %}data-filter="{{ filter }}" data-explore="{{ section_url('explore') }}"{% endif %} data-title="{{ analysis.plots[key].title or title }}" {% if not loop.first %}hidden{% endif %}>
       <div class="plot-frame">{{ analysis.plots[key].html|safe }}</div>
-      <p class="plot-note">{{ analysis.plots[key].note or "" }}</p>
+      <p class="plot-note">{{ analysis.plots[key].note or "" }}{% if filter %} <a href="{{ section_url('explore') }}{{ '&' if '?' in section_url('explore') else '?' }}by={{ filter }}#genomes">List and download</a>{% endif %}</p>
     </div>
     {% endfor %}
     {% if caption %}<p class="figure-caption">{{ caption }}</p>{% endif %}
@@ -57,7 +60,7 @@
     </table>
   </div>
 {% endmacro %}
-{% macro section_url(key) %}{% if is_canonical %}{{ url_for('canonical_metadata_analysis_section', rank=metadata_target.rank, name=metadata_target.name, section=key, country=metadata_target.country or None) }}{% else %}{{ url_for('taxon_metadata_section', species_id=species.id, section=key) }}{% endif %}{% endmacro %}
+{% macro serotypes() %}{{ chart("Serotypes", [("serotype_bar", "Serotypes")], "Read from NCBI's organism name, or else from the serotype the submitter gave. FetchM does not predict serotypes from the sequence.") }}{% endmacro %}
 
 {% block content %}
 {% if active_section != "explore" %}<script src="{{ url_for('plotly_js') }}"></script>{% endif %}
@@ -140,6 +143,7 @@
       </aside>
     </section>
     {{ chart("Where the genomes come from", [("geography_map", "Map")]) }}
+    {% if target_rank == "species" %}{{ serotypes() }}{% endif %}
   {% elif active_section == "geography" %}
     {{ chart("Map", [("geography_map", "Map")]) }}
     <div class="chart-columns">
@@ -153,7 +157,8 @@
       <article class="metric-card"><strong>{{ analysis.species_diversity.top_five_share_percent }}%</strong><span>Genomes in the top five</span></article>
       <article class="metric-card"><strong>{{ analysis.species_diversity.median_genomes_per_species }}</strong><span>Median genomes per label</span></article>
     </section>
-    {{ chart("Species", [("species_diversity_bar", "Largest"), ("species_cumulative_line", "Running share")], "Species-level labels include provisional and unresolved names, such as Escherichia sp.") }}
+    {{ chart("Species", [("species_diversity_bar", "Largest"), ("species_cumulative_line", "Running share")], "Species-level labels include provisional and unresolved names, such as Escherichia sp. Types within a species, such as serovars, count under their species.") }}
+    {{ serotypes() }}
     {% if analysis.taxonomic_diversity.lower_ranks and target_rank != "genus" %}
       <section class="panel">
         <h2>Lower ranks</h2>

@@ -28,6 +28,9 @@ Genome | id | Assembly BioSample Accession | BioSample linked to the assembly.
 Genome | id | BioSample Accession | BioSample whose details are used in this row.
 Genome | ncbi | Organism Name | Organism name in NCBI.
 Genome | ncbi | Organism Infraspecific Names Strain | Strain name.
+Genome | standardized | Serotype_SD | Serotype or serovar as NCBI's organism name or the submitter gives it. Not predicted from the sequence.
+Genome | method | Serotype_SD_Method | Whether the serotype was read from the organism name or the submitted serotype.
+Genome | submitted | Submitted Serotype | Serovar, serotype or serogroup as submitted.
 Genome | standardized | Genome_Type_SD | Isolate, metagenome-assembled, single-cell, or enrichment/mixed culture.
 Genome | method | Genome_Type_SD_Method | Field that decided the genome type.
 Assembly | ncbi | Assembly Level | Complete genome, chromosome, scaffold or contig.

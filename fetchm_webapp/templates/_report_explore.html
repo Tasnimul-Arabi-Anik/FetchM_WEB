@@ -1,34 +1,67 @@
+{% macro filter_field(field) %}
+      {% set options = explore.options[field.key] %}
+      {% set chosen = explore.selection.filters.get(field.key, ()) %}
+      <div class="filter-field">
+        <label for="f-{{ field.key }}">{{ field.label }}</label>
+        {% if options|length <= 25 %}
+        <select id="f-{{ field.key }}" name="f_{{ field.key }}">
+          <option value="">{{ "Add another" if chosen else "Any" }}</option>
+          {% for label, count in options if label not in chosen %}<option value="{{ label }}">{{ label }} ({{ n(count) }})</option>{% endfor %}
+        </select>
+        {% else %}
+        <input id="f-{{ field.key }}" name="f_{{ field.key }}" list="options-{{ field.key }}" placeholder="{{ 'Add another' if chosen else 'Any' }}" autocomplete="off" maxlength="200">
+        <datalist id="options-{{ field.key }}">{% for label, count in options %}<option value="{{ label }}">{{ n(count) }} genomes</option>{% endfor %}</datalist>
+        {% endif %}
+        {% for value in chosen %}<label class="chosen-value"><input type="checkbox" name="f_{{ field.key }}" value="{{ value }}" checked> {{ explore.value_text(value) }}</label>{% endfor %}
+      </div>
+{% endmacro %}
 <section class="panel explore-filters">
   <h2>Find genomes</h2>
   <form method="get" action="{{ request.path }}#genomes">
     {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
+    {% if explore.selection.list_id %}<input type="hidden" name="list" value="{{ explore.selection.list_id }}">{% endif %}
     <input type="hidden" name="by" value="{{ explore.selection.count_by }}">
+    {% for key, values in explore.selection.filters.items() if key not in explore.options %}{% for value in values %}<input type="hidden" name="f_{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
     <div class="filter-grid">
-      {% for field in explore.fields %}
-      {% set options = explore.options[field.key] %}
-      <label>{{ field.label }}
-        {% if options|length <= 25 %}
-        <select name="f_{{ field.key }}">
-          <option value="">Any</option>
-          {% for label, count in options %}<option value="{{ label }}" {% if explore.selection.filters.get(field.key) == label %}selected{% endif %}>{{ label }} ({{ n(count) }})</option>{% endfor %}
-        </select>
-        {% else %}
-        <input name="f_{{ field.key }}" list="options-{{ field.key }}" value="{{ explore.selection.filters.get(field.key, '') }}" placeholder="Any" autocomplete="off" maxlength="200">
-        <datalist id="options-{{ field.key }}">{% for label, count in options %}<option value="{{ label }}">{{ n(count) }} genomes</option>{% endfor %}</datalist>
-        {% endif %}
-      </label>
-      {% endfor %}
+      {% for field in explore.main_fields %}{{ filter_field(field) }}{% endfor %}
       <fieldset class="year-range">
         <legend>Collection year</legend>
         <input type="number" name="from" min="1800" max="2100" placeholder="From" aria-label="From year" value="{{ explore.selection.year_from or '' }}">
         <input type="number" name="to" min="1800" max="2100" placeholder="To" aria-label="To year" value="{{ explore.selection.year_to or '' }}">
       </fieldset>
     </div>
+    <details class="more-filters" {% if explore.more_open %}open{% endif %}>
+      <summary>More filters: {% for field in explore.more_fields[:4] %}{{ field.label|lower }}, {% endfor %}random set</summary>
+      <div class="filter-grid">
+        {% for field in explore.more_fields %}{{ filter_field(field) }}{% endfor %}
+        <fieldset class="year-range">
+          <legend>Random set of up to</legend>
+          <input type="number" name="take" min="1" max="100000" placeholder="All" aria-label="Number of genomes" value="{{ explore.selection.take or '' }}">
+          <select name="per" aria-label="Number for each">
+            <option value="">in total</option>
+            {% for key, label in explore.count_fields if key in ["species", "country", "host", "category", "source", "serotype", "year"] or key == explore.selection.per %}<option value="{{ key }}" {% if key == explore.selection.per %}selected{% endif %}>per {{ label|lower }}</option>{% endfor %}
+          </select>
+        </fieldset>
+      </div>
+    </details>
     <div class="filter-actions">
       <button type="submit">Show genomes</button>
       {% if explore.chips %}<a href="{{ explore.clear_url }}">Clear all filters</a>{% endif %}
     </div>
+    <p class="plot-note">Choose a second value in the same field to accept either one. Type part of a name, such as wastewater, to see every label with that word.</p>
   </form>
+  {% if list_form|default(false) %}
+  <details class="more-filters" id="my-list" {% if explore.selection.list_id and explore.list_missing %}open{% endif %}>
+    <summary>Have your own list of accessions?</summary>
+    <form method="post" action="{{ url_for('explore_genome_list') }}" class="list-form">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label for="my-accessions">Paste assembly, BioSample or BioProject accessions to get their standardized metadata.</label>
+      <textarea id="my-accessions" name="accessions" rows="5" required spellcheck="false" placeholder="GCF_000006945.2&#10;SAMN02604315&#10;PRJNA230969">{% if explore.selection.list_id and explore.selection.listed|length <= 500 %}{{ explore.selection.listed|join("\n") }}{% endif %}</textarea>
+      <button type="submit">Find my genomes</button>
+      <p class="plot-note">Up to {{ n(list_limit) }} at a time. RefSeq numbers (GCF) find their GenBank copy. We keep a list for {{ list_days }} days, so its address keeps working that long.</p>
+    </form>
+  </details>
+  {% endif %}
 </section>
 
 <section class="panel" id="genomes">
@@ -40,6 +73,8 @@
         {% for chip in explore.chips %}<li><a href="{{ chip.url }}" title="Remove this filter">{{ chip.label }}: {{ chip.value }}<span aria-hidden="true"> ×</span></a></li>{% endfor %}
       </ul>
       {% endif %}
+      {% if explore.before > explore.matched %}<p class="plot-note">Drawn at random from {{ n(explore.before) }} matching genomes. The same filters always give the same set.</p>{% endif %}
+      {% if explore.list_missing %}<p class="plot-note">{{ n(explore.list_missing|length) }} of your {{ n(explore.selection.listed|length) }} entries are not in our data: {{ explore.list_missing[:20]|join(", ") }}{% if explore.list_missing|length > 20 %} and {{ n(explore.list_missing|length - 20) }} more{% endif %}. They may be newer than our data, withdrawn, or not bacteria.</p>{% endif %}
     </div>
     {% if explore.matched %}
     <div class="explore-downloads">
@@ -57,12 +92,22 @@
     {% endif %}
   </div>
 
+  {% for offer in explore.offers %}
+  <div class="offer" role="status">
+    {% if offer.labels %}
+    <p><strong>{{ offer.field }}</strong> has no label “{{ offer.text }}”, but {{ "one label holds" if offer.count == 1 else n(offer.count) ~ " labels hold" }} that text. {% if offer.count > 1 %}<a class="button-like ghost" href="{{ offer.url }}">Accept all {{ n(offer.count) }}</a> or choose one:{% else %}Choose it:{% endif %}</p>
+    <ul class="filter-chips">{% for item in offer.labels %}<li><a href="{{ item.url }}">{{ item.label }} <small>{{ n(item.count) }}</small></a></li>{% endfor %}</ul>
+    {% else %}
+    <p><strong>{{ offer.field }}</strong> has no label with “{{ offer.text }}”. Try a shorter or broader word, or count by {{ offer.field|lower }} to see the labels.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
   {% if not explore.matched %}
-  <p class="empty">No genome matches these filters. Remove one of them above.</p>
+  {% if not explore.offers %}<p class="empty">No genome matches these filters. Remove one of them above.</p>{% endif %}
   {% else %}
   <div class="count-block">
     <form method="get" action="{{ request.path }}#genomes" class="count-by">
-      {% for key, value in explore.selection.query(by=None).items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      {% for key, value in explore.selection.query(by=None).items() %}{% for one in ([value] if value is string or value is number else value) %}<input type="hidden" name="{{ key }}" value="{{ one }}">{% endfor %}{% endfor %}
       {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
       <label>Count by
         <select name="by" data-submit>{% for key, label in explore.count_fields %}<option value="{{ key }}" {% if key == explore.selection.count_by %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
@@ -84,12 +129,12 @@
   <div class="genome-table" tabindex="0" role="region" aria-label="Genomes, scrollable table">
     <table>
       <caption class="visually-hidden">Genomes that match the filters</caption>
-      <thead><tr><th scope="col">Assembly</th>{% for field in explore.fields %}<th scope="col">{{ field.label }}</th>{% if field.key == "host" %}<th scope="col">Year</th>{% endif %}{% endfor %}</tr></thead>
+      <thead><tr><th scope="col">Assembly</th>{% for field in explore.table_fields %}<th scope="col">{{ field.label }}</th>{% if field.key == "host" %}<th scope="col">Year</th>{% endif %}{% endfor %}</tr></thead>
       <tbody>
         {% for row in explore.rows %}
         <tr>
           <th scope="row"><a href="https://www.ncbi.nlm.nih.gov/datasets/genome/{{ row.accession }}/" target="_blank" rel="noopener">{{ row.accession }}</a></th>
-          {% for field in explore.fields %}<td>{{ row[field.key] or "" }}</td>{% if field.key == "host" %}<td>{{ row.year }}</td>{% endif %}{% endfor %}
+          {% for field in explore.table_fields %}<td>{{ row[field.key] or "" }}</td>{% if field.key == "host" %}<td>{{ row.year }}</td>{% endif %}{% endfor %}
         </tr>
         {% endfor %}
       </tbody>
@@ -111,7 +156,7 @@
   <li>Get the <a href="{{ explore.accessions_url }}">list of {{ n(seq.count) }} {{ "accession" if seq.count == 1 else "accessions" }}</a> (text file).</li>
   <li>Install NCBI's free program <a href="https://www.ncbi.nlm.nih.gov/datasets/docs/v2/command-line-tools/download-and-install/" target="_blank" rel="noopener">Datasets</a>, if you do not have it.</li>
   <li>Run this in the folder with the list. If the download stops, run the last line again: it goes on where it stopped. On Windows, unpack the ZIP with Extract All instead of the second line.
-    <div class="command-box"><pre id="ncbi-command">datasets download genome accession --inputfile {{ explore.list_name }}_accessions.txt --include genome --dehydrated --filename {{ explore.list_name }}.zip
+    <div class="command-box"><pre id="ncbi-command">datasets download genome accession --inputfile {{ explore.list_name }}_accessions.txt --include <span data-include>genome</span> --dehydrated --filename {{ explore.list_name }}.zip
 unzip {{ explore.list_name }}.zip -d {{ explore.list_name }}
 datasets rehydrate --directory {{ explore.list_name }}</pre><button type="button" class="ghost" data-copy="ncbi-command">Copy commands</button></div>
   </li>
@@ -120,15 +165,23 @@ datasets rehydrate --directory {{ explore.list_name }}</pre><button type="button
 <section class="panel sequence-panel" id="sequences">
   <h2>Sequences of {{ "this genome" if seq.count == 1 else "these " ~ n(seq.count) ~ " genomes" }}</h2>
   <p>They come from NCBI straight to your computer. You need no account.{% if seq.size %} Expect about {{ size(seq.size) }} compressed.{% endif %}</p>
+  <fieldset class="sequence-parts" data-parts hidden>
+    <legend>What to download</legend>
+    <label><input type="checkbox" value="GENOME_FASTA" data-word="genome" checked> Genome (FASTA)</label>
+    <label><input type="checkbox" value="PROT_FASTA" data-word="protein"> Proteins</label>
+    <label><input type="checkbox" value="CDS_FASTA" data-word="cds"> Genes (CDS)</label>
+    <label><input type="checkbox" value="GENOME_GFF" data-word="gff3"> Annotation (GFF3)</label>
+    <p class="plot-note">Proteins, genes and annotation come only for genomes that were submitted with an annotation.</p>
+  </fieldset>
   {% if seq.large %}
   <p>A browser can fetch up to {{ n(seq.limit) }} genomes. Filter further above, or get all of these with NCBI's own program:</p>
   {{ commands() }}
   {% else %}
     {% if seq.links|length == 1 %}
-    <p class="sequence-links"><a class="button-like" href="{{ seq.links[0].url }}" rel="noopener">Download {{ "1 genome" if seq.count == 1 else n(seq.count) ~ " genomes" }} (ZIP)</a></p>
+    <p class="sequence-links"><a class="button-like" href="{{ seq.links[0].url }}" rel="noopener" data-ncbi>Download {{ "1 genome" if seq.count == 1 else n(seq.count) ~ " genomes" }} (ZIP)</a></p>
     {% else %}
     <p>NCBI packs up to 100 genomes at a time, so there are {{ seq.links|length }} files. Start the next one when the last has finished.</p>
-    <p class="sequence-links">{% for link in seq.links %}<a class="button-like ghost" href="{{ link.url }}" rel="noopener" data-part>{{ link.first }} to {{ link.last }}</a>{% endfor %}</p>
+    <p class="sequence-links">{% for link in seq.links %}<a class="button-like ghost" href="{{ link.url }}" rel="noopener" data-ncbi data-part>{{ link.first }} to {{ link.last }}</a>{% endfor %}</p>
     {% endif %}
   <p class="plot-note">NCBI makes the file while it sends it, so your browser cannot show how much is left. If the ZIP does not open, the download was cut: get it again.</p>
   <details class="method-details"><summary>Use commands instead</summary>{{ commands() }}</details>

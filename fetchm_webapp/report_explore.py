@@ -13,7 +13,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Iterator, Mapping, NamedTuple
+from typing import Any, Iterable, Iterator, Mapping, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -31,20 +31,41 @@ class Field(NamedTuple):
     key: str
     column: str
     label: str
+    place: str = "more"  # "main" filters are always in sight, "more" are folded, "linked" are reached from a chart or the counts.
 
 
 FIELDS = [
-    Field("species", "Taxonomy Species", "Species"),
-    Field("country", "Country", "Country"),
-    Field("host", "Host_SD", "Host"),
-    Field("category", "Source_Category_SD", "Source category"),
-    Field("source", "Isolation_Source_SD", "Isolation source"),
-    Field("sample", "Sample_Type_SD", "Sample type"),
+    Field("species", "Taxonomy Species", "Species", "main"),
+    Field("country", "Country", "Country", "main"),
+    Field("host", "Host_SD", "Host", "main"),
+    Field("category", "Source_Category_SD", "Source category", "main"),
+    Field("source", "Isolation_Source_SD", "Isolation source", "main"),
+    Field("sample", "Sample_Type_SD", "Sample type", "main"),
+    Field("group", "Sample_Type_SD_Broad", "Sample group"),
     Field("disease", "Host_Disease_SD", "Host disease"),
+    Field("serotype", "Serotype_SD", "Serotype"),
+    Field("continent", "Continent", "Continent"),
     Field("genome_type", "Genome_Type_SD", "Genome type"),
     Field("level", "Assembly Level", "Assembly level"),
+    Field("quality", "CheckM completeness", "Genome quality (CheckM)"),
+    Field("region", "Subcontinent", "Region", "linked"),
+    Field("host_class", "Host_Class", "Host class", "linked"),
+    Field("host_order", "Host_Order", "Host order", "linked"),
+    Field("host_family", "Host_Family", "Host family", "linked"),
+    Field("health", "Host_Health_State_SD", "Host health", "linked"),
+    Field("site", "Isolation_Site_SD", "Isolation site", "linked"),
+    Field("medium", "Environment_Medium_SD", "Environmental medium", "linked"),
+    Field("local", "Environment_Local_Scale_SD", "Local environment", "linked"),
+    Field("broad", "Environment_Broad_Scale_SD", "Broad environment", "linked"),
 ]
 FIELD_BY_KEY = {field.key: field for field in FIELDS}
+# The columns of the genome table on the page. Any other field joins them while it is filtered.
+TABLE_FIELDS = {"species", "country", "host", "category", "source", "sample", "disease", "genome_type", "level"}
+QUALITY_LABELS = ("High: 90% complete or more, contamination under 5%", "Medium: 50% complete or more, contamination under 10%", "Low: less complete or more contaminated")
+CONTAMINATION_COLUMN = "CheckM contamination"
+ID_COLUMNS = {"sample_id": "Assembly BioSample Accession", "project_id": "Assembly BioProject Accession"}
+CONTAINS = "~"  # "~wastewater" stands for every label with this text.
+MOST_VALUES = 50
 _YEAR = re.compile(r"(?:19|20)\d{2}")
 
 
@@ -65,24 +86,41 @@ def row_starts(csv_path: Path, block: int = 1 << 26) -> np.ndarray:
     return result if result[-1] == position else np.append(result, position)
 
 
+def quality_labels(completeness: pd.Series, contamination: pd.Series) -> list[str]:
+    complete, foreign = (pd.to_numeric(values, errors="coerce").to_numpy() for values in (completeness, contamination))
+    known = ~(np.isnan(complete) | np.isnan(foreign))
+    return np.select([~known, (complete >= 90) & (foreign < 5), (complete >= 50) & (foreign < 10)], ["", *QUALITY_LABELS[:2]], QUALITY_LABELS[2]).tolist()
+
+
+def genome_numbers(accessions: np.ndarray) -> np.ndarray:
+    """GCA_000006945.2 as 6945. GenBank and RefSeq copies of an assembly share this number."""
+    return np.array([int(match[1]) if (match := re.match(rb"GC[AF]_(\d{1,9})", value)) else 0 for value in accessions.tolist()], dtype=np.uint32)
+
+
 def build(csv_path: Path, folder: Path) -> None:
     """Write the numbered columns beside a report's table. The row order is that of the table."""
     with csv_path.open(encoding="utf-8", newline="") as handle:
         header = next(csv.reader(handle))
     fields = [field for field in FIELDS if field.column in header]
-    wanted = {field.column for field in fields} | ({"Assembly Accession", "Collection Date", LENGTH_COLUMN} & set(header))
+    fields = [field for field in fields if field.key != "quality" or CONTAMINATION_COLUMN in header]
+    ids = {key: column for key, column in ID_COLUMNS.items() if column in header}
+    wanted = {field.column for field in fields} | ({"Assembly Accession", "Collection Date", LENGTH_COLUMN, CONTAMINATION_COLUMN, *ids.values()} & set(header))
     codes: dict[str, list[np.ndarray]] = {field.key: [] for field in fields}
     labels: dict[str, dict[str, int]] = {field.key: {"": 0} for field in fields}
     accessions: list[np.ndarray] = []
     years: list[np.ndarray] = []
     lengths: list[np.ndarray] = []
+    others: dict[str, list[np.ndarray]] = {key: [] for key in ids}
     for chunk in pd.read_csv(csv_path, dtype=str, na_filter=False, usecols=lambda name: name in wanted, chunksize=CHUNK):
         for field in fields:
-            numbers, values = pd.factorize(chunk[field.column].str.strip())
+            texts = pd.Series(quality_labels(chunk[field.column], chunk[CONTAMINATION_COLUMN]), dtype=str) if field.key == "quality" else chunk[field.column].str.strip()
+            numbers, values = pd.factorize(texts)
             known = labels[field.key]
             lookup = np.array([0 if str(value).lower() in MISSING else known.setdefault(str(value), len(known)) for value in values], dtype=np.int32)
             codes[field.key].append(lookup[numbers])
         accessions.append(np.array(chunk["Assembly Accession"].tolist() if "Assembly Accession" in chunk else [""] * len(chunk), dtype="S16"))
+        for key, column in ids.items():
+            others[key].append(np.array(chunk[column].str.strip().tolist(), dtype="S16"))
         dates = chunk["Collection Date"].tolist() if "Collection Date" in chunk else [""] * len(chunk)
         if LENGTH_COLUMN in chunk:
             lengths.append(pd.to_numeric(chunk[LENGTH_COLUMN], errors="coerce").fillna(0).clip(0, 4_000_000_000).to_numpy().astype(np.uint32))
@@ -93,6 +131,13 @@ def build(csv_path: Path, folder: Path) -> None:
         size = len(labels[field.key])
         np.save(folder / f"{field.key}.npy", numbers.astype(np.uint8 if size < 256 else np.uint16 if size < 65536 else np.int32))
     np.save(folder / "accession.npy", np.concatenate(accessions) if accessions else np.zeros(0, dtype="S16"))
+    if accessions:
+        np.save(folder / "number.npy", genome_numbers(np.concatenate(accessions)))
+    for key, parts in others.items():
+        if parts:
+            values = np.concatenate(parts)
+            np.save(folder / f"{key}.npy", values)
+            np.save(folder / f"{key}_order.npy", np.argsort(values, kind="stable").astype(np.int32))
     np.save(folder / "year.npy", np.concatenate(years) if years else np.zeros(0, dtype=np.int16))
     if lengths:
         np.save(folder / "length.npy", np.concatenate(lengths))
@@ -114,6 +159,25 @@ class Index:
         # Folders made before 25 December 2026 have neither.
         self.length = np.load(folder / "length.npy", mmap_mode="r") if (folder / "length.npy").is_file() else None
         self.starts = np.load(folder / "starts.npy", mmap_mode="r") if (folder / "starts.npy").is_file() else None
+        self.number = np.load(folder / "number.npy", mmap_mode="r") if (folder / "number.npy").is_file() else None
+        self.ids = {key: (np.load(folder / f"{key}.npy", mmap_mode="r"), np.load(folder / f"{key}_order.npy", mmap_mode="r")) for key in ID_COLUMNS if (folder / f"{key}_order.npy").is_file()}
+        self._exact: dict[str, dict[str, str]] = {}
+
+    def exact(self, key: str) -> dict[str, str]:
+        """Labels by their text in small letters."""
+        if key not in self._exact:
+            self._exact[key] = {label.casefold(): label for label in self.labels[key] if label}
+        return self._exact[key]
+
+    def containing(self, key: str, text: str) -> list[str]:
+        words = text.casefold().split()
+        return [label for low, label in self.exact(key).items() if words and all(word in low for word in words)]
+
+    def codes_of(self, key: str, values: tuple[str, ...]) -> np.ndarray:
+        """Which numbers of a field the chosen values stand for."""
+        labels = self.labels[key]
+        chosen = {label for value in values for label in (self.containing(key, value[1:]) if value.startswith(CONTAINS) else [value])}
+        return np.array([(NOT_GIVEN if not label else label) in chosen for label in labels], dtype=bool)
 
     def counts(self, key: str, mask: np.ndarray | None = None) -> list[tuple[str, int]]:
         codes = self.codes[key] if mask is None else self.codes[key][mask]
@@ -136,54 +200,137 @@ def load(folder: Path) -> Index | None:
 
 
 class Selection(NamedTuple):
-    filters: dict[str, str]
+    filters: dict[str, tuple[str, ...]]
     year_from: int
     year_to: int
     count_by: str
     page: int
+    take: int = 0
+    per: str = ""
+    list_id: str = ""
+    listed: tuple[str, ...] = ()
 
     @property
     def active(self) -> bool:
-        return bool(self.filters or self.year_from or self.year_to)
+        return bool(self.filters or self.year_from or self.year_to or self.take or self.list_id)
 
     def query(self, **changes: Any) -> dict[str, Any]:
         """The address of this selection with some parts changed. None removes a part."""
-        parts: dict[str, Any] = {**{f"f_{key}": value for key, value in self.filters.items()}, "from": self.year_from or None, "to": self.year_to or None, "by": self.count_by, "page": None}
+        parts: dict[str, Any] = {
+            "list": self.list_id, **{f"f_{key}": list(values) for key, values in self.filters.items()}, "from": self.year_from or None, "to": self.year_to or None,
+            "take": self.take or None, "per": self.per if self.take else None, "by": self.count_by, "page": None,
+        }
         parts.update(changes)
-        return {key: value for key, value in parts.items() if value not in (None, "")}
+        return {key: value for key, value in parts.items() if value not in (None, "", [])}
 
 
-def read_selection(args: Mapping[str, str], index: Index) -> Selection:
+def _values(args: Mapping[str, Any], name: str) -> list[str]:
+    found = args.getlist(name) if hasattr(args, "getlist") else args.get(name) or []
+    return [str(value).strip()[:200] for value in ([found] if isinstance(found, str) else found) if str(value).strip()][:MOST_VALUES]
+
+
+def read_selection(args: Mapping[str, Any], index: Index, list_id: str = "", listed: Iterable[str] = ()) -> Selection:
     def number(name: str, low: int, high: int) -> int:
         text = str(args.get(name) or "").strip()
         return int(text) if text.isdigit() and len(text) < 8 and low <= int(text) <= high else 0
 
     filters = {}
     for field in index.fields:
-        wanted = str(args.get(f"f_{field.key}") or "").strip()[:200]
-        if wanted:
+        chosen = []
+        for wanted in _values(args, f"f_{field.key}"):
             # Typed text may differ in capitals from the label.
-            exact = {label.casefold(): label for label in index.labels[field.key] if label}
-            filters[field.key] = NOT_GIVEN if wanted.casefold() == NOT_GIVEN else exact.get(wanted.casefold(), wanted)
+            chosen.append(NOT_GIVEN if wanted.casefold() == NOT_GIVEN else wanted if wanted.startswith(CONTAINS) else index.exact(field.key).get(wanted.casefold(), wanted))
+        if chosen:
+            filters[field.key] = tuple(dict.fromkeys(chosen))
     keys = [field.key for field in index.fields]
     count_by = str(args.get("by") or "")
     default = next((key for key in ("host", "country") if key in keys and key not in filters), keys[0] if keys else "")
-    return Selection(filters, number("from", 1800, 2100), number("to", 1800, 2100), count_by if count_by in keys + ["year"] else default, max(1, number("page", 1, 9_999_999)))
+    per = str(args.get("per") or "")
+    return Selection(filters, number("from", 1800, 2100), number("to", 1800, 2100), count_by if count_by in keys + ["year"] else default, max(1, number("page", 1, 9_999_999)),
+                     number("take", 1, 100_000), per if per in keys + ["year"] else "", list_id, tuple(listed))
 
 
-def matching(index: Index, selection: Selection) -> np.ndarray:
-    mask = np.ones(index.total, dtype=bool)
-    for key, value in selection.filters.items():
-        code = 0 if value == NOT_GIVEN else index.labels[key].index(value) if value in index.labels[key] else -1
-        mask &= index.codes[key] == code if code >= 0 else False
+def rows_of_list(index: Index, listed: Iterable[str]) -> tuple[np.ndarray, list[str]]:
+    """Rows of the genomes a list names by assembly, BioSample or BioProject, and the entries that name none.
+
+    The version after the dot and the GenBank or RefSeq prefix do not matter, because a list can be older than our data.
+    """
+    listed = list(listed)
+    rows: list[np.ndarray] = []
+    missing = []
+    numbers = {entry: int(match[1]) for entry in listed if (match := re.fullmatch(r"GC[AF]_(\d{9})(?:\.\d+)?", entry))}
+    if numbers:
+        have = index.number[:] if index.number is not None else genome_numbers(index.accession[:])
+        found = np.flatnonzero(np.isin(have, np.fromiter(numbers.values(), dtype=np.uint32)))
+        rows.append(found)
+        present = set(have[found].tolist())
+        missing += [entry for entry, number in numbers.items() if number not in present]
+    for entry in listed:
+        if entry in numbers:
+            continue
+        key = "project_id" if entry.startswith("PRJ") else "sample_id"
+        if key not in index.ids:
+            missing.append(entry)
+            continue
+        values, order = index.ids[key]
+        code = np.bytes_(entry.encode("ascii", "replace")[:16])
+        low, high = (int(np.searchsorted(values, code, side=side, sorter=order)) for side in ("left", "right"))
+        if low == high:
+            missing.append(entry)
+        else:
+            rows.append(order[low:high])
+    return np.unique(np.concatenate(rows)) if rows else np.zeros(0, dtype=np.int64), missing
+
+
+def _smaller(index: Index, rows: np.ndarray, take: int, per: str) -> np.ndarray:
+    """A random part of the rows, the same at every visit: up to "take" in all, or up to "take" of each value of a field."""
+    numbers = (index.number[rows] if index.number is not None else genome_numbers(index.accession[rows])).astype(np.uint64)
+    lot = (numbers * np.uint64(2654435761) + np.uint64(97)) % np.uint64(1 << 32) * np.uint64(40503) % np.uint64(1000003)
+    if not per:
+        return np.sort(rows[np.argsort(lot, kind="stable")[:take]])
+    groups = (index.year if per == "year" else index.codes[per])[rows].astype(np.int64)
+    order = np.lexsort((lot, groups))
+    first = np.flatnonzero(np.diff(groups[order], prepend=-1))
+    place = np.arange(len(order)) - np.repeat(first, np.diff(np.append(first, len(order))))
+    return np.sort(rows[order[place < take]])
+
+
+def matching(index: Index, selection: Selection, *, whole: bool = False) -> np.ndarray:
+    """Which genomes the selection holds. With "whole", before a smaller set is drawn from them."""
+    if selection.list_id:
+        mask = np.zeros(index.total, dtype=bool)
+        mask[rows_of_list(index, selection.listed)[0]] = True
+    else:
+        mask = np.ones(index.total, dtype=bool)
+    for key, values in selection.filters.items():
+        chosen = index.codes_of(key, values)
+        mask &= chosen[index.codes[key]] if chosen.any() else False
     if selection.year_from or selection.year_to:
         mask &= (index.year >= max(1, selection.year_from)) & (index.year <= (selection.year_to or 9999))
+    if selection.take and not whole:
+        rows = _smaller(index, np.flatnonzero(mask), selection.take, selection.per)
+        mask = np.zeros(index.total, dtype=bool)
+        mask[rows] = True
     return mask
+
+
+def suggestions(index: Index, selection: Selection) -> list[dict[str, Any]]:
+    """For typed text that is no label: the labels that hold it, most common first."""
+    found = []
+    for key, values in selection.filters.items():
+        for value in values:
+            if value == NOT_GIVEN or value.startswith(CONTAINS) or value.casefold() in index.exact(key):
+                continue
+            labels = set(index.containing(key, value))
+            counts = [item for item in index.counts(key) if item[0] in labels] if labels else []
+            found.append({"key": key, "text": value, "labels": counts, "genomes": sum(count for _, count in counts)})
+    return found
 
 
 def answer(index: Index, selection: Selection) -> dict[str, Any]:
     """Everything the page shows for a selection."""
     mask = matching(index, selection) if selection.active else None
+    before = int(matching(index, selection, whole=True).sum()) if selection.take else 0
     rows = np.arange(index.total) if mask is None else np.flatnonzero(mask)
     pages = max(1, -(-len(rows) // PAGE_SIZE))
     page = min(selection.page, pages)
@@ -196,7 +343,7 @@ def answer(index: Index, selection: Selection) -> dict[str, Any]:
         counts = []
     shown = [int(row) for row in rows[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]]
     return {
-        "mask": mask, "matched": len(rows), "total": index.total, "page": page, "pages": pages, "counts": counts, "first": (page - 1) * PAGE_SIZE + 1 if len(rows) else 0, "last": (page - 1) * PAGE_SIZE + len(shown),
+        "mask": mask, "before": before, "matched": len(rows), "total": index.total, "page": page, "pages": pages, "counts": counts, "first": (page - 1) * PAGE_SIZE + 1 if len(rows) else 0, "last": (page - 1) * PAGE_SIZE + len(shown),
         "rows": [{"accession": index.accession[row].decode("ascii", "replace"), "year": int(index.year[row]) or "", **{field.key: index.label(field.key, row) for field in index.fields}} for row in shown],
     }
 
@@ -206,7 +353,7 @@ def _chosen_text(csv_path: Path, starts: np.ndarray, rows: np.ndarray) -> Iterat
     if not len(rows):
         return
     with csv_path.open("rb") as handle:
-        for part in np.array_split(rows, max(1, len(rows) // 20_000)):
+        for part in np.array_split(rows, max(1, len(rows) // 2_000)):
             first = np.flatnonzero(np.diff(part, prepend=-2) != 1)
             last = np.append(first[1:], len(part)) - 1
             pieces = []

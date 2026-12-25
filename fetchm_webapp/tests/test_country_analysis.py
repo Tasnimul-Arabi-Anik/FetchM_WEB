@@ -125,7 +125,7 @@ class CountryAnalysisTests(unittest.TestCase):
 
     def test_existing_cache_identity_and_schema_survive_reinitialization(self):
         key = app.canonical_report_cache_key("fixture", "v1", "species", "Example species")
-        self.assertEqual(key, "6b827add02a5b0edb34c8e23")
+        self.assertEqual(key, "6acbeccf7c058c13285b4579")
         self.client.get(BASE)
         with app.app.app_context():
             app.init_db()

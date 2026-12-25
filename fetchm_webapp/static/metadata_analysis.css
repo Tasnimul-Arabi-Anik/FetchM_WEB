@@ -92,10 +92,30 @@
 
 /* Explore */
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .9rem 1rem; margin-top: 1rem; }
-.filter-grid label, .filter-grid legend { font-size: .9rem; font-weight: 600; color: var(--ink-soft); gap: .35rem; }
-.filter-grid input, .filter-grid select { padding: .6rem .75rem; min-width: 0; }
+.filter-grid label:not(.chosen-value), .filter-grid legend { font-size: .9rem; font-weight: 600; color: var(--ink-soft); gap: .35rem; }
+.filter-grid input:not([type=checkbox]), .filter-grid select { width: 100%; padding: .6rem .75rem; min-width: 0; }
 .filter-grid .year-range { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0; padding: 0; border: 0; border-radius: 0; }
 .filter-grid .year-range legend { padding: 0 0 .35rem; }
+.filter-field { display: grid; gap: .35rem; align-content: start; }
+.filter-field .chosen-value { display: flex; align-items: flex-start; gap: .45rem; padding: .3rem .55rem; border-radius: 9px; background: var(--accent-soft); color: var(--accent-strong); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.filter-field .chosen-value input { flex: none; width: 1rem; height: 1rem; margin: .1rem 0 0; padding: 0; accent-color: var(--accent-strong); }
+.more-filters { margin-top: 1.1rem; }
+.more-filters > summary { cursor: pointer; width: fit-content; color: var(--accent-strong); font-weight: 600; }
+.explore-filters .plot-note { margin-top: .9rem; max-width: 75ch; }
+.list-form { display: grid; justify-items: start; gap: .7rem; margin-top: .8rem; max-width: 46rem; }
+.list-form label { font-weight: 600; color: var(--ink-soft); }
+.list-form textarea { width: 100%; font: .9rem/1.5 ui-monospace, monospace; }
+.list-form .plot-note { margin: 0; }
+.offer { margin-top: 1rem; padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; }
+.offer p { margin: 0; line-height: 2; }
+.offer .button-like { min-height: 0; padding: .25rem .8rem; }
+.sequence-parts { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 1rem 0 0; padding: 0; border: 0; }
+.sequence-parts legend { padding: 0 0 .4rem; font-weight: 600; color: var(--ink-soft); }
+.sequence-parts label { display: inline-flex; align-items: center; gap: .45rem; width: auto; }
+.sequence-parts input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent-strong); }
+.sequence-parts .plot-note { flex-basis: 100%; margin: 0; }
+.is-clickable .barlayer .point path, .is-clickable .choroplethlayer path, .is-clickable .scattergeo path { cursor: pointer; }
+.is-clickable .nsewdrag { cursor: pointer; }
 .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.1rem; }
 .filter-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 0; padding: 0; }
 .filter-chips a { display: inline-block; padding: .3rem .7rem; border-radius: 9px; background: var(--accent-soft); color: var(--accent-strong); font-size: .9rem; font-weight: 600; text-decoration: none; }

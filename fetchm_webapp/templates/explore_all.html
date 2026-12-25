@@ -11,6 +11,7 @@
     <h1>Explore all genomes</h1>
     <p>Every bacterial genome in NCBI GenBank{% if data_date %} as of {{ data_date }}{% endif %}, with FetchM's standardized labels. For charts, open the report of a species or genus.</p>
   </header>
+  {% set list_form = true %}
   {% include "_report_explore.html" %}
 </main>
 <script src="{{ url_for('static', filename='metadata_analysis.js', v=asset_version) }}" data-taxon="Bacteria" data-country="" data-date=""></script>

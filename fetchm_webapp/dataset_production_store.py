@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterable, Iterator
 
+import taxonomy_files
 from domain_profiles import domain_profile, hidden_domain_store_configs
 
 try:
@@ -3187,6 +3188,17 @@ def canonical_partition_from_organism_name(value: Any) -> dict[str, str]:
             'assignment_confidence': 'low', 'assignment_reason': 'higher_rank_placeholder_label',
         }
     cleaned_epithet = epithet.casefold()
+    if (
+        offset == 0
+        and re.match(r'^[a-z][a-z-]+$', epithet)
+        and cleaned_epithet not in NON_CANONICAL_SPECIES_TOKENS
+        and re.match(r'^(?:subsp|serovar|serotype|biovar|bv|pv|str|strain|sv|genomosp)\b', ' '.join(parts[2:]).casefold())
+    ):
+        # "Salmonella enterica subsp. enterica serovar 4,[5],12:i:-" is Salmonella enterica, whatever signs the serovar has.
+        return {
+            'genus_name': genus, 'species_label': f'{genus} {epithet}', 'partition_type': 'named_species',
+            'assignment_confidence': 'high', 'assignment_reason': 'canonical_binomial_with_lower_rank',
+        }
     provisional_marker = (
         offset == 1
         or 'uncultured' in lower
@@ -3245,18 +3257,19 @@ def parse_taxonkit_taxonomy_lineages(lineage_output: str, reformat_output: str) 
 
 
 def run_taxonkit_taxonomy_lineages(tax_ids: list[int]) -> dict[int, dict[str, str]]:
+    data_dir = ['--data-dir', str(taxonomy_files.folder())]
     unique_ids = sorted({int(tax_id) for tax_id in tax_ids if tax_id is not None})
     if not unique_ids:
         return {}
     input_text = '\n'.join(str(tax_id) for tax_id in unique_ids) + '\n'
     lineage_result = subprocess.run(
-        ['taxonkit', 'lineage', '-r'], input=input_text, text=True,
+        ['taxonkit', *data_dir, 'lineage', '-r'], input=input_text, text=True,
         capture_output=True, check=False, timeout=600,
     )
     if lineage_result.returncode != 0:
         raise RuntimeError(f'TaxonKit lineage failed: {lineage_result.stderr[-1000:]}')
     reformat_result = subprocess.run(
-        ['taxonkit', 'reformat', '-f', '{k}\t{p}\t{c}\t{o}\t{f}\t{g}\t{s}'],
+        ['taxonkit', *data_dir, 'reformat', '-f', '{k}\t{p}\t{c}\t{o}\t{f}\t{g}\t{s}'],
         input=lineage_result.stdout, text=True, capture_output=True, check=False, timeout=600,
     )
     if reformat_result.returncode != 0:
@@ -3264,9 +3277,29 @@ def run_taxonkit_taxonomy_lineages(tax_ids: list[int]) -> dict[int, dict[str, st
     return parse_taxonkit_taxonomy_lineages(lineage_result.stdout, reformat_result.stdout)
 
 
+def lineages_with_names(tax_ids: list[int], unplaced: Iterable[tuple[str, int | None]]) -> tuple[dict[int, dict[str, str]], dict[str, int]]:
+    """Lineage by NCBI number, and the number of each organism name that came without a usable one.
+
+    A part of the first inventory was stored without NCBI numbers. Their organism names are NCBI's own, so the exact
+    name gives the number back. A name that fits several bacteria, or none, stays unplaced.
+    """
+    known = {tax_id: row for tax_id, row in run_taxonkit_taxonomy_lineages(tax_ids).items() if row['lineage_text']}
+    names = {name for name, tax_id in unplaced if name and (tax_id is None or int(tax_id) not in known)}
+    candidates = taxonomy_files.ids_by_name(names)
+    extra = run_taxonkit_taxonomy_lineages([tax_id for ids in candidates.values() for tax_id in ids if tax_id not in known])
+    found = {**{tax_id: row for tax_id, row in extra.items() if row['lineage_text']}, **known}
+    by_name = {}
+    for name, ids in candidates.items():
+        bacteria = [tax_id for tax_id in ids if found.get(tax_id, {}).get('domain_name') == 'Bacteria']
+        if len(bacteria) == 1:
+            by_name[name] = bacteria[0]
+    return found, by_name
+
+
 def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, Any]:
     """Populate rank-aware canonical lineage in staging without altering public release views."""
     bootstrap_schema()
+    taxonomy_files.refresh()
     with connect() as connection:
         inventory = connection.execute(
             'SELECT status, root_unique_assemblies FROM bacterial_inventory_snapshot WHERE snapshot_id = %s',
@@ -3284,7 +3317,19 @@ def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, A
             """,
             (snapshot_id,),
         ).fetchall()]
-    lineages = run_taxonkit_taxonomy_lineages(tax_ids)
+        # Few numbers are too new for our files, so only their names and those without a number are read.
+        placed = {tax_id for tax_id, row in run_taxonkit_taxonomy_lineages(tax_ids).items() if row['lineage_text']}
+        unplaced = connection.execute(
+            """
+            SELECT DISTINCT COALESCE(NULLIF(m.organism_name, ''), NULLIF(s.standardized_payload->>'Organism Name', ''), ''), m.tax_id
+            FROM bacterial_inventory_membership i
+            JOIN assembly_master m ON m.assembly_accession = i.assembly_accession
+            LEFT JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
+            WHERE i.snapshot_id = %s AND (m.tax_id IS NULL OR m.tax_id = ANY(%s))
+            """,
+            (snapshot_id, [tax_id for tax_id in tax_ids if tax_id not in placed]),
+        ).fetchall()
+    lineages, ids_of_names = lineages_with_names(tax_ids, unplaced)
     now = utc_now()
     with connect() as connection:
         with connection.cursor() as cursor:
@@ -3308,6 +3353,10 @@ def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, A
                     row['lineage_text'], now,
                 ) for tax_id, row in lineages.items()],
             )
+            cursor.execute('CREATE TEMP TABLE lineage_name_id (organism_name TEXT PRIMARY KEY, tax_id BIGINT NOT NULL) ON COMMIT DROP')
+            cursor.executemany('INSERT INTO lineage_name_id VALUES (%s, %s)', list(ids_of_names.items()))
+            # Numbers that our files no longer know must not serve an empty lineage from an earlier run.
+            cursor.execute("DELETE FROM canonical_taxonomy_lineage_taxid WHERE COALESCE(lineage_text, '') = ''")
         connection.execute('DELETE FROM assembly_taxonomy_lineage WHERE snapshot_id = %s', (snapshot_id,))
         connection.execute(
             """
@@ -3316,7 +3365,7 @@ def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, A
                 domain_name, phylum_name, class_name, order_name, family_name, genus_name,
                 species_name, taxonomy_source, resolution_status
             )
-            SELECT i.snapshot_id, i.assembly_accession, m.tax_id,
+            SELECT i.snapshot_id, i.assembly_accession, COALESCE(l.tax_id, m.tax_id),
                    COALESCE(NULLIF(m.organism_name, ''), NULLIF(s.standardized_payload->>'Organism Name', ''), ''),
                    CASE
                        WHEN l.tax_id IS NOT NULL THEN l.reported_rank
@@ -3336,7 +3385,9 @@ def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, A
                        WHEN p.partition_type IN ('named_species', 'provisional_species') THEN COALESCE(p.species_label, '')
                        ELSE ''
                    END,
-                   CASE WHEN l.tax_id IS NOT NULL THEN 'NCBI Taxonomy via TaxonKit' ELSE 'organism label fallback' END,
+                   CASE WHEN direct.tax_id IS NOT NULL THEN 'NCBI Taxonomy via TaxonKit'
+                        WHEN l.tax_id IS NOT NULL THEN 'NCBI Taxonomy by organism name'
+                        ELSE 'organism label fallback' END,
                    CASE
                        WHEN l.tax_id IS NOT NULL AND NULLIF(l.genus_name, '') IS NOT NULL THEN 'ncbi_genus_or_species_lineage'
                        WHEN l.tax_id IS NOT NULL THEN 'ncbi_higher_rank_lineage'
@@ -3348,7 +3399,10 @@ def materialize_taxonomy_lineage_from_inventory(snapshot_id: str) -> dict[str, A
             LEFT JOIN assembly_standardization s ON s.assembly_accession = i.assembly_accession
             LEFT JOIN taxon_partition_membership p
               ON p.snapshot_id = i.snapshot_id AND p.assembly_accession = i.assembly_accession
-            LEFT JOIN canonical_taxonomy_lineage_taxid l ON l.tax_id = m.tax_id
+            LEFT JOIN canonical_taxonomy_lineage_taxid direct ON direct.tax_id = m.tax_id
+            LEFT JOIN lineage_name_id by_name
+              ON direct.tax_id IS NULL AND by_name.organism_name = COALESCE(NULLIF(m.organism_name, ''), NULLIF(s.standardized_payload->>'Organism Name', ''), '')
+            LEFT JOIN canonical_taxonomy_lineage_taxid l ON l.tax_id = COALESCE(direct.tax_id, by_name.tax_id)
             WHERE i.snapshot_id = %s
             """,
             (snapshot_id,),

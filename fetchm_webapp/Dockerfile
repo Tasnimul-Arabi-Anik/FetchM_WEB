@@ -79,4 +79,5 @@ USER fetchm
 
 EXPOSE 8000
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "wsgi:app"]
+# Threads wait for slow readers of large tables, so there are many; 4 x 16 of them may send tables (TABLES_AT_ONCE).
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "--threads", "24", "wsgi:app"]
