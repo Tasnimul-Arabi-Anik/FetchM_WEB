@@ -13,7 +13,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import SPECIES_TSV_COLUMNS, apply_managed_semantic_completion, broad_standardization_category, normalize_managed_metadata_row, restore_submitted_text, standardize_secondary_metadata
+from app import SPECIES_TSV_COLUMNS, apply_managed_semantic_completion, broad_standardization_category, normalize_managed_metadata_row, restore_submitted_text, standardize_secondary_metadata, taxonkit_host_lineage
 from final_labels import finish_labels
 from dataset_production_store import connect, seed_standardized_metadata_batch, standardized_metadata_coverage
 from global_insights.generator import standardization_rule_manifest
@@ -27,6 +27,11 @@ def current_rule_fingerprint(default: str | None = None) -> str:
     if default:
         return default
     return str(standardization_rule_manifest().get("version") or "not available")
+
+
+def host_lineages_can_be_read() -> bool:
+    """Without NCBI's taxonomy files every host would lose its phylum, class and family (25 December 2026)."""
+    return taxonkit_host_lineage("9606").get("Host_Phylum") == "Chordata"
 
 
 def rows_to_restandardize(snapshot_id: str, last_accession: str, limit: int) -> list[dict[str, Any]]:
@@ -98,6 +103,9 @@ def main() -> int:
         parser.error("--submitted-records changes the submitted text, so it cannot reuse host labels (--secondary-only)")
     if not 1 <= args.batch_size <= 50000:
         parser.error("--batch-size must be between 1 and 50000")
+    if not host_lineages_can_be_read():
+        print("Re-standardization stopped before any change: the taxonomy of hosts cannot be read (TAXONKIT_DB, HOME).", file=sys.stderr)
+        return 1
     worker_default = int(os.environ.get("FETCHM_WEBAPP_CANONICAL_STANDARDIZATION_WORKERS", "10") or "10")
     workers = min(32, max(1, args.standardization_workers or worker_default))
     rule_fingerprint = current_rule_fingerprint(args.rule_fingerprint or None)

@@ -4,7 +4,9 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Not live yet: `2026.12-words-in-context-v6`
+## 2026-12-25, afternoon: `2026.12-words-in-context-v6`
+
+Rule version `sha256:a4d2b02f6b31270e`. 3,407 of 3,832,506 genomes get another label.
 
 Words that were taken for something else. Found by comparing the labels with BacDive's, then searched for in every submitted source (`docs/BACDIVE_CHECK.md`).
 

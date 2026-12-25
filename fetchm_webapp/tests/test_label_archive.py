@@ -64,10 +64,18 @@ class ArchiveFilesTests(unittest.TestCase):
         ):
             with self.subTest(module=module.__name__), patch.object(module, "save_archive", side_effect=label_archive.ArchiveError("disk full")), \
                     patch.object(module, first_read) as read, patch.object(module, "seed_standardized_metadata_batch") as write, \
-                    patch("sys.argv", ["tool", "--snapshot-id", "s", *arguments]):
+                    patch.object(restandardize_canonical_metadata, "host_lineages_can_be_read", return_value=True), patch("sys.argv", ["tool", "--snapshot-id", "s", *arguments]):
                 self.assertEqual(module.main(), 1)
                 read.assert_not_called()
                 write.assert_not_called()
+
+    def test_nothing_is_overwritten_without_the_taxonomy_of_hosts(self):
+        module = restandardize_canonical_metadata
+        with patch.object(module, "host_lineages_can_be_read", return_value=False), patch.object(module, "save_archive") as save, patch.object(module, "rows_to_restandardize") as read, \
+                patch("sys.argv", ["tool", "--snapshot-id", "s"]):
+            self.assertEqual(module.main(), 1)
+        save.assert_not_called()
+        read.assert_not_called()
 
     def test_the_usual_refresh_does_not_save_a_copy(self):
         module = fetch_canonical_missing_metadata
