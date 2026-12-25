@@ -2258,6 +2258,129 @@ def active_canonical_pipeline_task(connection: Any | None = None) -> tuple[str, 
     return str(row[0]), str(row[1]), str(row[2])
 
 
+# Finished again from the start without harm. The other two save the labels first and compare with the first attempt, so a person decides.
+REPEATABLE_TASKS = {
+    'canonical_inventory_task': 'TRUE', 'canonical_metadata_seed_task': 'TRUE', 'canonical_metadata_fetch_task': 'NOT refetch_all',
+    'canonical_partition_task': 'TRUE', 'canonical_metadata_restandardization_task': 'FALSE', 'domain_inventory_task': 'TRUE', 'domain_metadata_fetch_task': 'NOT refetch_all',
+}
+MOST_INTERRUPTIONS = 3
+
+
+def recover_interrupted_tasks() -> dict[str, list[str]]:
+    """Free the tasks that a power cut or restart left marked as running; they would block every later refresh.
+
+    Only for the start of the one worker that runs these tasks: whatever is marked as running then has no process any more.
+    """
+    bootstrap_schema()
+    result: dict[str, list[str]] = {'again': [], 'failed': []}
+    with connect() as connection:
+        for table, repeatable in REPEATABLE_TASKS.items():
+            for task_id, snapshot_id, error, again in connection.execute(
+                f"SELECT id, snapshot_id, error, {repeatable} FROM {table} WHERE status = 'running' ORDER BY id FOR UPDATE"
+            ).fetchall():
+                found = re.search(r'Interrupted (\d+) times?', str(error or ''))
+                times = int(found[1]) + 1 if found else 1
+                note = f"Interrupted {times} time{'s' if times > 1 else ''}: the server or the worker stopped."
+                again = bool(again) and times <= MOST_INTERRUPTIONS
+                connection.execute(
+                    f"UPDATE {table} SET status = %s, error = %s, claimed_by = NULL, claimed_at = NULL, completed_at = %s WHERE id = %s",
+                    ('pending' if again else 'failed', note, None if again else utc_now(), task_id),
+                )
+                result['again' if again else 'failed'].append(f"{table}:{snapshot_id}")
+        connection.commit()
+    return result
+
+
+def refresh_state() -> dict[str, Any] | None:
+    """The latest refresh and its steps, as refresh_watch.next_step reads them. The caller adds what is published."""
+    bootstrap_schema()
+    with connect() as connection:
+        latest = connection.execute(
+            "SELECT snapshot_id, status, requested_by, requested_at, completed_at, continue_after, error FROM canonical_inventory_task ORDER BY requested_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+        if latest is None:
+            return None
+        stages = connection.execute(
+            """
+            SELECT stage, status, completed_at, error FROM (
+                SELECT 'metadata_seed' AS stage, status, requested_at, completed_at, error FROM canonical_metadata_seed_task WHERE snapshot_id = %(s)s
+                UNION ALL SELECT 'metadata_fetch', status, requested_at, completed_at, error FROM canonical_metadata_fetch_task WHERE snapshot_id = %(s)s
+                UNION ALL SELECT 'metadata_restandardization', status, requested_at, completed_at, error FROM canonical_metadata_restandardization_task WHERE snapshot_id = %(s)s
+                UNION ALL SELECT 'partitions', status, requested_at, completed_at, error FROM canonical_partition_task WHERE snapshot_id = %(s)s
+            ) steps ORDER BY requested_at
+            """, {'s': latest[0]}).fetchall()
+        # Automatic lists asked for since the last one that got as far as a finished taxonomy.
+        tries = connection.execute(
+            """
+            SELECT COUNT(*) FROM canonical_inventory_task WHERE requested_by LIKE 'scheduled%' AND requested_at > COALESCE((
+                SELECT MAX(i.requested_at) FROM canonical_inventory_task i JOIN canonical_partition_task p USING (snapshot_id) WHERE p.status = 'completed'
+            ), '-infinity')
+            """).fetchone()[0]
+        active = active_canonical_pipeline_task(connection)
+    now = utc_now()
+    return {
+        'snapshot_id': str(latest[0]), 'automatic': bool(latest[5]) and str(latest[2] or '').startswith('scheduled'), 'requested_at': latest[3], 'active': active is not None, 'tries': int(tries),
+        'inventory': {'status': str(latest[1]), 'finished_at': latest[4] or now, 'error': latest[6]},
+        'stages': [{'stage': str(row[0]), 'status': str(row[1]), 'finished_at': row[2] or now, 'error': row[3]} for row in stages],
+    }
+
+
+def snapshot_sizes() -> list[dict[str, Any]]:
+    """Every list of genomes with its number of members, for housekeeping."""
+    bootstrap_schema()
+    busy = active_canonical_pipeline_task()
+    with connect() as connection:
+        rows = connection.execute(
+            """
+            SELECT s.snapshot_id, s.status, COALESCE(m.members, 0) FROM bacterial_inventory_snapshot s
+            LEFT JOIN (SELECT snapshot_id, COUNT(*) AS members FROM bacterial_inventory_membership GROUP BY snapshot_id) m USING (snapshot_id)
+            """).fetchall()
+    return [{'snapshot_id': str(row[0]), 'status': str(row[1]), 'members': int(row[2]), 'busy': busy is not None and busy[0] == str(row[0])} for row in rows]
+
+
+def snapshot_accessions(snapshot_id: str) -> Iterator[str]:
+    with connect() as connection, connection.cursor(name='snapshot_accessions') as cursor:
+        cursor.itersize = 50000
+        cursor.execute('SELECT assembly_accession FROM bacterial_inventory_membership WHERE snapshot_id = %s ORDER BY assembly_accession', (snapshot_id,))
+        for row in cursor:
+            yield str(row[0])
+
+
+def remove_snapshot_members(snapshot_id: str) -> dict[str, int]:
+    """Remove the membership, partition and taxonomy rows of one old list. The genomes, their labels and the summary of the list stay."""
+    removed = {}
+    with connect() as connection:
+        for table in ('taxon_partition_membership', 'assembly_taxonomy_lineage', 'bacterial_inventory_membership'):
+            removed[table] = connection.execute(f'DELETE FROM {table} WHERE snapshot_id = %s', (snapshot_id,)).rowcount
+        connection.commit()
+    return removed
+
+
+def tidy_tables() -> None:
+    """Without this the search takes seconds instead of a moment after millions of new rows."""
+    with psycopg.connect(dataset_database_url(), connect_timeout=5, autocommit=True) as connection:
+        for table in ('assembly_taxonomy_lineage', 'bacterial_inventory_membership', 'taxon_partition_membership', 'assembly_standardization', 'assembly_master'):
+            connection.execute(f'VACUUM (ANALYZE, PARALLEL 0) {table}')
+
+
+def new_genome_labels(snapshot_id: str) -> dict[str, dict[str, int]]:
+    """How many of the new genomes, and of all, carry each main label. A sudden fall means that a format at NCBI changed."""
+    filled = "COUNT(*) FILTER (WHERE COALESCE(s.standardized_payload->>'{0}', '') NOT IN ('', 'absent', 'unknown'))"
+    names = {'country': 'Country', 'host': 'Host_SD', 'source': 'Source_Category_SD', 'year': 'Collection_Date_SD'}
+    columns = ', '.join(filled.format(name) for name in names.values())
+    with connect() as connection:
+        rows = connection.execute(
+            f"""
+            SELECT m.first_seen_snapshot_id = %s AS is_new, COUNT(*), COUNT(*) FILTER (WHERE s.standardized_payload->>'Isolation_Source_SD_Method' = 'needs_review'), {columns}
+            FROM bacterial_inventory_membership i JOIN assembly_master m USING (assembly_accession) JOIN assembly_standardization s USING (assembly_accession)
+            WHERE i.snapshot_id = %s GROUP BY 1
+            """, (snapshot_id, snapshot_id)).fetchall()
+    parts = {bool(row[0]): dict(zip(('genomes', 'unknown_words', *names), map(int, row[1:]))) for row in rows}
+    empty = dict.fromkeys(('genomes', 'unknown_words', *names), 0)
+    new, old = parts.get(True, empty), parts.get(False, empty)
+    return {'new': new, 'before': old}
+
+
 def queue_inventory_task(requested_by: str | None = None, *, continue_after: bool = False) -> tuple[str | None, str | None]:
     bootstrap_schema()
     snapshot_id = utc_now().strftime('%Y%m%dT%H%M%SZ_genbank_bacteria_root')
@@ -2393,7 +2516,7 @@ def claim_partition_task(worker_name: str) -> dict[str, Any] | None:
     with connect() as connection:
         row = connection.execute(
             """
-            SELECT id, snapshot_id, dataset_version_id FROM canonical_partition_task
+            SELECT id, snapshot_id, dataset_version_id, requested_by FROM canonical_partition_task
             WHERE status = 'pending' ORDER BY requested_at ASC
             FOR UPDATE SKIP LOCKED LIMIT 1
             """
@@ -2405,7 +2528,7 @@ def claim_partition_task(worker_name: str) -> dict[str, Any] | None:
             (worker_name, utc_now(), row[0]),
         )
         connection.commit()
-        return {'id': int(row[0]), 'snapshot_id': str(row[1]), 'dataset_version_id': str(row[2])}
+        return {'id': int(row[0]), 'snapshot_id': str(row[1]), 'dataset_version_id': str(row[2]), 'requested_by': str(row[3] or '')}
 
 def finish_partition_task(task_id: int, status: str, error: str | None = None, summary: dict[str, Any] | None = None) -> None:
     with connect() as connection:

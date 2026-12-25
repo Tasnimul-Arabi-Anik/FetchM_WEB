@@ -116,3 +116,27 @@ December 22 midnight refresh at 08:00. Results append to
 require a running user manager and do not survive reboot. Check the log
 for sustained descriptor growth, errors, restarts and the new public snapshot
 before declaring the observation period complete.
+
+## When something goes wrong
+
+The refresh worker looks every ten minutes (`refresh_watch.py`).
+
+| What happened | What it does |
+|---|---|
+| Reading the list failed | New list after 3 hours, then after 24 and 24 hours, then the ordinary date |
+| A later step failed | The same step once more after 2 hours, then a new list as above |
+| The server stopped in the middle | The step starts again when the worker starts, at most 3 times |
+| The next step never began | It is asked for after 15 minutes |
+| The checks before publishing failed | They run again every 6 hours; the site keeps the earlier data |
+
+Only scheduled refreshes are repeated. What an administrator started by hand is left alone.
+
+Messages go to the addresses in the administrator page ("E-mail for problems"): once when a problem appears, every three days while it lasts, once when it is over, and a summary of each published refresh. Without an address nothing is sent. No message can come when the whole machine is off or offline; that needs a check from outside.
+
+## Older genomes
+
+Before the taxonomy is built, `tools/reread_records.py` reads one of 26 parts of the older genomes again (setting `record_reread_parts`, 0 turns it off). A failure there never stops the refresh. Changes: `data/record_changes/*.csv.gz`.
+
+## Old copies
+
+Once a day, when no refresh runs (`housekeeping.py`; setting `housekeeping_enabled`). Genomes, labels, accounts, saved labels and backups are never removed. The accession numbers of a removed list stay in `data/genome_lists`.

@@ -57,6 +57,8 @@ import report_explore
 import web_safety
 import world_map
 import taxon_search
+import housekeeping
+import refresh_watch
 from report_facts import build_key_facts
 from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
@@ -10087,16 +10089,241 @@ def canonical_due_at(requested_at: Any, interval_days: Any, schedule_hour: Any, 
     return due.replace(hour=hour, minute=0, second=0, microsecond=0)
 
 
+def refresh_status() -> dict[str, Any] | None:
+    from dataset_production_store import refresh_state
+    state = refresh_state()
+    if state:
+        with get_sqlite_connection() as db:
+            state["published"] = get_setting("canonical_active_snapshot_id", "", db) == state["snapshot_id"]
+        state["publish_wanted"] = canonical_auto_publish_intended(state["snapshot_id"])
+    return state
+
+
+_refresh_step_tried: dict[tuple[str, str], float] = {}
+
+
+def resume_stopped_refresh(state: Mapping[str, Any] | None, now: datetime) -> str:
+    """Repeat a failed step, start a new list, or take up a refresh that stopped between two steps."""
+    step = refresh_watch.next_step(state)
+    if step is None or now < step.due:
+        return ""
+    snapshot_id, attempt = str(state["snapshot_id"]), (str(state["snapshot_id"]), step.action + step.stage)
+    if time.monotonic() - _refresh_step_tried.get(attempt, float("-inf")) < (6 * 3600 if step.action == "publish" else 900):
+        return ""
+    _refresh_step_tried[attempt] = time.monotonic()
+    import dataset_production_store as store
+    error = None
+    if step.action == "new":
+        started, error = store.queue_inventory_task("scheduled-retry", continue_after=True)
+        if started:
+            with get_sqlite_connection() as db:
+                wanted = get_setting("canonical_pipeline_auto_publish_verified", "1", db) == "1"
+            set_canonical_auto_publish_intent(started, wanted)
+    elif step.action == "publish":
+        maybe_auto_publish_verified_canonical_snapshot(snapshot_id)
+    elif step.action == "follow":
+        maybe_queue_next_canonical_pipeline_task(step.stage, snapshot_id, True)
+    elif step.stage == "metadata_seed":
+        _, error = store.queue_metadata_seed_task("canonical-pipeline", snapshot_id=snapshot_id, sqlite_db_path=str(DB_PATH), continue_after=True)
+    elif step.stage == "metadata_fetch":
+        _, error = store.queue_metadata_fetch_task("canonical-pipeline", snapshot_id=snapshot_id, continue_after=True)
+    elif step.stage == "partitions":
+        _, error = store.queue_partition_task("canonical-pipeline", snapshot_id=snapshot_id)
+    logging.warning("Refresh %s taken up again: %s %s %s", snapshot_id, step.action, step.stage, error or "")
+    record_audit_event("refresh.taken_up", target_type="canonical_snapshot", target_id=snapshot_id, metadata={"action": step.action, "stage": step.stage, "error": error, "automatic": True})
+    return f"{step.action} {step.stage}"
+
+
+ALERT_CHECK_SECONDS = 600
+LEAST_FREE_BYTES = 100 * 1024**3
+
+
+def alert_addresses() -> list[str]:
+    with get_sqlite_connection() as db:
+        saved = get_setting("alert_emails", "", db) or ""
+    return [address for address in re.split(r"[\s,;]+", saved) if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", address)]
+
+
+def send_alert(subject: str, lines: list[str]) -> None:
+    link = f"{request_free_base_url()}/admin" if request_free_base_url() else ""
+    for address in alert_addresses():
+        send_email(address, subject, [*lines, "", *([link] if link else []), "This message was sent by FetchM Web itself."])
+
+
+def request_free_base_url() -> str:
+    return os.environ.get("FETCHM_WEBAPP_PUBLIC_URL", "").strip().rstrip("/")
+
+
+def present_problems(state: Mapping[str, Any] | None, now: datetime) -> dict[str, str]:
+    problems = {}
+    with get_sqlite_connection() as db:
+        scheduled = get_setting("canonical_pipeline_schedule_enabled", "0", db) == "1"
+        days, hour = get_setting("canonical_pipeline_interval_days", "60", db), get_setting("canonical_pipeline_schedule_hour_utc", "18", db)
+        reread = get_setting("record_reread_problem", "", db)
+    if scheduled:
+        regular = canonical_due_at(state["requested_at"], days, hour, now) if state else None
+        if text := refresh_watch.refresh_problem(state, now, regular):
+            problems["refresh"] = text
+    backup = backup_status()
+    if backup["warning"]:
+        good = f"The last good one is from {backup['day']}." if backup["day"] else "There is no good one yet."
+        problems["backup"] = f"The weekly backup failed on {backup['failed']}. {good}" if backup["failed"] else f"The weekly backup is late. {good}"
+    free = shutil.disk_usage(DATA_DIR).free
+    if free < LEAST_FREE_BYTES:
+        problems["disk"] = f"Only {format_bytes(free)} are free on the disk of FetchM."
+    if reread:
+        problems["reread"] = f"Older genomes were not updated in the last refresh: {reread} The refresh itself went on."
+    return problems
+
+
+def watch_refresh() -> None:
+    """Called every few minutes by the refresh worker. A problem with the mail must never stop the refresh."""
+    now, state, unreachable = utc_now_dt(), None, ""
+    try:
+        state = refresh_status()
+        with get_sqlite_connection() as db:
+            scheduled = get_setting("canonical_pipeline_schedule_enabled", "0", db) == "1"
+        if scheduled:
+            resume_stopped_refresh(state, now)
+    except Exception as exc:
+        logging.exception("The refresh could not be watched")
+        unreachable = f"The state of the refresh cannot be read from the genome database: {refresh_watch.short_reason(exc)}"
+    try:
+        if alert_addresses() and mail_is_configured():
+            problems = present_problems(state, now)
+            if unreachable:
+                problems = {**{key: text for key, text in problems.items() if key != "refresh"}, "database": unreachable}
+            # A failed refresh is solved when new data is online, not when the next try starts.
+            waiting = {"refresh"} if unreachable or (state and state["automatic"] and not state["published"]) else ()
+            refresh_watch.AlertBook(DATA_DIR / "open_problems.json").update(problems, now, send_alert, waiting)
+    except Exception:
+        logging.exception("Open problems could not be mailed")
+
+
+def refresh_summary_lines(snapshot_id: str) -> list[str]:
+    from dataset_production_store import new_genome_labels
+    numbers = new_genome_labels(snapshot_id)
+    new, before = numbers["new"], numbers["before"]
+    lines = [f"The refresh is finished and published. FetchM now holds {new['genomes'] + before['genomes']:,} genomes; {new['genomes']:,} are new.", ""]
+    if new["genomes"]:
+        lines.append("Share of the new genomes with each label (in brackets: all earlier genomes):")
+        low = []
+        for key, name in (("country", "country"), ("source", "source category"), ("host", "host"), ("year", "collection date")):
+            now_share, usual = 100 * new[key] / new["genomes"], 100 * before[key] / max(1, before["genomes"])
+            lines.append(f"- {name}: {now_share:.0f}% ({usual:.0f}%)")
+            if new["genomes"] >= 1000 and now_share < usual / 2:
+                low.append(name)
+        if low:
+            lines += ["", f"Please look at this: {' and '.join(low)} are filled far less often than usual. NCBI may have changed a format."]
+        if new["unknown_words"]:
+            lines += ["", f"{new['unknown_words']:,} new genomes describe the source in words that the rules do not know yet. Those labels are blank, not guessed."]
+    return lines
+
+
+def mail_refresh_summary(snapshot_id: str) -> None:
+    try:
+        if alert_addresses() and mail_is_configured():
+            send_alert("FetchM: new data is online", refresh_summary_lines(snapshot_id))
+    except Exception:
+        logging.exception("The summary of the refresh could not be mailed")
+
+
+REREAD_TIMEOUT_SECONDS = 3 * 3600
+
+
+def reread_older_records(snapshot_id: str) -> None:
+    """Before a new snapshot is built, take over corrections for one part of the older genomes. A failure here never stops the refresh."""
+    with get_sqlite_connection() as db:
+        parts, part = (int(get_setting(key, default, db) or default) for key, default in (("record_reread_parts", "26"), ("record_reread_next", "0")))
+        finished = get_setting("record_reread_snapshot", "", db) == snapshot_id
+    if parts < 1 or finished:
+        return
+    summary, problem = {}, ""
+    try:
+        result = subprocess.run(
+            ["python", str(BASE_DIR / "tools" / "reread_records.py"), "--snapshot-id", snapshot_id, "--part", str(part % parts), "--parts", str(parts)],
+            capture_output=True, text=True, check=False, timeout=REREAD_TIMEOUT_SECONDS,
+        )
+        summary = json.loads(result.stdout.strip().splitlines()[-1]) if result.stdout.strip() else {}
+        problem = str(summary.get("stopped") or "") or ("" if result.returncode == 0 else refresh_watch.short_reason(result.stderr))
+    except subprocess.TimeoutExpired:
+        problem = f"It took longer than {REREAD_TIMEOUT_SECONDS // 3600} hours."
+    except (OSError, ValueError) as exc:
+        problem = refresh_watch.short_reason(exc)
+    with get_sqlite_connection() as db:
+        set_setting("record_reread_problem", problem, db)
+        set_setting("record_reread_snapshot", snapshot_id, db)
+        if not problem:
+            set_setting("record_reread_next", str((part + 1) % parts), db)
+        db.commit()
+    logging.info("Older records read again for %s: %s %s", snapshot_id, summary, problem)
+    record_audit_event("refresh.records_read_again", target_type="canonical_snapshot", target_id=snapshot_id, metadata={**{key: summary.get(key) for key in ("part", "parts", "read", "changed", "relabelled", "written")}, "problem": problem, "automatic": True})
+
+
+def report_is_wanted(row: Mapping[str, Any], snapshot_id: str, rule_fingerprint: str) -> bool:
+    """Whether the present site would open this prepared report."""
+    return str(row["snapshot_id"]) == snapshot_id and str(row["rule_fingerprint"]) == rule_fingerprint and str(row["cache_key"]) == canonical_report_cache_key(
+        snapshot_id, rule_fingerprint, str(row["taxon_rank"]), str(row["taxon_name"]), bool(row["include_provisional"]), country=str(row["country"] or ""))
+
+
+def tidy_old_copies() -> dict[str, Any]:
+    """Once a day, when no refresh runs: remove what newer copies have replaced."""
+    import dataset_production_store as store
+    active = latest_canonical_snapshot(fresh=True)
+    if not active or store.active_canonical_pipeline_task() is not None:
+        return {}
+    done: dict[str, Any] = {"insights": [], "reports": 0, "lists": []}
+    yesterday = utc_now_dt() - timedelta(days=1)
+    done["insights"] = housekeeping.remove_folders(_global_insight_snapshot_dirs(), _retained_global_insight_dirs(keep_snapshots=2) if _latest_global_insight_snapshot_dir() else (), older_than=yesterday.timestamp())
+    with get_sqlite_connection() as db:
+        previous = str(get_setting("previous_canonical_active_snapshot_id", "", db) or "")
+        rows = db.execute("SELECT * FROM canonical_metadata_report_tasks").fetchall()
+        present = all_genomes_record()
+        removed = housekeeping.remove_reports(
+            rows, CANONICAL_METADATA_REPORTS_DIR, wanted=lambda row: report_is_wanted(row, str(active["snapshot_id"]), str(active.get("rule_fingerprint") or "unknown")),
+            keep_folders=[str(present.get("folder") or "")], finished_before=yesterday.isoformat(),
+        ) if present.get("snapshot_id") == active["snapshot_id"] else []
+        db.executemany("DELETE FROM canonical_metadata_report_tasks WHERE id = ? AND status IN ('completed', 'failed')", [(number,) for number in removed])
+        db.commit()
+    done["reports"] = len(removed)
+    for item in housekeeping.snapshots_to_remove(store.snapshot_sizes(), [str(active["snapshot_id"]), previous]):
+        if item["status"] == "completed":
+            housekeeping.save_list(DATA_DIR / "genome_lists", item["snapshot_id"], store.snapshot_accessions(item["snapshot_id"]), item["members"])
+        store.remove_snapshot_members(item["snapshot_id"])
+        done["lists"].append(item["snapshot_id"])
+    if done["lists"]:
+        store.tidy_tables()
+    if any(done.values()):
+        logging.info("Old copies removed: %s", done)
+        record_audit_event("housekeeping.removed", target_type="storage", metadata={**done, "automatic": True})
+    return done
+
+
+def tidy_once_a_day() -> None:
+    try:
+        with get_sqlite_connection() as db:
+            if get_setting("housekeeping_enabled", "1", db) != "1":
+                return
+            last = get_setting("housekeeping_last", "", db) or ""
+            if last and utc_now_dt() - parse_utc(last) < timedelta(hours=20):
+                return
+            set_setting("housekeeping_last", utc_now(), db)
+            db.commit()
+        tidy_old_copies()
+    except Exception:
+        logging.exception("Old copies could not be removed")
+
+
 def canonical_refresh_notice(pipeline: dict[str, Any], now: datetime) -> str:
     root = pipeline["root_inventory"]
     snapshot = root.get("task_snapshot_id")
     if not root.get("configured"):
         return ""
     if root.get("task_status") == "failed":
-        return f"Inventory failed for {snapshot}. Review the failed task before retrying."
+        return f"Inventory failed for {snapshot}. A scheduled refresh is tried again by itself; a manual one is not."
     for stage in ("metadata_seed", "metadata_fetch", "partition"):
         if snapshot and root.get(stage + "_snapshot_id") == snapshot and root.get(stage + "_status") == "failed":
-            return f"{stage.replace('_', ' ').capitalize()} failed for {snapshot}. Review the failed task."
+            return f"{stage.replace('_', ' ').capitalize()} failed for {snapshot}. A scheduled refresh is taken up again by itself; a manual one is not."
     if not pipeline["canonical_schedule_enabled"]:
         return ""
     requested = root.get("task_requested_at")
@@ -25194,11 +25421,24 @@ def recover_jobs_for_worker_startup() -> None:
         db.commit()
 
 
+def free_interrupted_refresh() -> None:
+    try:
+        from dataset_production_store import recover_interrupted_tasks
+        freed = recover_interrupted_tasks()
+    except Exception as exc:
+        logging.warning("Interrupted refresh steps could not be looked up: %s", exc)
+        return
+    if any(freed.values()):
+        logging.warning("Refresh steps interrupted by a stop of the server: %s", freed)
+        record_audit_event("refresh.interrupted", target_type="canonical_snapshot", metadata={**freed, "automatic": True})
+
+
 def run_worker_loop() -> None:
     ensure_directories()
     worker_name = f"{os.uname().nodename}:{os.getpid()}"
     last_heartbeat = 0.0
     last_canonical_schedule_check = 0.0
+    last_refresh_watch = 0.0
     last_job_cleanup = 0.0
     recovery_lock = acquire_startup_recovery_lock()
     with app.app_context():
@@ -25216,6 +25456,8 @@ def run_worker_loop() -> None:
                     fcntl.flock(recovery_lock.fileno(), fcntl.LOCK_UN)
                 finally:
                     recovery_lock.close()
+        if WORKER_MODE == "root-inventory":
+            free_interrupted_refresh()
 
         while True:
             now = time.time()
@@ -25230,6 +25472,10 @@ def run_worker_loop() -> None:
                     for hidden_domain_key in HIDDEN_DOMAIN_PIPELINE_KEYS:
                         schedule_due_hidden_domain_pipeline_run(hidden_domain_key)
                     last_canonical_schedule_check = now
+                if now - last_refresh_watch >= ALERT_CHECK_SECONDS:
+                    watch_refresh()
+                    tidy_once_a_day()
+                    last_refresh_watch = now
                 if process_canonical_inventory_task(worker_name):
                     continue
                 if process_canonical_metadata_seed_task(worker_name):
@@ -25507,6 +25753,7 @@ def maybe_auto_publish_verified_canonical_snapshot(snapshot_id: str) -> None:
         logging.warning("Automatic canonical publication blocked for %s: %s", snapshot_id, error)
         return
     set_canonical_auto_publish_intent(snapshot_id, False)
+    mail_refresh_summary(snapshot_id)
     insight_id, blockers = queue_global_insights_generation(None, demo=False)
     if blockers:
         record_audit_event(
@@ -25806,13 +26053,15 @@ def process_canonical_partition_task(worker_name: str) -> bool:
     if not os.environ.get("FETCHM_WEBAPP_DATASET_DATABASE_URL", "").strip():
         return False
     try:
-        from dataset_production_store import claim_partition_task, finish_partition_task
+        from dataset_production_store import claim_partition_task, finish_partition_task, tidy_tables
         task = claim_partition_task(worker_name)
     except Exception as exc:
         logging.warning("Canonical partition task claim unavailable: %s", exc)
         return False
     if task is None:
         return False
+    if task.get("requested_by") == "canonical-pipeline":
+        reread_older_records(str(task["snapshot_id"]))
     command = [
         "python", str(BASE_DIR / "tools" / "materialize_canonical_partitions.py"),
         "--snapshot-id", str(task["snapshot_id"]),
@@ -25830,6 +26079,10 @@ def process_canonical_partition_task(worker_name: str) -> bool:
             summary = json.loads(result.stdout.strip().splitlines()[-1]) if result.stdout.strip() else {}
         except json.JSONDecodeError:
             summary = {"stdout": result.stdout[-1000:]}
+        try:
+            tidy_tables()
+        except Exception as exc:
+            logging.warning("The tables could not be tidied after %s: %s", task["snapshot_id"], exc)
         finish_partition_task(int(task["id"]), "completed", summary=summary)
         maybe_auto_publish_verified_canonical_snapshot(str(task["snapshot_id"]))
     else:
@@ -28606,6 +28859,7 @@ def admin_dashboard() -> str:
         storage=build_admin_storage_summary(),
         retention=retention_cleanup_summary(),
         backup=backup_status(),
+        alert_emails=get_setting("alert_emails", "") or "",
         deployment=build_deployment_status(),
         release_gate=build_release_gate_summary(dataset_pipeline, admin_summary),
         canonical_release_gate=canonical_release_gate,
@@ -29714,6 +29968,8 @@ def admin_set_canonical_pipeline_schedule() -> Any:
     auto_publish_verified = "1" if request.form.get("canonical_pipeline_auto_publish_verified") == "1" else "0"
     set_setting("canonical_pipeline_schedule_hour_utc", str(schedule_hour))
     set_setting("canonical_pipeline_auto_publish_verified", auto_publish_verified)
+    if "alert_emails" in request.form:
+        set_setting("alert_emails", (request.form.get("alert_emails") or "").strip()[:500])
     record_audit_event(
         "admin.canonical_pipeline_schedule",
         target_type="canonical_pipeline",
@@ -29727,6 +29983,24 @@ def admin_set_canonical_pipeline_schedule() -> Any:
     )
     publication_label = "auto-publish after passing validation" if auto_publish_verified == "1" else "wait for manual validation and activation"
     flash(f"Canonical refresh schedule updated: scheduled runs {publication_label}.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/alerts/test", methods=["POST"])
+def admin_test_alert() -> Any:
+    require_admin()
+    addresses = alert_addresses()
+    if not addresses:
+        flash("Save an e-mail address first.", "error")
+    elif not mail_is_configured():
+        flash("No mail server is set up.", "error")
+    else:
+        try:
+            send_alert("FetchM: test message", ["Messages about failed refreshes and backups arrive at this address."])
+            flash(f"Test message sent to {', '.join(addresses)}.", "success")
+        except Exception as exc:
+            logging.exception("The test message could not be sent")
+            flash(f"The test message could not be sent ({type(exc).__name__}).", "error")
     return redirect(url_for("admin_dashboard"))
 
 

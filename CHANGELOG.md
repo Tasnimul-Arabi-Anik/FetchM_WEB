@@ -4,6 +4,20 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Not live yet: the refresh looks after itself
+
+The labels do not change (rule version `sha256:5406b28af5cd7ef5`). Details: `docs/BACTERIAL_AUTOMATIC_UPDATES.md`.
+
+- A failed refresh is repeated: the same step after 2 hours, a new list of genomes after 3, 24 and 24 hours.
+- A step cut off by a power cut starts again. Before, it stayed marked as running and blocked every later refresh.
+- Messages by e-mail about a failed or late refresh or backup, a full disk, and finished refreshes with the share of new genomes that got each label.
+- Old copies go once a day: Global Insights versions except two, prepared reports of earlier data, and earlier lists of genomes except the present, the previous and the newest two. The accession numbers of each removed list are saved first.
+- Each refresh reads one of 26 parts of the older genomes again, about a year for all. Corrections are taken over, values that NCBI no longer shows are kept, every change is listed in `data/record_changes`, and nothing is written when more than 5% would get another label.
+
+## 2026-12-25, 10:06: a quicker first search
+
+Code `bf62fe7`. The labels do not change. The search list is prepared before the first visitor needs it, and the old address of the tab icon answers.
+
 ## 2026-12-25, morning: `2026.12-taxonomy-serotypes-and-dates-v5`
 
 Code `ea7a9e2`, live since 08:43 (a small correction followed the same morning), applied to snapshot `20261221T180038Z_genbank_bacteria_root`. The number of the label rules stays `sha256:5406b28af5cd7ef5`, because no rule table changed; name the version above when you cite the labels.

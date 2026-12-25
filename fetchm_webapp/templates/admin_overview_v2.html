@@ -317,9 +317,11 @@
       <label><span>Every N days</span><input type="number" name="canonical_pipeline_interval_days" min="1" max="365" value="{{ dataset_pipeline.canonical_interval_days }}" list="canonical-day-options"><datalist id="canonical-day-options"><option value="7"></option><option value="14"></option><option value="30"></option><option value="60"></option></datalist></label>
       <label><span>UTC hour</span><input type="number" name="canonical_pipeline_schedule_hour_utc" min="0" max="23" value="{{ dataset_pipeline.canonical_schedule_hour_utc }}"></label>
       <label><span>Workflow mode</span><select name="canonical_pipeline_auto_publish_verified"><option value="1" {% if dataset_pipeline.canonical_auto_publish_verified %}selected{% endif %}>Auto publish after validation</option><option value="0" {% if not dataset_pipeline.canonical_auto_publish_verified %}selected{% endif %}>Stage only</option></select></label>
+      <label><span>E-mail for problems</span><input type="text" name="alert_emails" value="{{ alert_emails }}" placeholder="name@example.org, second@example.org"></label>
       <button type="submit">Save workflow</button>
       <span class="section-note">Use the checkbox on each step to continue or stop there.</span>
     </form>
+    <form action="{{ url_for('admin_test_alert') }}" method="post" class="top-gap compact"><button type="submit" class="secondary">Send a test message</button></form>
     <div class="pipeline-board top-gap">
       {% for stage in canonical_pipeline_cards %}
         <article class="pipeline-step-card {% if stage.status in ['running', 'pending'] %}is-running{% endif %}">
