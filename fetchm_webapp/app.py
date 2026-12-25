@@ -32393,7 +32393,9 @@ def download_grouped_output_group_bundle(job_id: str, group_slug: str) -> Any:
 
 def create_app() -> Flask:
     ensure_directories()
-    with app.app_context():
+    # Several server processes start at once; two of them adding the same column would stop the site.
+    with (DATA_DIR / ".schema.lock").open("a+", encoding="utf-8") as lock, app.app_context():
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         init_db()
     return app
 
