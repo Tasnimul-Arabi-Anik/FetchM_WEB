@@ -28,6 +28,7 @@ from dataset_production_store import (
 )
 from global_insights.generator import standardization_rule_manifest
 from tools.host_standardization_monitoring import generate_host_monitoring
+from tools.canonical_retry import retry_delay
 
 API_BASE = "https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession"
 ATTRIBUTE_COLUMNS = {
@@ -74,44 +75,49 @@ def standardizable_row(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def fetch_reports(accessions: list[str], *, api_key: str, max_attempts: int, retry_sleep: float, timeout: float) -> list[dict[str, Any]]:
-    joined = ",".join(urllib.parse.quote(accession, safe="._") for accession in accessions)
-    url = f"{API_BASE}/{joined}/dataset_report?returned_content=COMPLETE"
     headers = {"Accept": "application/json", "User-Agent": "FetchM-WEB/canonical-metadata-fetch"}
     if api_key:
         headers["api-key"] = api_key
-    request = urllib.request.Request(url, headers=headers)
+    pending = dict.fromkeys(accessions)
+    found = {}
     error = ""
     for attempt in range(1, max(1, max_attempts) + 1):
+        joined = ",".join(urllib.parse.quote(accession, safe="._") for accession in pending)
+        url = f"{API_BASE}/{joined}/dataset_report?returned_content=COMPLETE&page_size={len(pending)}"
+        request = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = json.load(response)
-            reports = [report for report in payload.get("reports", []) if isinstance(report, dict)]
-            returned = {str(report.get("accession") or report.get("current_accession") or "").strip() for report in reports}
-            missing = sorted(set(accessions) - returned)
-            if missing and len(accessions) > 1:
-                print(
-                    f"NCBI omitted {len(missing)} of {len(accessions)} accessions in a multi-accession response; retrying omitted accessions separately.",
-                    file=sys.stderr, flush=True,
-                )
-                return reports + fetch_reports(
-                    missing, api_key=api_key, max_attempts=max_attempts,
-                    retry_sleep=retry_sleep, timeout=timeout,
-                )
-            if missing:
-                raise RuntimeError(f"NCBI did not return requested accession: {missing[0]}")
-            return reports
-        except (OSError, http.client.IncompleteRead, urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
-            error = f"Metadata report request attempt {attempt}/{max_attempts} failed: {exc}"
-            print(error, file=sys.stderr, flush=True)
-            if attempt < max(1, max_attempts):
-                time.sleep(max(0.0, retry_sleep))
+            for report in payload.get("reports") or []:
+                if not isinstance(report, dict):
+                    continue
+                accession = str(report.get("accession") or report.get("current_accession") or "").strip()
+                if accession in pending:
+                    found[accession] = report
+                    del pending[accession]
+            if not pending:
+                return [found[key] for key in accessions]
+            error = f"Metadata response missing {len(pending)} requested accessions."
+            delay = retry_delay(attempt, retry_sleep, None, None)
+        except (OSError, http.client.IncompleteRead, json.JSONDecodeError) as exc:
+            status, after = None, None
+            if isinstance(exc, urllib.error.HTTPError):
+                status, after = exc.code, (exc.headers or {}).get("Retry-After")
+                exc.close()
+            delay = retry_delay(attempt, retry_sleep, status, after)
+            error = f"Metadata report request attempt {attempt}/{max_attempts} failed: {status or type(exc).__name__}"
+        print(error, file=sys.stderr, flush=True)
+        if delay is None:
+            break
+        if attempt < max_attempts:
+            time.sleep(delay)
     raise RuntimeError(error or "NCBI metadata report request failed")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot-id", required=True)
-    parser.add_argument("--batch-size", type=int, default=20)
+    parser.add_argument("--batch-size", type=int, default=100)
     parser.add_argument("--max-batches", type=int, default=0, help="Limit batches for controlled validation only.")
     parser.add_argument("--refetch-all", action="store_true", help="Refetch and re-standardize every accession in the canonical inventory, not only missing accessions.")
     parser.add_argument("--max-attempts", type=int, default=5)
@@ -203,6 +209,9 @@ def main() -> int:
     if not summary["missing_standardized_assemblies"]:
         summary["host_standardization_monitoring"] = generate_host_monitoring(args.snapshot_id)
     print(json.dumps(summary, sort_keys=True))
+    if not args.max_batches and summary["missing_standardized_assemblies"]:
+        print("Incomplete metadata coverage. Publication blocked.", file=sys.stderr)
+        return 1
     return 0
 
 
