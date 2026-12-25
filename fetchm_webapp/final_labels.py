@@ -11,8 +11,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+from everyday_words import METHOD as IN_CONTEXT, corrected_label
 from food_material import FOOD_LABELS, MEAT_LABELS, food_material
 from sample_material import ALL_MATERIALS, ENVIRONMENT, FOOD, GENERIC, HOST, MATERIAL_KIND, first_material, material, words
+from source_category import BROAD_BY_LABEL, CATEGORY_BY_LABEL
 from submitted_evidence import is_laboratory_form
 from submitted_record import is_missing
 
@@ -147,8 +149,12 @@ def _sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
         return "", "missing"
     if "human, animal" in said:
         return "", "missing"
+    if earlier == "body fluid/aspirate (not specified)" and category not in HOST_GROUPS:
+        return "", "missing"
     if earlier in KNOWN_SAMPLES:
         return earlier, str(row.get("Sample_Type_SD_Method") or "")
+    if earlier in {"bodily fluid", "aspirate", "secretion", "body fluid"} and category not in HOST_GROUPS:
+        return "", "missing"
     return KEPT_SAMPLE.get(earlier, ""), "renamed_label" if earlier in KEPT_SAMPLE else "missing"
 
 
@@ -245,7 +251,7 @@ def last_category(row: Mapping[str, Any]) -> tuple[str, str]:
     if commodity:
         return "Food", "isolation_source"
     if host:
-        return (PLANT_OR_FOOD if str(row.get("Host_Superkingdom") or "") and str(row.get("Host_Phylum") or "") == "Streptophyta" else ANIMAL_OR_FOOD), "animal_or_food_not_stated"
+        return (PLANT_OR_FOOD if row.get("Host_Phylum") == "Streptophyta" or row.get("Host_SD") == "Viridiplantae" else ANIMAL_OR_FOOD), "animal_or_food_not_stated"
     material_label = str(row.get("Sample_Type_SD") or row.get("Environment_Medium_SD") or "")
     if kind == HOST:
         other = "Plant" if re.match(r"plant |root nodule", material_label) else "Animal" if re.match(r"sponge|coral|gill|feather|hemolymph", material_label) else ""
@@ -359,15 +365,28 @@ def _put(row: dict[str, Any], column: str, value: str, method: str | None = None
         row[f"{column}_Method"] = method
 
 
+def reread_in_context(row: dict[str, Any], *, broad: Any) -> bool:
+    """Returns True when a word had been taken for something else."""
+    label = corrected_label(row)
+    if not label or label == str(row.get("Isolation_Source_SD") or ""):
+        return False
+    _put(row, "Isolation_Source_SD", label, IN_CONTEXT)
+    row["Isolation_Source_SD_Broad"] = BROAD_BY_LABEL.get(label) or broad(label)
+    row["Source_Category_SD"], row["Source_Category_SD_Method"] = CATEGORY_BY_LABEL.get(label, ""), "isolation_source"
+    return True
+
+
 def finish_labels(row: dict[str, Any], *, broad: Any) -> None:
     earlier_places = [PLACES[label] for label in (str(row.get("Sample_Type_SD") or ""), str(row.get("Environment_Medium_SD") or "")) if label in PLACES]
+    reread_in_context(row, broad=broad)
     for _ in range(2):
         for column, function in (("Sample_Type_SD", sample_type), ("Environment_Medium_SD", environment_medium)):
             label, method = function(row)
             _put(row, column, label, method)
             row[f"{column}_Broad"] = material_group(label)
         # A new category, such as Food, changes how the words for the sample are read.
-        if not fill_category(row, broad=broad):
+        filled = fill_category(row, broad=broad)
+        if not reread_in_context(row, broad=broad) and not filled:
             break
     if earlier_places and not str(row.get("Environment_Local_Scale_SD") or ""):
         _put(row, "Environment_Local_Scale_SD", earlier_places[0], "place_named_as_sample")

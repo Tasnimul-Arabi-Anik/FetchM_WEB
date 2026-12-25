@@ -4,6 +4,17 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Not live yet: `2026.12-words-in-context-v6`
+
+Words that were taken for something else. Found by comparing the labels with BacDive's, then searched for in every submitted source (`docs/BACDIVE_CHECK.md`).
+
+- **Industry.** "Cutting fluid" is no body fluid, a "milk powder plant" no plant, a "bioreactor fed on potato starch" no food.
+- **Things.** Showerheads and tooth brush holders are no patients; a sink, floor or bed rail in a hospital is the healthcare environment, also when the submitter named a human host.
+- **Plants.** Roots, stems and root nodules in soil are plant material; "potato rhizosphere" and "diseased strawberry" are not food; a "rye ear" is no ear and "palm wine" no skin.
+- **Next to an animal.** Soil under a carcass is soil. A diseased fish is an animal, not food.
+- **Plants of unknown species** ("tree sap", "seagrass beds") had the category "Animal or animal food (not stated)". Seaweed and microalgae count as algae, not plants.
+- **Hosts.** A hot dog is no dog, a sea cucumber no cucumber, a cocoa bean no bean, a leaf hopper no plant.
+
 ## 2026-12-25, afternoon: a typed word means the same everywhere
 
 The labels do not change (rule version `sha256:5406b28af5cd7ef5`). Reported by a visitor.

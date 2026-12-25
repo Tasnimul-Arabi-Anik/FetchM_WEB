@@ -190,6 +190,8 @@ def host_kind(row: Mapping[str, Any]) -> str:
     if host.startswith("Homo sapiens"):
         return "human"
     phylum = str(row.get("Host_Phylum") or "").strip()
+    if host == "Viridiplantae" and re.search(r"\b(?:\w*algae?|seaweeds?|kelps?)\b", _text(row, "Host")):
+        return "other"
     if phylum == "Streptophyta" or host == "Viridiplantae":
         return "plant"
     if phylum in _ANIMAL_PHYLA:

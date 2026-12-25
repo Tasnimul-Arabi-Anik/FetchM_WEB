@@ -35,8 +35,13 @@ _NOT_THIS_HOST = {
     "Aves": re.compile(r"\bfeeds?\b", re.I),
     "Viridiplantae": re.compile(
         r"\b(?:treatment|cook|processing|power|bio-?gas|waste\w*|management|chemical|industrial|slaughter\w*|packing|manufactur\w*|production|desalination|dairy|food|poultry|meat|sewage|water|pilot|recycling|"
-        r"rendering|cement|nuclear|steel|sludge|composting|digest\w*|fermentation|bottling)(?: \w+){0,2} plants?\b|\bplant (?:floor|drain|environment|surface|equipment)|\bmangrove\b.*\b(?:sediments?|mud|soils?|water|swamp|lagoon)|\b(?:mud|clay|sediments?|soils?)\b.*\bmangrove|"
+        r"rendering|cement|nuclear|steel|sludge|composting|digest\w*|fermentation|bottling|powder|wood ?-?working|oxygen[- ]producing|ethanol|paper|pulp|textile|filtration)(?: \w+){0,2} plants?\b|\bplant (?:floor|drain|environment|surface|equipment)|\bmangrove\b.*\b(?:sediments?|mud|soils?|water|swamp|lagoon)|\b(?:mud|clay|sediments?|soils?)\b.*\bmangrove|"
         r"\bin-?plant\b|\btree-?holes?\b", re.I),
+    # "Hot dog" is a sausage, "sea cucumber" an animal and "cocoa bean" no bean.
+    "Canis lupus familiaris": re.compile(r"\b(?:hot|corn)[ -]?dogs?\b", re.I),
+    "Cucumis sativus": re.compile(r"\bsea cucumbers?\b", re.I),
+    "Phaseolus": re.compile(r"\b(?:cocoa|cacao|coffee|soy|soya|castor|vanilla) ?beans?\b", re.I),
+    "Poaceae": re.compile(r"\bgrass ?(?:grubs?|hoppers?)\b", re.I),
     "Lepidoptera": re.compile(r"\bmoth beans?\b", re.I),
     "Malus domestica": re.compile(r"\bapple snail|\bpineapple|\bcustard apple", re.I),
     "Phocidae": re.compile(r"\bseal (?:of|on|from) (?:a|the)\b|\bdoor seal|\bseals?\b.*\b(?:pump|gasket|door)", re.I),

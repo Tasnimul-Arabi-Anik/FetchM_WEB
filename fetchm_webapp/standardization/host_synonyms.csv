@@ -6478,7 +6478,7 @@ Wood Wasp,Arthropoda,6656,medium,No exact TaxonKit match; cluster permits broad 
 Biserrula pelecinus L,biserrula pelecinus,47093,high,"TaxonKit exact eukaryotic match from variant ""biserrula pelecinus""."
 Calliandra grandiflora,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 Cruciferous,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
-G.max,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
+G.max,Glycine max,3847,medium,abbreviated species name of soybean
 Glycyrrhiza uralensis Fisch,glycyrrhiza uralensis,74613,high,"TaxonKit exact eukaryotic match from variant ""glycyrrhiza uralensis""."
 Hass avocado,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 Legume root,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
@@ -6518,7 +6518,7 @@ Guava_tree,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits b
 Isolated from beet root,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 jarak tree,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 Kaempferia marginata Carey,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
-leaf hopper,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
+leaf hopper,Cicadellidae,27180,medium,same insect as leafhopper
 leaf mustard,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 Legume,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
 Legume sp.,Viridiplantae,33090,medium,No exact TaxonKit match; cluster permits broad host fallback at medium confidence.
