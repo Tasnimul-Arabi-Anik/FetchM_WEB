@@ -10204,14 +10204,14 @@ def refresh_summary_lines(snapshot_id: str) -> list[str]:
     from dataset_production_store import new_genome_labels
     numbers = new_genome_labels(snapshot_id)
     new, before = numbers["new"], numbers["before"]
-    lines = [f"The refresh is finished and published. FetchM now holds {new['genomes'] + before['genomes']:,} genomes; {new['genomes']:,} are new.", ""]
+    lines = [f"The refresh is finished and published. FetchM now holds {numbers['total']:,} genomes; {new['genomes']:,} are new.", ""]
     if new["genomes"]:
-        lines.append("Share of the new genomes with each label (in brackets: all earlier genomes):")
+        lines.append("Share of the new genomes with each label (in brackets: earlier genomes, from a sample):")
         low = []
         for key, name in (("country", "country"), ("source", "source category"), ("host", "host"), ("year", "collection date")):
             now_share, usual = 100 * new[key] / new["genomes"], 100 * before[key] / max(1, before["genomes"])
             lines.append(f"- {name}: {now_share:.0f}% ({usual:.0f}%)")
-            if new["genomes"] >= 1000 and now_share < usual / 2:
+            if new["genomes"] >= 1000 and before["genomes"] and now_share < usual / 2:
                 low.append(name)
         if low:
             lines += ["", f"Please look at this: {' and '.join(low)} are filled far less often than usual. NCBI may have changed a format."]
@@ -25753,7 +25753,6 @@ def maybe_auto_publish_verified_canonical_snapshot(snapshot_id: str) -> None:
         logging.warning("Automatic canonical publication blocked for %s: %s", snapshot_id, error)
         return
     set_canonical_auto_publish_intent(snapshot_id, False)
-    mail_refresh_summary(snapshot_id)
     insight_id, blockers = queue_global_insights_generation(None, demo=False)
     if blockers:
         record_audit_event(
@@ -25770,6 +25769,7 @@ def maybe_auto_publish_verified_canonical_snapshot(snapshot_id: str) -> None:
             target_id=str(insight_id),
             metadata={"canonical_snapshot_id": snapshot_id, "automatic": True},
         )
+    mail_refresh_summary(snapshot_id)
 
 
 def maybe_queue_next_canonical_pipeline_task(current_step: str, snapshot_id: str, continue_after: bool) -> None:

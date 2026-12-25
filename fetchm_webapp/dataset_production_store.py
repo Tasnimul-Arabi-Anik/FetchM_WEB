@@ -2363,22 +2363,25 @@ def tidy_tables() -> None:
             connection.execute(f'VACUUM (ANALYZE, PARALLEL 0) {table}')
 
 
-def new_genome_labels(snapshot_id: str) -> dict[str, dict[str, int]]:
-    """How many of the new genomes, and of all, carry each main label. A sudden fall means that a format at NCBI changed."""
-    filled = "COUNT(*) FILTER (WHERE COALESCE(s.standardized_payload->>'{0}', '') NOT IN ('', 'absent', 'unknown'))"
+def new_genome_labels(snapshot_id: str, *, one_in: int = 50) -> dict[str, dict[str, int]]:
+    """How many of the new genomes carry each main label, and the same for every fiftieth older one.
+
+    Reading the labels of all genomes takes many minutes. 'before' holds sample counts; 'total' is exact.
+    """
     names = {'country': 'Country', 'host': 'Host_SD', 'source': 'Source_Category_SD', 'year': 'Collection_Date_SD'}
-    columns = ', '.join(filled.format(name) for name in names.values())
+    columns = ', '.join(f"COUNT(*) FILTER (WHERE COALESCE(r.\"{name}\", '') NOT IN ('', 'absent', 'unknown'))" for name in names.values())
+    fields = ', '.join(f'"{name}" TEXT' for name in (*names.values(), 'Isolation_Source_SD_Method'))
+    query = f"""
+        SELECT COUNT(*), COUNT(*) FILTER (WHERE r."Isolation_Source_SD_Method" = 'needs_review'), {columns}
+        FROM bacterial_inventory_membership i JOIN assembly_master m USING (assembly_accession) JOIN assembly_standardization s USING (assembly_accession)
+        CROSS JOIN LATERAL jsonb_to_record(s.standardized_payload) AS r ({fields})
+        WHERE i.snapshot_id = %(snapshot)s AND """
+    keys = ('genomes', 'unknown_words', *names)
     with connect() as connection:
-        rows = connection.execute(
-            f"""
-            SELECT m.first_seen_snapshot_id = %s AS is_new, COUNT(*), COUNT(*) FILTER (WHERE s.standardized_payload->>'Isolation_Source_SD_Method' = 'needs_review'), {columns}
-            FROM bacterial_inventory_membership i JOIN assembly_master m USING (assembly_accession) JOIN assembly_standardization s USING (assembly_accession)
-            WHERE i.snapshot_id = %s GROUP BY 1
-            """, (snapshot_id, snapshot_id)).fetchall()
-    parts = {bool(row[0]): dict(zip(('genomes', 'unknown_words', *names), map(int, row[1:]))) for row in rows}
-    empty = dict.fromkeys(('genomes', 'unknown_words', *names), 0)
-    new, old = parts.get(True, empty), parts.get(False, empty)
-    return {'new': new, 'before': old}
+        new = connection.execute(query + 'm.first_seen_snapshot_id = %(snapshot)s', {'snapshot': snapshot_id}).fetchone()
+        old = connection.execute(query + 'm.first_seen_snapshot_id <> %(snapshot)s AND abs(hashtext(i.assembly_accession)::bigint) %% %(one_in)s = 0', {'snapshot': snapshot_id, 'one_in': one_in}).fetchone()
+        total = connection.execute('SELECT COUNT(*) FROM bacterial_inventory_membership WHERE snapshot_id = %s', (snapshot_id,)).fetchone()[0]
+    return {'new': dict(zip(keys, map(int, new))), 'before': dict(zip(keys, map(int, old))), 'total': int(total)}
 
 
 def queue_inventory_task(requested_by: str | None = None, *, continue_after: bool = False) -> tuple[str | None, str | None]:

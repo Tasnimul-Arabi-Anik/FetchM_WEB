@@ -262,7 +262,7 @@ class SummaryTests(unittest.TestCase):
     def test_a_sudden_fall_is_pointed_out(self):
         before = {"genomes": 3_800_000, "unknown_words": 0, "country": 3_400_000, "host": 2_000_000, "source": 3_000_000, "year": 3_000_000}
         new = {"genomes": 100_000, "unknown_words": 900, "country": 20_000, "host": 50_000, "source": 80_000, "year": 80_000}
-        with patch.object(store, "new_genome_labels", return_value={"new": new, "before": before}):
+        with patch.object(store, "new_genome_labels", return_value={"new": new, "before": before, "total": 3_900_000}):
             text = "\n".join(app.refresh_summary_lines("s"))
         self.assertIn("3,900,000 genomes; 100,000 are new", text)
         self.assertIn("- country: 20% (89%)", text)
@@ -417,8 +417,8 @@ class WholeStoryTests(unittest.TestCase):
         self.assertEqual({item["snapshot_id"]: item["members"] for item in store.snapshot_sizes()}, {lists[0]: 0, lists[1]: 4, lists[2]: 5})
         self.assertEqual(self.ask("SELECT assembly_accession, standardized_payload FROM assembly_standardization ORDER BY 1"), labels)
         self.assertEqual(self.ask("SELECT COUNT(*) FROM assembly_master")[0][0], 5)
-        numbers = store.new_genome_labels(lists[2])
-        self.assertEqual((numbers["new"]["genomes"], numbers["before"]["country"]), (1, 4))
+        numbers = store.new_genome_labels(lists[2], one_in=1)
+        self.assertEqual((numbers["new"]["genomes"], numbers["before"]["country"], numbers["total"]), (1, 4, 5))
 
 
 if __name__ == "__main__":
