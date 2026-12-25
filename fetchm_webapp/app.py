@@ -20571,6 +20571,26 @@ def canonical_taxon_rows(snapshot_id: str) -> list[tuple[str, str, int]]:
     return rows
 
 
+def prepare_search() -> None:
+    """Read what the search needs, so that no visitor waits for it."""
+    snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
+    if snapshot:
+        snapshot_id = snapshot["snapshot_id"]
+        taxon_search.taxon_list(snapshot_id, lambda: canonical_taxon_rows(snapshot_id), TAXON_SYNONYMS_PATH)
+    all_genomes()
+
+
+def keep_search_ready(every_seconds: float = 60) -> None:
+    """After a start, and again when a new snapshot is active. Costs one small query a minute."""
+    while True:
+        try:
+            with app.app_context():
+                prepare_search()
+        except Exception:  # The search itself tries again and reports what is wrong.
+            app.logger.warning("The search could not be prepared", exc_info=True)
+        time.sleep(every_seconds)
+
+
 def accession_species(snapshot_id: str, accession: str) -> str:
     """The species of one genome. GCF numbers are read as their GenBank (GCA) twin."""
     from dataset_production_store import connect as connect_dataset_store

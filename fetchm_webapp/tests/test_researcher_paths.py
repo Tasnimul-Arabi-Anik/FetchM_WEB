@@ -223,6 +223,24 @@ class EverydayWordTests(PageTests):
                 [strain] = app.canonical_search_results("MG1655")
                 self.assertEqual((strain["genome_count"], strain["metadata_url"]), (1, "/explore?strain=MG1655#genomes"))
 
+    def test_the_search_is_ready_before_the_first_visitor(self):
+        rows = [("Salmonella", "genus", 3)]
+        with patch.object(app, "latest_canonical_snapshot", return_value={"snapshot_id": "ready", "release_state": "x"}), patch.object(app, "canonical_taxon_rows", return_value=rows) as read, patch.object(app.taxon_search, "_cached", None):
+            app.prepare_search()
+            app.prepare_search()
+            self.assertEqual(read.call_count, 1)
+            with app.app.test_request_context():
+                self.assertEqual([item["species_name"] for item in app.canonical_search_results("Salmonella")], ["Salmonella"])
+            self.assertEqual(read.call_count, 1)
+
+    def test_a_failure_does_not_stop_the_preparation(self):
+        class Stop(Exception):
+            pass
+        with patch.object(app, "prepare_search", side_effect=[RuntimeError("database is starting"), None]) as prepare, patch.object(app.time, "sleep", side_effect=[None, Stop]), self.assertLogs(app.app.logger, "WARNING"):
+            with self.assertRaises(Stop):
+                app.keep_search_ready()
+        self.assertEqual(prepare.call_count, 2)
+
 
 class SerotypeTests(unittest.TestCase):
     def test_from_the_organism_name(self):
