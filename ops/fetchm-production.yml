@@ -3,17 +3,17 @@
 # catalogue that was replaced in May 2026; they do not start unless the profile "old-catalogue" is asked for.
 services:
   fetchm-root-inventory-worker:
-    image: fetchm-reliability:f95cc1a
+    image: fetchm-reliability:4e10b57
     environment:
-      FETCHM_WEBAPP_GIT_COMMIT: "f95cc1a53f8f755c32154df1a0256f6444842261"
+      FETCHM_WEBAPP_GIT_COMMIT: "4e10b57001b8ed34cb0a5650cce4d6d7e732d1b7"
   fetchm-web:
-    image: fetchm-reliability:f95cc1a
+    image: fetchm-reliability:4e10b57
     environment:
-      FETCHM_WEBAPP_GIT_COMMIT: "f95cc1a53f8f755c32154df1a0256f6444842261"
+      FETCHM_WEBAPP_GIT_COMMIT: "4e10b57001b8ed34cb0a5650cce4d6d7e732d1b7"
   fetchm-insights-worker:
-    image: fetchm-reliability:f95cc1a
+    image: fetchm-reliability:4e10b57
     environment:
-      FETCHM_WEBAPP_GIT_COMMIT: "f95cc1a53f8f755c32154df1a0256f6444842261"
+      FETCHM_WEBAPP_GIT_COMMIT: "4e10b57001b8ed34cb0a5650cce4d6d7e732d1b7"
   fetchm-worker:
     profiles: ["old-catalogue"]
   fetchm-worker-2:
@@ -91,13 +91,13 @@ services:
   fetchm-standardization-worker-16:
     profiles: ["old-catalogue"]
   fetchm-job-worker:
-    image: fetchm-reliability:f95cc1a
+    image: fetchm-reliability:4e10b57
     environment:
-      FETCHM_WEBAPP_GIT_COMMIT: "f95cc1a53f8f755c32154df1a0256f6444842261"
+      FETCHM_WEBAPP_GIT_COMMIT: "4e10b57001b8ed34cb0a5650cce4d6d7e732d1b7"
   fetchm-job-worker-2:
-    image: fetchm-reliability:f95cc1a
+    image: fetchm-reliability:4e10b57
     environment:
-      FETCHM_WEBAPP_GIT_COMMIT: "f95cc1a53f8f755c32154df1a0256f6444842261"
+      FETCHM_WEBAPP_GIT_COMMIT: "4e10b57001b8ed34cb0a5650cce4d6d7e732d1b7"
   fetchm-job-worker-3:
     profiles: ["old-catalogue"]
   fetchm-job-worker-4:

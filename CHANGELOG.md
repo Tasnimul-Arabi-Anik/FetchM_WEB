@@ -4,6 +4,14 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-25, morning: the whole search box in the first screen
+
+Code `4e10b57`, live since 06:42. The labels do not change (rule version `sha256:5406b28af5cd7ef5`).
+
+- Home page: the question and the introduction stand beside the dials, so the search box and its examples fit in the first screen of a small laptop.
+- The feedback link stays readable under the mouse, and its form comes into view when it opens.
+- Status page: "Scientific QA: warning" is now "Automatic data checks: passed", with a sentence that an AI checked the labels and no independent person has done so yet. Any other failed check still shows a warning.
+
 ## 2026-12-25, morning: home page with three dials
 
 Code `f95cc1a`, live since 06:34. The labels do not change (rule version `sha256:5406b28af5cd7ef5`). The three numbers of the home page became dials beside the headline: each ring has 60 marks and shows a share of all genomes
