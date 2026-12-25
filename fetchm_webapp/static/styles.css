@@ -3393,9 +3393,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Home */
 .home-page { display: grid; gap: 1.6rem; }
-.home-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.1rem 2.5rem; padding: .9rem 0 0; }
-.home-intro h1 { margin: 0; text-wrap: balance; font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.08; letter-spacing: -0.035em; }
-.home-intro p { grid-column: 1 / -1; margin: 0; font-size: 1.08rem; line-height: 1.6; color: var(--ink-soft); }
+.home-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.1rem 3rem; padding: .3rem 0 0; }
+.home-intro h1 { margin: 0; text-wrap: balance; font-size: clamp(2.1rem, 3.7vw, 3.2rem); line-height: 1.08; letter-spacing: -0.035em; }
+.home-intro p { margin: .8rem 0 0; max-width: 68ch; font-size: 1.05rem; line-height: 1.5; color: var(--ink-soft); }
 .home-date { color: var(--muted); white-space: nowrap; }
 .home-dials { display: grid; grid-template-columns: repeat(3, 9.6rem); gap: 1.7rem; margin: 0; padding: 0; list-style: none; }
 .home-dials a { display: grid; justify-items: center; text-align: center; border-radius: 18px; text-decoration: none; color: var(--ink); }
@@ -3412,10 +3412,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes dial-sweep { from { stroke-dasharray: 0 60; } }
 @media (prefers-reduced-motion: reduce) { .dial-sweep { animation: none; } }
 .home-page h2 { margin: 0; font-size: 1.3rem; }
-.home-search { display: grid; gap: .8rem; }
+.home-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem 1.5rem; padding-block: 1.15rem 1.25rem; }
+.home-search > * { grid-column: 1 / -1; }
 .home-search .search-shell { width: 100%; }
 .home-search input[role="combobox"] { min-height: 62px; padding: 14px 20px 14px 58px; border-radius: 16px; font-size: 1.1rem; background: #fff; border: 1.5px solid var(--line-strong); }
-.home-search .example-query-row { margin-block: .6rem 0; }
+.home-search .example-query-row { margin-block: .5rem 0; }
 .home-search .example-query-row > span { padding: 0 .3rem 0 0; border: 0; background: none; color: var(--muted); font-weight: 500; }
 .home-search .example-query { padding: .35rem .8rem; min-height: 36px; background: transparent; color: var(--accent-strong); }
 .home-search .example-query:hover { background: var(--accent-soft); }
@@ -3493,6 +3494,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 980px) {
   .home-intro { grid-template-columns: minmax(0, 1fr); padding-top: .6rem; }
   .home-intro h1 { max-width: none; }
+}
+
+@media (min-width: 981px) {
+  .home-page { gap: 1.2rem; }
+  .home-search > h2 { grid-column: 1; }
+  .home-search > .dashboard-links { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
 }
 
 @media (max-width: 920px) {

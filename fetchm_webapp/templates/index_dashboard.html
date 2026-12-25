@@ -2,7 +2,10 @@
 {% block content %}
 <main class="home-page">
   <header class="home-intro">
-    <h1>Where do bacterial genomes come from?</h1>
+    <div class="home-question">
+      <h1>Where do bacterial genomes come from?</h1>
+      <p>Submitters describe host, sample, place, date and disease in thousands of different ways. FetchM turns that text into one vocabulary for {% if home_metrics.genome_total %}{{ "{:,}".format(home_metrics.genome_total) }}{% else %}all{% endif %} bacterial genomes in NCBI GenBank, and keeps the original beside it.{% if data_date %} <span class="home-date">Data as of {{ data_date }}.</span>{% endif %}</p>
+    </div>
     <ul class="home-dials" aria-label="What FetchM covers">
       {% for dial in dials %}
       <li><a href="{{ dial.url }}"{% if dial.names %} title="{{ dial.names|join(', ') }}"{% endif %}>
@@ -19,7 +22,6 @@
       </a></li>
       {% endfor %}
     </ul>
-    <p>Submitters describe host, sample, place, date and disease in thousands of different ways. FetchM turns that text into one vocabulary for {% if home_metrics.genome_total %}{{ "{:,}".format(home_metrics.genome_total) }}{% else %}all{% endif %} bacterial genomes in NCBI GenBank, and keeps the original beside it.{% if data_date %} <span class="home-date">Data as of {{ data_date }}.</span>{% endif %}</p>
   </header>
 
   <section class="panel home-search">
