@@ -71,8 +71,8 @@ class SelectionTests(unittest.TestCase):
     def test_a_word_means_the_same_in_a_small_set(self):
         """A visitor's report: "wound" left out "wound/lesion swab" in all countries and found it in one."""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        table = [["Assembly Accession", "Country", "Sample_Type_SD"], ["GCA_000000001.1", "India", "wound"], ["GCA_000000002.1", "Bangladesh", "wound/lesion swab"],
-                 ["GCA_000000003.1", "Bangladesh", "blood"], ["GCA_000000004.1", "Guinea", "wound"], ["GCA_000000005.1", "Equatorial Guinea", "blood"]]
+        table = [["Assembly Accession", "Country", "Sample_Type_SD"], ["GCA_000000001.1", "India", "wound/lesion specimen"], ["GCA_000000002.1", "Bangladesh", "wound/lesion swab"],
+                 ["GCA_000000003.1", "Bangladesh", "blood"], ["GCA_000000004.1", "Guinea", "wound/lesion specimen"], ["GCA_000000005.1", "Equatorial Guinea", "blood"]]
         indexes = {}
         for name, rows in {"all": table, "Bangladesh": [row for row in table if row[1] in {"Country", "Bangladesh"}]}.items():
             with (folder / f"{name}.csv").open("w", encoding="utf-8", newline="") as handle:
@@ -80,10 +80,11 @@ class SelectionTests(unittest.TestCase):
             report_explore.build(folder / f"{name}.csv", folder / name)
             indexes[name] = report_explore.load(folder / name)
         def found(name, *args):
-            selection = report_explore.read_selection(MultiDict(args), indexes[name], everything=indexes["all"])
+            meaning = lambda key, text: {"wound": "wound/lesion specimen", "sore": "wound/lesion specimen"}.get(text, "")
+            selection = report_explore.read_selection(MultiDict(args), indexes[name], meaning=meaning, everything=indexes["all"])
             return [bytes(indexes[name].accession[row]).decode()[:15] for row in np.flatnonzero(report_explore.matching(indexes[name], selection))]
         self.assertEqual(found("all", ("f_sample", "wound")), ["GCA_000000001.1", "GCA_000000002.1", "GCA_000000004.1"])
-        for typed in ("wound", "=wound", "swab", "Wound/Lesion swab", "~woun", "blood", "!wound"):
+        for typed in ("wound", "=wound/lesion swab", "sore", "swab", "Wound/Lesion swab", "~woun", "blood", "!wound"):
             self.assertEqual(found("Bangladesh", ("f_sample", typed)), found("all", ("f_sample", typed), ("f_country", "Bangladesh")), typed)
         self.assertEqual(found("all", ("f_country", "Guinea")), ["GCA_000000004.1"])
 

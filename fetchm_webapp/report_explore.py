@@ -350,6 +350,8 @@ def read_selection(args: Mapping[str, Any], index: Index, list_id: str = "", lis
             elif label := label_named(field.key, wanted):
                 # Typed text may differ in capitals from the label.
                 wanted = label
+            elif field.key in WORD_FIELDS and not wanted.startswith(CONTAINS) and any(source.family(field.key, wanted) for source in (index, everything) if source is not None and field.key in source.labels):
+                pass  # The word stands in some labels, and all of those are meant.
             elif meaning is not None and not wanted.startswith(CONTAINS):
                 label = label_named(field.key, meaning(field.key, wanted))
                 if label:
