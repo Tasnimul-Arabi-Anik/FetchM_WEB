@@ -106,6 +106,23 @@ class AlertTests(unittest.TestCase):
         with patch.object(app, "get_setting", return_value="a@b.org, bad;c@d.edu"):
             self.assertEqual(app.alert_addresses(), ["a@b.org", "c@d.edu"])
 
+    def test_the_button_for_a_test_message(self):
+        sent, saved = [], {"alert_emails": "a@b.org"}
+        app.app.config["TESTING"] = True
+        with patch.object(app, "require_admin"), patch.object(app, "load_current_user", create=True), patch.object(app, "get_setting", side_effect=lambda key, default="", db=None: saved.get(key, default)), \
+                patch.object(app, "mail_is_configured", return_value=True), patch.object(app, "send_email", side_effect=lambda *a: sent.append(a)), patch.object(app, "flash") as flash, \
+                patch.object(app, "validate_csrf", create=True), app.app.test_request_context("/admin/alerts/test", method="POST"):
+            self.assertEqual(app.admin_test_alert().status_code, 302)
+            self.assertEqual((sent[0][0], sent[0][1]), ("a@b.org", "FetchM: test message"))
+            saved["alert_emails"] = ""
+            app.admin_test_alert()
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Save an e-mail address first", flash.call_args[0][0])
+
+    def test_the_settings_form_offers_the_address(self):
+        page = (Path(app.__file__).parent / "templates" / "admin_overview_v2.html").read_text(encoding="utf-8")
+        self.assertIn('name="alert_emails"', page)
+
     def test_an_unreachable_database_is_reported(self):
         with app.app.app_context(), patch.object(app, "refresh_status", side_effect=OSError("connection refused")), patch.object(app, "alert_addresses", return_value=["a@b.org"]), \
                 patch.object(app, "mail_is_configured", return_value=True), patch.object(app, "present_problems", return_value={"refresh": "x"}), patch.object(app, "DATA_DIR", self.path.parent), \
