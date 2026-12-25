@@ -135,7 +135,7 @@ PUBLIC_ENDPOINTS = {
     "forgot_password",
     "reset_password",
     "healthz",
-    "robots",
+    "robots", "favicon",
     "plotly_js",
     "static",
     "index",
@@ -28246,6 +28246,12 @@ Disallow: /metadata-analysis/
 def robots() -> Any:
     """Search engines may read the pages, but not start work or collect tables."""
     return app.response_class(ROBOTS, mimetype="text/plain")
+
+
+@app.route("/favicon.ico")
+def favicon() -> Any:
+    """Some browsers ask for the tab icon here, whatever the page says."""
+    return send_from_directory(app.static_folder, "favicon.svg", mimetype="image/svg+xml", max_age=86400)
 
 
 @app.route("/healthz")

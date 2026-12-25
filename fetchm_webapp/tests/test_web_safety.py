@@ -101,6 +101,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn("object-src 'none'", answer.headers["Content-Security-Policy"])
         self.assertEqual(answer.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("Disallow: /explore/", self.client.get("/robots.txt").data.decode())
+        self.assertEqual(self.client.get("/favicon.ico").mimetype, "image/svg+xml")
         self.register()
         self.assertIn("no-store", self.client.get("/jobs").headers["Cache-Control"])
 
