@@ -4,11 +4,11 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Prepared 2026-12-25: `2026.12-taxonomy-serotypes-and-dates-v5`
+## 2026-12-25, morning: `2026.12-taxonomy-serotypes-and-dates-v5`
 
-Not live until its date is added here.
+Code `ea7a9e2`, live since 08:43, applied to snapshot `20261221T180038Z_genbank_bacteria_root`. The number of the label rules stays `sha256:5406b28af5cd7ef5`, because no rule table changed; name the version above when you cite the labels.
 
-- **Taxonomy.** 1,325,662 genomes of the first inventory were stored without an NCBI number, so they had a genus and species but no phylum, class, order or family. Their exact organism name gives the number back for all but 314. Genomes with a phylum: 2,360,038 before, 3,690,000 after. NCBI's taxonomy files are now refreshed before each placement.
+- **Taxonomy.** 1,325,662 genomes of the first inventory were stored without an NCBI number, so they had a genus and species but no phylum, class, order or family. Their exact organism name gives the number back for all but 314. Genomes with a phylum: 2,360,038 before, 3,691,217 after. NCBI's taxonomy files are now refreshed before each placement.
 - **Serovars are not species.** A serovar name with brackets was counted as a species of its own (35 Salmonella labels with 8,466 genomes). All count under their species now.
 - **Serotype.** New columns `Serotype_SD`, `Serotype_SD_Method` and `Submitted Serotype`, filled for about 433,600 genomes from the organism name or the submitted serotype. It is not predicted from the sequence. Lists, sequence types and notes stay blank.
 - **Date ranges.** "1900/2015" was read as the year 1900. A range over more than five years has no collection year now; a shorter one keeps its first year and is marked as a range.
