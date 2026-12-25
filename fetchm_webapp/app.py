@@ -6655,6 +6655,7 @@ COLLECTION_DATE_FALSE_POSITIVE_PATTERN = re.compile(
     r"data\s+agreement)\b",
     re.IGNORECASE,
 )
+YEAR_SPAN_PATTERN = re.compile(r"\b((?:19|20)\d{2})(?:[-/]\d{2}){0,2}\s*(?:-|\u2013|/|to|and)\s*((?:19|20)\d{2})\b", re.IGNORECASE)
 REVIEWED_COLLECTION_DATE_VALUES: dict[str, str] = {}
 
 
@@ -6706,6 +6707,8 @@ def extract_year_from_collection_text(value: Any, require_context: bool = True) 
         current_year = datetime.now(timezone.utc).year
         if not (1900 <= int(year) <= current_year):
             continue
+        if any(span.start() <= match.start() < span.end() and abs(int(span[2]) - int(span[1])) > 5 for span in YEAR_SPAN_PATTERN.finditer(compact)):
+            continue  # "collection 1984-2015" names no year.
         window = compact[max(0, match.start() - 80) : match.end() + 80]
         before = compact[max(0, match.start() - 80) : match.start()]
         after = compact[match.end() : match.end() + 80]

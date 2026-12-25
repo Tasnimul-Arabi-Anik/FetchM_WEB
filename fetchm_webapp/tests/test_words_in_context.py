@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import ensure_managed_metadata_schema
+from app import ensure_managed_metadata_schema, extract_year_from_collection_text
 from everyday_words import corrected_label
 from host_names import not_this_host
 from sample_material import material, words
@@ -96,6 +96,12 @@ class WordsInContext(unittest.TestCase):
             again = ensure_managed_metadata_schema(dict(first))
             for column in ("Isolation_Source_SD", "Source_Category_SD", "Sample_Type_SD", "Host_SD"):
                 self.assertEqual(first[column], again[column], (text, column))
+
+    def test_a_collection_over_many_years_names_no_year(self):
+        self.assertIsNone(extract_year_from_collection_text("strains from the Reference Lab collection 1984-2015"))
+        self.assertIsNone(extract_year_from_collection_text("collected 2015/2023"))
+        self.assertEqual("2011", extract_year_from_collection_text("collected 2011-2013")[0])
+        self.assertEqual("2014", extract_year_from_collection_text("isolated in 2014 in Dhaka")[0])
 
     def test_an_older_file_of_submitted_details_does_not_remove_the_serotype(self):
         stored = {"Assembly Accession": "GCA_1", "Submitted Serotype": "Enteritidis", "Isolation Source": "crop"}
