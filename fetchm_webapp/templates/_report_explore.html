@@ -124,7 +124,7 @@
       </label>
       <noscript><button type="submit">Count</button></noscript>
       <a class="counts-link" href="{{ explore.counts_url }}">Download all counts</a>
-      <span class="plot-note">Choose a row to filter by it.{% if explore.labels > explore.shown_labels %} The {{ explore.shown_labels }} most {{ "recent" if explore.selection.count_by == "year" else "common" }} of {{ n(explore.labels) }} are shown.{% endif %}</span>
+      {% if not explore.cross %}<span class="plot-note">Choose a row to filter by it.{% if explore.labels > explore.shown_labels %} The {{ explore.shown_labels }} most {{ "recent" if explore.selection.count_by == "year" else "common" }} of {{ n(explore.labels) }} are shown.{% endif %}</span>{% endif %}
     </form>
     {% if explore.cross %}
     <div class="genome-table cross-table" tabindex="0" role="region" aria-label="Genomes by two fields, scrollable table">
@@ -133,7 +133,7 @@
         <tbody>{% for label, cells, total in explore.cross.rows %}<tr><th scope="row">{{ label }}</th>{% for value in cells %}<td style="--share: {{ '%.3f'|format((value / explore.cross.largest) ** 0.5) }}">{{ n(value) if value else "" }}</td>{% endfor %}<td class="is-sum">{{ n(total) }}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
-    {% if explore.cross.more_rows or explore.cross.more_columns %}<p class="plot-note">The most common are shown. The download holds {{ n(explore.cross.more_rows) }} more rows and {{ n(explore.cross.more_columns) }} more columns.</p>{% endif %}
+    {% if explore.cross.more_rows or explore.cross.more_columns %}<p class="plot-note">The most common are shown. "Download all counts" also has {% if explore.cross.more_rows %}{{ n(explore.cross.more_rows) }} more rows{% endif %}{% if explore.cross.more_rows and explore.cross.more_columns %} and {% endif %}{% if explore.cross.more_columns %}{{ n(explore.cross.more_columns) }} more columns{% endif %}.</p>{% endif %}
     {% else %}
     <ol class="count-list">
       {% for row in explore.counts %}

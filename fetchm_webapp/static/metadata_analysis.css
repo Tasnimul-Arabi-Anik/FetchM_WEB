@@ -150,6 +150,7 @@
 .count-list .leave-out { font-size: .82rem; color: var(--muted); text-align: right; }
 .counts-link { color: var(--accent-strong); font-size: .92rem; font-weight: 600; text-underline-offset: .2em; }
 .cross-table td { background: color-mix(in srgb, var(--accent-soft) calc(var(--share, 0) * 100%), transparent); text-align: right; font-variant-numeric: tabular-nums; }
+.cross-table thead th { text-align: right; }
 .cross-table .is-sum { font-weight: 650; }
 .methods-text { max-width: 80ch; line-height: 1.6; overflow-wrap: anywhere; }
 .count-list b, .count-list small { text-align: right; font-weight: 600; }

@@ -27602,7 +27602,7 @@ def forgot_password() -> Any:
             record_audit_event("auth.password_reset_unknown_identifier")
         else:
             token = create_reset_token(int(user["id"]))
-            reset_url = url_for("reset_password", token=token, _external=True)
+            reset_url = public_site_address() + url_for("reset_password", token=token)
             try:
                 send_reset_email(str(user["email"]), str(user["username"]), reset_url)
                 record_audit_event("auth.password_reset_requested", target_type="user", target_id=str(user["id"]))
@@ -31007,9 +31007,15 @@ def explore_value_text(value: str) -> str:
 CROSS_ROWS, CROSS_COLUMNS = 15, 8
 
 
+def public_site_address() -> str:
+    """The site's own address. The tunnel speaks plain HTTP to us, although visitors come over HTTPS."""
+    scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else request.scheme
+    return f"{scheme}://{request.host}"
+
+
 def explore_link(page_address: Callable[..., str], selection: report_explore.Selection) -> str:
     """The full address of a selection, for a paper or a colleague."""
-    return request.host_url.rstrip("/") + page_address(**selection.query(by=None, page=None, **{"with": None}))
+    return public_site_address() + page_address(**selection.query(by=None, page=None, **{"with": None}))
 
 
 def explore_methods_text(target: Any, matched: int, chips: list[dict[str, Any]], link: str) -> str:
