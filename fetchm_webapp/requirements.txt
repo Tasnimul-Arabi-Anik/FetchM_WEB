@@ -16,3 +16,6 @@ numpy>=1.26.0
 rapidfuzz>=3.9
 
 psycopg[binary]>=3.2
+# Used by the chart libraries; earlier versions have known weaknesses.
+pillow>=13.0
+lxml>=6.1.1
