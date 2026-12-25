@@ -260,6 +260,7 @@ def core_histogram(values: Any, *, title: str, x_title: str, color: str) -> go.F
                 hovertemplate=f"{x_title}: {word} {rounded:,}<br>Genomes: %{{y:,}}<extra></extra>",
             ))
             figure.add_annotation(x=place, y=0, yshift=-30, showarrow=False, text=f"{word} {short}", font={"size": 11, "color": MUTED})
+    figure.update_yaxes(range=[0, max(figure.data[0].y) * 1.08])
     return figure
 
 

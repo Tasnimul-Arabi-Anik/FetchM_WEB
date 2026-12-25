@@ -95,6 +95,7 @@
 .filter-grid label:not(.chosen-value), .filter-grid legend { font-size: .9rem; font-weight: 600; color: var(--ink-soft); gap: .35rem; }
 .filter-grid input:not([type=checkbox]), .filter-grid select { width: 100%; padding: .6rem .75rem; min-width: 0; }
 .filter-grid .year-range { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0; padding: 0; border: 0; border-radius: 0; }
+.filter-grid .random-set { grid-template-columns: 4.6rem 1fr; }
 .filter-grid .year-range legend { padding: 0 0 .35rem; }
 .filter-field { display: grid; gap: .35rem; align-content: start; }
 .filter-field .chosen-value { display: flex; align-items: flex-start; gap: .45rem; padding: .3rem .55rem; border-radius: 9px; background: var(--accent-soft); color: var(--accent-strong); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
