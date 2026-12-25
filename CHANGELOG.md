@@ -4,9 +4,12 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Prepared, not live yet: country from coordinates
+## 2026-12-26, night: `2026.12-country-from-coordinates-v7`
+
+Rule version `sha256:de6ba902030853ce`. 71,276 of 3,832,506 genomes get a country or a sea. No other label changes.
 
 - **Country or sea from the submitted coordinates**, only when the record names no place at all. A named place always wins. Land and up to 2 km off the coast gives the country; farther out it gives the sea. Disputed areas, 0/0 and unclear text give nothing.
+- 18,217 genomes get a country and 53,059 a sea. Where a record gives both a country and coordinates on land, they agree for 97.0% of 1,119,114 genomes (98.4% when Hong Kong and China, Svalbard and Norway, the Virgin Islands and the United States count as the same).
 - The new column `Country_Source` names the field the country came from.
 - Maps: Natural Earth (public domain), `tools/build_place_shapes.py`.
 
