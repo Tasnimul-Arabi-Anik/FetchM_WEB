@@ -20405,6 +20405,8 @@ def canonical_taxon_url(rank: str, name: str, section: str | None = None, *, cou
 
 # Raise this when a stored report needs new charts or files, so older ones are made again.
 CANONICAL_REPORT_LAYOUT = 3
+# The same for the table of all genomes: 4 GB, so only when its columns or their content changed within a snapshot.
+ALL_GENOMES_LAYOUT = 2
 
 
 def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: str, name: str, include_provisional: bool = True, *, country: str = "") -> str:
@@ -20415,7 +20417,7 @@ def canonical_report_cache_key(snapshot_id: str, rule_fingerprint: str, rank: st
             "rank": rank,
             "name": normalize_species_name(name),
             "include_provisional": bool(include_provisional),
-            **({"layout": CANONICAL_REPORT_LAYOUT} if rank != "domain" else {}),
+            "layout": CANONICAL_REPORT_LAYOUT if rank != "domain" else ALL_GENOMES_LAYOUT,
             **({"country": country.casefold()} if country else {}),
         },
         sort_keys=True,
