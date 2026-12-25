@@ -117,6 +117,7 @@ def main() -> int:
     args.folder.mkdir(parents=True, exist_ok=True)
     listing = args.folder / f"{args.snapshot_id}_part{args.part % args.parts:02d}of{args.parts}{'_trial' if args.dry_run else ''}.csv.gz"
     with ThreadPoolExecutor(min(10, 2 * len(keys)) if keys[0] else 2) as requests, ProcessPoolExecutor(max(1, min(32, args.workers))) as labellers, gzip.open(f"{listing}.part", "wt", encoding="utf-8", newline="") as handle:
+        list(labellers.map(str, range(1)))  # The labelling processes start before the first request thread; forking later can hang.
         table = csv.writer(handle)
         table.writerow(["Assembly Accession", "Field", "Before", "After"])
         for start in range(0, len(accessions), BLOCK):
