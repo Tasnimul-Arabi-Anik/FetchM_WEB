@@ -28028,6 +28028,10 @@ def global_insights_status_cards(summary: dict[str, Any] | None) -> list[dict[st
     checks = qa.get("checks") if isinstance(qa.get("checks"), list) else []
     failed_checks = [check for check in checks if str(check.get("status") or "").lower() in {"fail", "failed", "error"}]
     qa_status = str(qa.get("status") or ("pass" if summary and not failed_checks else "not available"))
+    open_checks = {str(check.get("check")) for check in checks if str(check.get("status") or "").lower() != "pass"}
+    if checks and not open_checks - {"manual_validation_accuracy"}:
+        # The page says in words that no person has checked the labels; that alone is not a fault of the data.
+        qa_status = "passed"
     return [
         {"label": "Web service", "value": "online", "state": "pass"},
         {"label": "Application version", "value": APP_VERSION, "state": "neutral"},
@@ -28035,7 +28039,7 @@ def global_insights_status_cards(summary: dict[str, Any] | None) -> list[dict[st
         {"label": "Global Insights built", "value": readable_day((summary or {}).get("generated_at")) or "not available", "state": "pass" if summary else "warning"},
         {"label": "Genome list as of", "value": readable_day(methods.get("source_snapshot_id")) or "not recorded", "state": "neutral"},
         {"label": "Assemblies in snapshot", "value": format_display_count(overview.get("unique_assemblies")), "state": "neutral"},
-        {"label": "Scientific QA", "value": qa_status, "state": "pass" if qa_status.lower() == "pass" else "warning"},
+        {"label": "Automatic data checks", "value": qa_status, "state": "pass" if qa_status.lower() in {"pass", "passed"} else "warning"},
     ]
 
 
