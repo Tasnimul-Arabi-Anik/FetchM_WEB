@@ -155,7 +155,7 @@
         getSelection().selectAllChildren(source);
         button.textContent = "Press Ctrl+C";
       }
-      setTimeout(() => { button.textContent = "Copy commands"; }, 2500);
+      setTimeout(() => { button.textContent = button.dataset.copyLabel || "Copy commands"; }, 2500);
     });
   }
   // Genome only, or with proteins, genes and annotation too.

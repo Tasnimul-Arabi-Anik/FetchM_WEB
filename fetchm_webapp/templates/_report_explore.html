@@ -21,6 +21,7 @@
     {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
     {% if explore.selection.list_id %}<input type="hidden" name="list" value="{{ explore.selection.list_id }}">{% endif %}
     <input type="hidden" name="by" value="{{ explore.selection.count_by }}">
+    {% if explore.selection.cross %}<input type="hidden" name="with" value="{{ explore.selection.cross }}">{% endif %}
     {% for key, values in explore.selection.filters.items() if key not in explore.options %}{% for value in values %}<input type="hidden" name="f_{{ key }}" value="{{ value }}">{% endfor %}{% endfor %}
     <div class="filter-grid">
       {% for field in explore.main_fields %}{{ filter_field(field) }}{% endfor %}
@@ -31,9 +32,12 @@
       </fieldset>
     </div>
     <details class="more-filters" {% if explore.more_open %}open{% endif %}>
-      <summary>More filters: {% for field in explore.more_fields[:4] %}{{ field.label|lower }}, {% endfor %}random set</summary>
+      <summary>More filters: {% for field in explore.more_fields[:4] %}{{ field.label|lower }}, {% endfor %}strain, random set</summary>
       <div class="filter-grid">
         {% for field in explore.more_fields %}{{ filter_field(field) }}{% endfor %}
+        {% if explore.extra.strain %}<div class="filter-field"><label for="f-strain">Strain name contains</label><input id="f-strain" name="strain" maxlength="100" placeholder="Any" autocomplete="off" value="{{ explore.selection.strain }}"></div>{% endif %}
+        {% if explore.extra.since %}<div class="filter-field"><label for="f-since">Released since</label><input id="f-since" name="since" type="date" value="{{ explore.selection.query().get('since', '') }}"></div>{% endif %}
+        {% if explore.extra.contigs %}<div class="filter-field"><label for="f-contigs">Contigs at most</label><input id="f-contigs" name="contigs" type="number" min="1" placeholder="Any" value="{{ explore.selection.contigs or '' }}"></div>{% endif %}
         <fieldset class="year-range random-set">
           <legend>Random set of up to</legend>
           <input type="number" name="take" min="1" max="100000" placeholder="All" aria-label="Number of genomes" value="{{ explore.selection.take or '' }}">
@@ -92,6 +96,9 @@
     {% endif %}
   </div>
 
+  {% for item in explore.read_as %}
+  <p class="plot-note" role="status">You typed “{{ item.typed }}”, which our labels call <strong>{{ item.label }}</strong>.{% if item.others %} <a href="{{ item.url }}">Show the {{ "label" if item.others == 1 else n(item.others) ~ " labels" }} with the text “{{ item.typed }}” instead</a>{% endif %}</p>
+  {% endfor %}
   {% for offer in explore.offers %}
   <div class="offer" role="status">
     {% if offer.labels %}
@@ -107,23 +114,38 @@
   {% else %}
   <div class="count-block">
     <form method="get" action="{{ request.path }}#genomes" class="count-by">
-      {% for key, value in explore.selection.query(by=None).items() %}{% for one in ([value] if value is string or value is number else value) %}<input type="hidden" name="{{ key }}" value="{{ one }}">{% endfor %}{% endfor %}
+      {% for key, value in explore.selection.query(**{"by": None, "with": None}).items() %}{% for one in ([value] if value is string or value is number else value) %}<input type="hidden" name="{{ key }}" value="{{ one }}">{% endfor %}{% endfor %}
       {% if metadata_target.country %}<input type="hidden" name="country" value="{{ metadata_target.country }}">{% endif %}
       <label>Count by
         <select name="by" data-submit>{% for key, label in explore.count_fields %}<option value="{{ key }}" {% if key == explore.selection.count_by %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
       </label>
+      <label>and
+        <select name="with" data-submit><option value="">nothing else</option>{% for key, label in explore.count_fields if key != explore.selection.count_by %}<option value="{{ key }}" {% if key == explore.selection.cross %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
       <noscript><button type="submit">Count</button></noscript>
+      <a class="counts-link" href="{{ explore.counts_url }}">Download all counts</a>
       <span class="plot-note">Choose a row to filter by it.{% if explore.labels > explore.shown_labels %} The {{ explore.shown_labels }} most {{ "recent" if explore.selection.count_by == "year" else "common" }} of {{ n(explore.labels) }} are shown.{% endif %}</span>
     </form>
+    {% if explore.cross %}
+    <div class="genome-table cross-table" tabindex="0" role="region" aria-label="Genomes by two fields, scrollable table">
+      <table>
+        <thead><tr><th scope="col"></th>{% for label in explore.cross.columns %}<th scope="col">{{ label }}</th>{% endfor %}<th scope="col">All</th></tr></thead>
+        <tbody>{% for label, cells, total in explore.cross.rows %}<tr><th scope="row">{{ label }}</th>{% for value in cells %}<td style="--share: {{ '%.3f'|format((value / explore.cross.largest) ** 0.5) }}">{{ n(value) if value else "" }}</td>{% endfor %}<td class="is-sum">{{ n(total) }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% if explore.cross.more_rows or explore.cross.more_columns %}<p class="plot-note">The most common are shown. The download holds {{ n(explore.cross.more_rows) }} more rows and {{ n(explore.cross.more_columns) }} more columns.</p>{% endif %}
+    {% else %}
     <ol class="count-list">
       {% for row in explore.counts %}
       <li>
         {% if row.url %}<a href="{{ row.url }}">{{ row.label }}</a>{% else %}<span>{{ row.label }}</span>{% endif %}
         <span class="mini-track"><i style="width: {{ '%.1f'|format(row.width) }}%"></i></span>
         <b>{{ n(row.count) }}</b><small>{{ "%.1f"|format(row.percent) }}%</small>
+        {% if row.without_url %}<a class="leave-out" href="{{ row.without_url }}" aria-label="Leave out {{ row.label }}">leave out</a>{% else %}<span></span>{% endif %}
       </li>
       {% endfor %}
     </ol>
+    {% endif %}
   </div>
 
   <div class="genome-table" tabindex="0" role="region" aria-label="Genomes, scrollable table">
@@ -148,6 +170,14 @@
   {% endif %}
 </section>
 
+{% if explore.chips and explore.matched %}
+<details class="panel method-details">
+  <summary>Cite or share this selection</summary>
+  <p class="methods-text" id="methods-text">{{ explore.methods }}</p>
+  <button type="button" class="ghost" data-copy="methods-text" data-copy-label="Copy text">Copy text</button>
+  <p class="plot-note">The address opens the same filters again. Our data is renewed about every two weeks, so keep the accession list with your results.</p>
+</details>
+{% endif %}
 {% if explore.matched %}
 {% macro size(bytes) %}{% if bytes >= 1e12 %}{{ "%.1f"|format(bytes / 1e12) }} TB{% elif bytes >= 1e10 %}{{ n((bytes / 1e9)|round) }} GB{% elif bytes >= 1e9 %}{{ "%.1f"|format(bytes / 1e9) }} GB{% elif bytes >= 1e7 %}{{ n((bytes / 1e6)|round) }} MB{% else %}{{ "%.1f"|format(bytes / 1e6) }} MB{% endif %}{% endmacro %}
 {% set seq = explore.sequences %}

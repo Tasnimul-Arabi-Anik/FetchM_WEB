@@ -21,7 +21,10 @@ from submitted_record import submitted_details
 from test_metadata_standardization_regressions import isolated_initialized_app_client
 
 HEADER = ["Assembly Accession", "Assembly BioSample Accession", "Assembly BioProject Accession", "Taxonomy Species", "Country", "Isolation_Source_SD", "Sample_Type_SD", "Sample_Type_SD_Broad",
-          "Serotype_SD", "CheckM completeness", "CheckM contamination", "Collection Date"]
+          "Serotype_SD", "CheckM completeness", "CheckM contamination", "Collection Date",
+          "Organism Infraspecific Names Strain", "Organism Name", "Assembly Release Date", "Assembly Stats Number of Contigs"]
+STRAINS = [("K-12 MG1655", "Escherichia coli str. K-12 substr. MG1655", "2001-01-31", "1"), ("missing", "Escherichia coli", "2020-05-02", "80"), ("Ty2", "Salmonella enterica", "2021-01-01", "200"),
+           ("CT18", "Salmonella enterica subsp. enterica serovar Typhi str. CT18", "2022-06-30", ""), ("", "Salmonella enterica", "", "40")]
 ROWS = [
     ("GCA_000000001.1", "SAMN01", "PRJNA1", "Escherichia coli", "India", "wastewater", "wastewater", "Water", "O157:H7", "99", "0.5", "2019"),
     ("GCA_000000002.2", "SAMN02", "PRJNA1", "Escherichia coli", "India", "hospital wastewater", "wastewater", "Water", "", "99", "6", "2020"),
@@ -35,7 +38,7 @@ def write_table(path):
     with Path(path).open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(HEADER)
-        writer.writerows(ROWS)
+        writer.writerows([*row, *more] for row, more in zip(ROWS, STRAINS))
 
 
 class SelectionTests(unittest.TestCase):
@@ -87,6 +90,30 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(self.chosen([("take", "50")])[0], [0, 1, 2, 3, 4])
         self.assertEqual(self.chosen([("take", "3"), ("per", "password")])[1].per, "")
 
+    def test_leaving_out(self):
+        self.assertEqual(self.chosen([("f_country", "!india")])[0], [2, 3, 4])
+        self.assertEqual(self.chosen([("f_country", "!India"), ("f_country", "!Kenya")])[0], [2, 3])
+        self.assertEqual(self.chosen([("f_source", "~water"), ("f_source", "!wastewater")])[0], [1, 2])
+        self.assertEqual(self.chosen([("f_source", "!not given")])[0], [0, 1, 2, 3])
+
+    def test_strain_release_and_contigs(self):
+        self.assertEqual(self.chosen([("strain", "mg1655")])[0], [0])
+        self.assertEqual(self.chosen([("strain", "MG1655 k-12")])[0], [0])
+        self.assertEqual(self.chosen([("strain", "ct18")])[0], [3])
+        self.assertEqual(self.chosen([("strain", "missing")])[0], [])
+        self.assertEqual(self.chosen([("strain", ".*")])[0], [])
+        self.assertEqual(self.chosen([("since", "2021-01-01")])[0], [2, 3])
+        self.assertEqual(self.chosen([("since", "yesterday")])[0], [0, 1, 2, 3, 4])
+        self.assertEqual(self.chosen([("contigs", "80")])[0], [0, 1, 4])
+
+    def test_two_fields_at_once(self):
+        rows, columns, table = report_explore.cross_counts(self.index, None, "country", "year")
+        self.assertEqual((rows, columns), (["India", "Bangladesh", "Kenya"], ["2021", "2020", "2019", "not given"]))
+        self.assertEqual(table.tolist(), [[0, 1, 1, 0], [0, 1, 0, 1], [1, 0, 0, 0]])
+        for first, second in (("source", "country"), ("year", "sample")):
+            _, _, table = report_explore.cross_counts(self.index, np.array([True, False, True, True, True]), first, second)
+            self.assertEqual(int(table.sum()), 4)
+
     def test_address_keeps_everything(self):
         args = [("f_country", "India"), ("f_country", "Kenya"), ("take", "2"), ("per", "country"), ("from", "2019")]
         query = self.chosen(args)[1].query()
@@ -121,14 +148,25 @@ class PageTests(unittest.TestCase):
         table = self.client.get(address.replace("/explore?", "/explore/download?") + "&columns=accessions").data.decode()
         self.assertEqual(table.split(), ["GCA_000000001.1", "GCA_000000004.1", "GCA_000000005.1"])
 
+    def test_counts_cross_table_and_methods_text(self):
+        rows = self.client.get("/explore/download?columns=counts&by=country").data.decode().splitlines()
+        self.assertEqual(rows, ["Country,Genomes", "India,2", "Bangladesh,2", "Kenya,1"])
+        rows = self.client.get("/explore/download?columns=counts&by=country&with=group&f_country=!Kenya").data.decode().splitlines()
+        self.assertEqual(rows, ["Country / Sample group,Water,Blood,All", "India,2,0,2", "Bangladesh,1,1,2"])
+        page = self.client.get("/explore?by=country&with=group&f_country=!Kenya&since=2020-01-01").data.decode()
+        self.assertIn("cross-table", page)
+        self.assertIn("Country: not Kenya", page)
+        self.assertRegex(page, r"3 genome assemblies of all bacteria were selected with FetchM Web .*Country: not Kenya; Released: 1 January 2020 or later")
+
     def test_empty_unknown_and_old_lists(self):
         self.assertIn("/explore#my-list", self.post("nothing here").headers["Location"])
-        for name in ("0" * 20, "../../etc/passwd"):
+        for name in ("0" * 20, "../../etc/passwd", "GCA_"):
             self.assertEqual(self.client.get("/explore", query_string={"list": name}).status_code, 410)
-        address = self.post("GCA_000000001.1").headers["Location"].split("#")[0]
+        many = " ".join(f"GCA_{number:09d}.1" for number in range(1, 40))
+        address = self.post(many).headers["Location"].split("#")[0]
         [kept] = self.lists.glob("*.txt")
         os.utime(kept, (0, 0))
-        self.post("GCA_000000002.1")
+        self.post(many + " GCA_000000777.1")
         self.assertEqual(self.client.get(address).status_code, 410)
 
     def test_tables_leave_room_for_pages(self):
@@ -153,6 +191,37 @@ class PageTests(unittest.TestCase):
         self.assertEqual(page.count('class="chosen-value"'), 3)
         self.assertNotIn("<b></", page)
         self.assertNotIn('value="<b>"', page)
+
+
+class EverydayWordTests(PageTests):
+    def test_everyday_words_become_labels(self):
+        for field, word, label in (("country", "UK", "United Kingdom"), ("country", "usa", "United States"), ("country", "Holland", "Netherlands"), ("host", "cow", "Bos taurus"),
+                                   ("sample", "csf", "cerebrospinal fluid"), ("disease", "UTI", "urinary tract infection"), ("genome_type", "MAG", "metagenome-assembled genome"), ("serotype", "x", "")):
+            self.assertEqual(app.typed_meaning(field, word), label, word)
+
+    def test_the_page_says_how_a_word_was_read(self):
+        with patch.object(app, "typed_meaning", side_effect=lambda field, text: {"desh": "Bangladesh"}.get(text, "")):
+            page = self.client.get("/explore?f_country=desh").data.decode()
+            self.assertIn("2 of 5 genomes", page)
+            self.assertIn("which our labels call <strong>Bangladesh</strong>", page)
+            self.assertEqual(self.client.get("/explore/download?f_country=desh&columns=accessions").data.decode().split(), ["GCA_000000003.1", "GCA_000000004.1"])
+
+    def test_short_lists_stand_in_the_address(self):
+        self.assertIn("2 of 5 genomes", self.client.get("/explore?list=PRJEB2").data.decode())
+        self.assertIn("list=GCA_000000001.1", self.post("GCA_000000001.1").headers["Location"])
+        self.assertFalse(self.lists.exists())
+
+    def test_search_finds_serotypes_samples_and_projects(self):
+        with app.app.test_request_context():
+            [typhi] = app.other_search_results("typhi")
+            [project] = app.other_search_results("prjna1")
+            self.assertEqual((typhi["genome_count"], typhi["metadata_url"]), (2, "/explore?f_serotype=Typhi#genomes"))
+            self.assertEqual((project["genome_count"], project["note"], project["rank_label"]), (2, "Escherichia coli", "BioProject"))
+            self.assertEqual(app.other_search_results("SAMN999999"), [])
+            with patch.object(app, "latest_canonical_snapshot", return_value={"snapshot_id": "s", "release_state": "x"}), patch.object(app.taxon_search, "taxon_list") as taxa:
+                taxa.return_value.search.return_value = []
+                [strain] = app.canonical_search_results("MG1655")
+                self.assertEqual((strain["genome_count"], strain["metadata_url"]), (1, "/explore?strain=MG1655#genomes"))
 
 
 class SerotypeTests(unittest.TestCase):

@@ -143,10 +143,15 @@
 .count-by { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
 .count-by .plot-note { margin: 0; }
 .count-list { list-style: none; margin: .8rem 0 0; padding: 0; }
-.count-list li { display: grid; grid-template-columns: minmax(8rem, 17rem) minmax(3rem, 1fr) 5.5rem 3.6rem; align-items: center; gap: .8rem; padding: .3rem 0; font-variant-numeric: tabular-nums; }
+.count-list li { display: grid; grid-template-columns: minmax(8rem, 17rem) minmax(3rem, 1fr) 5.5rem 3.6rem 4.4rem; align-items: center; gap: .8rem; padding: .3rem 0; font-variant-numeric: tabular-nums; }
 .count-list .mini-track { width: 100%; margin: 0; height: .7rem; }
 .count-list a { color: var(--accent-strong); text-decoration: none; overflow-wrap: anywhere; }
 .count-list a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.count-list .leave-out { font-size: .82rem; color: var(--muted); text-align: right; }
+.counts-link { color: var(--accent-strong); font-size: .92rem; font-weight: 600; text-underline-offset: .2em; }
+.cross-table td { background: color-mix(in srgb, var(--accent-soft) calc(var(--share, 0) * 100%), transparent); text-align: right; font-variant-numeric: tabular-nums; }
+.cross-table .is-sum { font-weight: 650; }
+.methods-text { max-width: 80ch; line-height: 1.6; overflow-wrap: anywhere; }
 .count-list b, .count-list small { text-align: right; font-weight: 600; }
 .count-list small { color: var(--muted); font-weight: 400; font-size: .88rem; }
 
@@ -162,7 +167,7 @@
   .metadata-analysis .panel { padding: 1.1rem; }
   .key-facts > div { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
   .mini-track { width: 3rem; }
-  .count-list li { grid-template-columns: minmax(0, 1fr) 4.8rem 3.2rem; gap: .2rem .6rem; }
+  .count-list li { grid-template-columns: minmax(0, 1fr) 4.8rem 3.2rem 4rem; gap: .2rem .6rem; }
   .count-list .mini-track { grid-column: 1 / -1; grid-row: 2; height: .4rem; }
   .figure-tools button { min-height: 40px; }
 }

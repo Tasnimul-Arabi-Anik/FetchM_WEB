@@ -20588,6 +20588,9 @@ def canonical_search_results(query: str, *, limit: int = 20) -> list[dict[str, A
         return []
     snapshot_id = snapshot["snapshot_id"]
     taxa = taxon_search.taxon_list(snapshot_id, lambda: canonical_taxon_rows(snapshot_id), TAXON_SYNONYMS_PATH)
+    others = other_search_results(cleaned)
+    if others and re.match(r"(?:SAM|PRJ)", cleaned, re.I):
+        return others
     if _ASSEMBLY_ACCESSION.match(cleaned):
         found = taxa.by_name.get(accession_species(snapshot_id, cleaned.upper()).lower())
         hits = [taxon_search.Hit(found, f"Species of {cleaned.upper()}")] if found else []
@@ -20607,7 +20610,37 @@ def canonical_search_results(query: str, *, limit: int = 20) -> list[dict[str, A
             "snapshot_id": snapshot_id, "data_date": snapshot_display_date(snapshot), "release_state": snapshot["release_state"],
             "taxon_label_class": label_meta["key"], "taxon_label": label_meta["label"], "taxon_label_description": label_meta["description"],
         })
-    return results
+    if not results and not others and (found := all_genomes()) is not None and re.search(r"\d", cleaned) and len(cleaned) > 3:
+        # No bacterium has such a name, so it can be a strain: "MG1655" or "ATCC 25922".
+        count = len(found[2].rows_with_strain(cleaned))
+        others = [explore_search_result(cleaned, "Strain name", count, "Genomes whose strain name holds this text", strain=cleaned)] if count else []
+    # "Derby" is a serovar and, with a typing mistake allowed, also like some species. An exact serovar comes first.
+    return (others + results)[:limit]
+
+
+def explore_search_result(name: str, kind: str, genomes: int, note: str, **address: Any) -> dict[str, Any]:
+    url = url_for("explore_all_genomes", **address)
+    return {"id": f"explore:{name}", "species_name": name, "taxon_rank": "genomes", "rank_label": kind, "genome_count": genomes, "assembly_source": "genbank", "source": "canonical", "note": note,
+            "metadata_url": url + "#genomes", "sequence_url": url + "#sequences", "taxon_label_class": "", "taxon_label": "", "taxon_label_description": "", "opens": "explore"}
+
+
+def other_search_results(text: str) -> list[dict[str, Any]]:
+    """Serotypes, and samples or projects by their number. They open in Explore, because they have no report of their own."""
+    found = all_genomes()
+    if found is None:
+        return []
+    index = found[2]
+
+    entries = read_pasted_accessions(text)
+    if entries and re.match(r"(?:SAM|PRJ)", text, re.I):
+        rows, _ = report_explore.rows_of_list(index, entries[:1])
+        species = {index.label("species", int(row)) for row in rows[:2000]} - {""} if "species" in index.codes else set()
+        return [explore_search_result(entries[0], "BioProject" if entries[0].startswith("PRJ") else "BioSample", len(rows), next(iter(species)) if len(species) == 1 else f"{len(species):,} species", list=entries[0])] if len(rows) else []
+    label = index.exact("serotype").get(text.casefold()) if "serotype" in index.labels else None
+    if not label:
+        return []
+    count = int(np.count_nonzero(index.codes["serotype"] == index.labels["serotype"].index(label)))
+    return [explore_search_result(label, "Serotype", count, "All genomes with this serotype", f_serotype=label)]
 
 
 def canonical_report_task_row(cache_key: str) -> sqlite3.Row | None:
@@ -27718,6 +27751,29 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                 ],
             },
             {
+                "heading": "Common tasks in Explore",
+                "items": [
+                    "Everyday words work: cow, chicken, UK, CSF and UTI find Bos taurus, Gallus gallus, United Kingdom, cerebrospinal fluid and urinary tract infection. The page says how it read a word.",
+                    "Two values in one field accept either one. \"Leave out\" beside a count removes that group.",
+                    "\"Count by\" takes two fields, for example source category and country, and downloads the full table of counts.",
+                    "\"Random set\" keeps a few genomes per country, year or species, so one large outbreak does not fill your sample.",
+                    "\"Released since\" shows what is new after your last visit. \"Strain name contains\" finds MG1655 or ATCC 25922.",
+                    "Paste your own GCA, GCF, BioSample or BioProject numbers to get their standardized metadata.",
+                    "\"Cite or share this selection\" gives a sentence for your methods section and an address that opens the same filters.",
+                ],
+            },
+            {
+                "heading": "What FetchM does not hold, and where to find it",
+                "body": ["FetchM describes where a genome comes from. It does not analyse the sequence. The tables carry the assembly and BioSample numbers, so you can join them with these resources:"],
+                "items": [
+                    "Resistance and virulence genes, and clusters of close relatives: NCBI Pathogen Detection (by BioSample number), or run AMRFinderPlus on the genomes.",
+                    "Sequence types (MLST, cgMLST): PubMLST and EnteroBase, or run mlst on the genomes.",
+                    "Measured antibiotic susceptibility (MIC): the NCBI AST Browser and BV-BRC.",
+                    "Raw reads: the Sequence Read Archive, by BioSample number.",
+                    "A taxonomy built from genomes: GTDB. FetchM follows NCBI Taxonomy.",
+                ],
+            },
+            {
                 "heading": "Troubleshooting",
                 "items": [
                     "If search suggestions do not appear, wait for the Searching status to clear and try a broader rank such as a genus or order.",
@@ -27779,6 +27835,8 @@ PUBLIC_INFO_PAGES: dict[str, dict[str, Any]] = {
                     "/metadata-analysis-download/species/Vibrio%20cholerae?columns=standardized returns a metadata table as CSV. Leave out columns=standardized for all columns. Open the report once first, so the table is ready.",
                     "Filters of the Explore tab work in the same address, for example &f_host=Homo%20sapiens&from=2015&to=2020.",
                     "Repeat a filter to accept several values: &f_country=India&f_country=Bangladesh. Start a value with ~ to match every label that contains it: &f_source=~wastewater.",
+                    "/explore?list=PRJNA230969 opens the genomes of a BioProject. Up to 25 assembly, BioSample or BioProject numbers fit, separated by commas.",
+                    "&columns=counts&by=host&with=country returns a table of counts instead of genomes. &strain=MG1655, &since=2026-01-01 (release date) and &contigs=100 are filters too. A value that starts with ! is left out: &f_host=!Homo%20sapiens.",
                     "&take=5&per=country keeps up to 5 random genomes of each country. The choice is the same every time.",
                     "columns=accessions in the same address returns only the genome accessions, one per line.",
                     f"/explore/download?f_country=Bangladesh&columns=standardized does the same for all bacteria, up to {ALL_GENOMES_TABLE_LIMIT:,} genomes at a time.",
@@ -30854,6 +30912,7 @@ CHART_FILTERS = {
 GENOME_LIST_DAYS = 7
 GENOME_LIST_LIMIT = 20_000
 GENOME_LISTS_KEPT = 500
+SHORT_LIST = 25
 
 
 def genome_lists_folder() -> Path:
@@ -30882,31 +30941,90 @@ def save_genome_list(entries: list[str]) -> str:
 
 
 def requested_genome_list() -> tuple[str, list[str]]:
-    list_id = str(request.args.get("list") or "")
+    list_id = str(request.args.get("list") or "")[:1000]
     if not list_id:
         return "", []
+    entries = read_pasted_accessions(list_id)
+    if entries:
+        # A few accessions stand in the address itself, so such an address never expires.
+        return ",".join(entries[:SHORT_LIST]), entries[:SHORT_LIST]
     path = genome_lists_folder() / f"{list_id}.txt"
     if not re.fullmatch(r"[0-9a-f]{20}", list_id) or not path.is_file():
         abort(410, f"This list is no longer kept. Lists are removed after {GENOME_LIST_DAYS} days. Paste it again on the Explore page.")
     return list_id, path.read_text(encoding="utf-8").split("\n")
 
 
+# Everyday names that the country rules do not hold, because in a sample record they could mean something else.
+_TYPED_COUNTRIES = {"england": "United Kingdom", "scotland": "United Kingdom", "wales": "United Kingdom", "britain": "United Kingdom", "great britain": "United Kingdom", "america": "United States",
+                    "u.s.": "United States", "korea": "South Korea", "deutschland": "Germany", "uae": "United Arab Emirates"}
+_TYPED_GENOME_TYPES = {"mag": "metagenome-assembled genome", "mags": "metagenome-assembled genome", "metagenome": "metagenome-assembled genome", "sag": "single-cell genome", "single cell": "single-cell genome",
+                       "isolate": "isolate genome", "isolates": "isolate genome"}
+
+
+@lru_cache(maxsize=4096)
+def typed_meaning(field: str, text: str) -> str:
+    """The label an everyday word stands for, read by the same rules that made the labels: "cow" is Bos taurus."""
+    word = re.sub(r"\s+", " ", text).strip()
+    low = word.casefold()
+    try:
+        if field == "country":
+            return _TYPED_COUNTRIES.get(low) or normalize_country_candidate(word) or ""
+        if field == "host":
+            return str(standardize_host_metadata(word).get("Host_SD") or "")
+        if field == "genome_type":
+            return _TYPED_GENOME_TYPES.get(low, "")
+        if field == "species":
+            snapshot = latest_canonical_snapshot(include_rule_fingerprint=False)
+            if not snapshot:
+                return ""
+            taxa = taxon_search.taxon_list(snapshot["snapshot_id"], lambda: canonical_taxon_rows(snapshot["snapshot_id"]), TAXON_SYNONYMS_PATH)
+            first = next(iter(taxa.search(word, 1)), None)
+            return first.taxon.name if first and first.taxon.rank == "species" and " " in word else ""
+        column, source = {"source": ("Isolation_Source_SD", "Isolation Source"), "sample": ("Sample_Type_SD", "Isolation Source"), "disease": ("Host_Disease_SD", "Host Disease")}.get(field, ("", ""))
+        if column:
+            row, _ = normalize_managed_metadata_row({"Assembly Accession": "typed", source: word}, force_standardization=True)
+            return str(row.get(column) or "")
+    except Exception:
+        logging.exception("Could not read a typed word")
+    return ""
+
+
 def genome_list_name(name: str, country: str, selection: report_explore.Selection | None) -> str:
     filtered = selection is not None and selection.active
     if filtered and name == "Bacteria":
         # In the page of all genomes the filters say more than the word Bacteria.
-        chosen = {key: values[0] for key, values in selection.filters.items() if len(values) == 1 and values[0] != report_explore.NOT_GIVEN}
+        chosen = {key: values[0] for key, values in selection.filters.items() if len(values) == 1 and values[0] != report_explore.NOT_GIVEN and values[0][:1] not in {report_explore.WITHOUT, report_explore.CONTAINS}}
         name, country = "My_list" if selection.list_id else chosen.get("species", name), chosen.get("country", "")
     return secure_filename("_".join(part for part in (name, country, "filtered" if filtered else "") if part))
 
 
 def explore_value_text(value: str) -> str:
+    if value.startswith(report_explore.WITHOUT):
+        return "not " + explore_value_text(value[1:])
     return f"contains \u201c{value[1:]}\u201d" if value.startswith(report_explore.CONTAINS) else value
+
+
+CROSS_ROWS, CROSS_COLUMNS = 15, 8
+
+
+def explore_link(page_address: Callable[..., str], selection: report_explore.Selection) -> str:
+    """The full address of a selection, for a paper or a colleague."""
+    return request.host_url.rstrip("/") + page_address(**selection.query(by=None, page=None, **{"with": None}))
+
+
+def explore_methods_text(target: Any, matched: int, chips: list[dict[str, Any]], link: str) -> str:
+    """A sentence for the methods section of a paper: source, date, version, filters and number of genomes."""
+    snapshot = latest_canonical_snapshot(include_rule_fingerprint=False) or {}
+    day = readable_day(snapshot.get("snapshot_id"))
+    what = "all bacteria" if target.rank == "domain" else f"the {target.rank} {target.name}" + (f" from {target.country}" if target.country else "")
+    chosen = "; ".join(f"{chip['label']}: {chip['value']}" for chip in chips)
+    return (f"{matched:,} genome assemblies of {what} were selected with FetchM Web (labels {APP_VERSION}; NCBI GenBank{f' as of {day}' if day else ''})"
+            + (f" using these filters: {chosen}." if chosen else " without filters.") + f" {link}")
 
 
 def explore_answer(index: report_explore.Index, target: Any, page_address: Callable[..., str], file_address: Callable[..., str], table_limit: int | None = None, quality_url: str = "",
                    genome_list: tuple[str, list[str]] = ("", [])) -> dict[str, Any]:
-    selection = report_explore.read_selection(request.args, index, *genome_list)
+    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning)
     answer = report_explore.answer(index, selection)
 
     def page_url(**changes: Any) -> str:
@@ -30925,6 +31043,12 @@ def explore_answer(index: report_explore.Index, target: Any, page_address: Calla
     chips += [{"label": names[key], "value": explore_value_text(value), "url": page_url(**{f"f_{key}": [other for other in values if other != value]})} for key, values in selection.filters.items() for value in values]
     if selection.year_from or selection.year_to:
         chips.append({"label": "Year", "value": f"{selection.year_from or 'first'} to {selection.year_to or 'last'}", "url": page_url(**{"from": None, "to": None})})
+    if selection.strain:
+        chips.append({"label": "Strain", "value": f"contains \u201c{selection.strain}\u201d", "url": page_url(strain=None)})
+    if selection.since:
+        chips.append({"label": "Released", "value": f"{readable_day(selection.query()['since'])} or later", "url": page_url(since=None)})
+    if selection.contigs:
+        chips.append({"label": "Contigs", "value": f"up to {selection.contigs:,}", "url": page_url(contigs=None)})
     if selection.take:
         per = "Collection year" if selection.per == "year" else names.get(selection.per, "")
         chips.append({"label": "Random set", "value": f"up to {selection.take:,}" + (f" per {per[:1].lower() + per[1:]}" if per else ""), "url": page_url(take=None, per=None)})
@@ -30936,7 +31060,13 @@ def explore_answer(index: report_explore.Index, target: Any, page_address: Calla
         by_year = selection.count_by == "year"
         change = {"from": label, "to": label} if by_year else {f"f_{selection.count_by}": label}
         counts.append({"label": label, "count": count, "percent": 100 * count / max(1, answer["matched"]), "width": 100 * count / top,
-                       "url": "" if by_year and label == report_explore.NOT_GIVEN else page_url(**change)})
+                       "url": "" if by_year and label == report_explore.NOT_GIVEN else page_url(**change),
+                       "without_url": "" if by_year or answer["matched"] == count else page_url(**{f"f_{selection.count_by}": [*selection.filters.get(selection.count_by, ()), report_explore.WITHOUT + label]})})
+    cross = None
+    if selection.cross and answer["matched"]:
+        rows, columns, table = report_explore.cross_counts(index, answer["mask"], selection.count_by, selection.cross)
+        cross = {"rows": [(label, table[i, :CROSS_COLUMNS].tolist(), int(table[i].sum())) for i, label in enumerate(rows[:CROSS_ROWS])], "columns": columns[:CROSS_COLUMNS],
+                 "more_rows": max(0, len(rows) - CROSS_ROWS), "more_columns": max(0, len(columns) - CROSS_COLUMNS), "largest": int(table[:CROSS_ROWS, :CROSS_COLUMNS].max(initial=1))}
     offers = []
     for offer in report_explore.suggestions(index, selection):
         name, others = f"f_{offer['key']}", [value for value in selection.filters[offer["key"]] if value != offer["text"]]
@@ -30948,9 +31078,13 @@ def explore_answer(index: report_explore.Index, target: Any, page_address: Calla
     return {
         **answer, "fields": fields, "main_fields": [field for field in fields if field.place == "main"], "more_fields": [field for field in fields if field.place == "more"],
         "table_fields": [field for field in fields if field.key in report_explore.TABLE_FIELDS or field.key in selection.filters], "offers": offers,
-        "more_open": bool(selection.take) or any(field.key in selection.filters for field in fields if field.place != "main"),
+        "more_open": bool(selection.take or selection.strain or selection.since or selection.contigs) or any(field.key in selection.filters for field in fields if field.place != "main"),
         "selection": selection, "chips": chips, "counts": counts, "labels": len(labels), "shown_labels": min(15, len(labels)),
         "options": {field.key: index.counts(field.key)[:300] for field in fields if field.place != "linked"}, "value_text": explore_value_text,
+        "extra": {"strain": index.has_strains, "since": index.release is not None, "contigs": index.contigs is not None},
+        "cross": cross, "counts_url": file_address(**selection.query(), columns="counts"), "methods": explore_methods_text(target, answer["matched"], chips, explore_link(page_address, selection)),
+        "read_as": [{"field": names[key], "typed": typed, "label": label, "others": len(index.containing(key, typed)),
+                     "url": page_url(**{f"f_{key}": [value for value in selection.filters[key] if value != label] + [report_explore.CONTAINS + typed]})} for key, typed, label in selection.read_as],
         "count_fields": count_fields, "list_missing": report_explore.rows_of_list(index, selection.listed)[1] if selection.list_id else [],
         "previous_url": page_url(page=answer["page"] - 1) if answer["page"] > 1 else "", "next_url": page_url(page=answer["page"] + 1) if answer["page"] < answer["pages"] else "",
         "clear_url": page_address(), "short_url": download("standardized"), "full_url": download(None),
@@ -30986,7 +31120,8 @@ def explore_genome_list() -> Any:
     if len(entries) > GENOME_LIST_LIMIT:
         flash(f"A list can hold up to {GENOME_LIST_LIMIT:,} accessions. Yours has {len(entries):,}, so please split it.", "error")
         return redirect(url_for("explore_all_genomes") + "#my-list")
-    return redirect(url_for("explore_all_genomes", list=save_genome_list(entries)) + "#genomes")
+    list_id = ",".join(entries) if len(entries) <= SHORT_LIST else save_genome_list(entries)
+    return redirect(url_for("explore_all_genomes", list=list_id) + "#genomes")
 
 
 @app.route("/explore/download")
@@ -31158,15 +31293,33 @@ def sent_with_a_table_place(make_response: Callable[[], Any]) -> Any:
     return answer
 
 
+def counts_file(index: report_explore.Index, selection: report_explore.Selection, mask: Any, stem: str, day: str) -> Any:
+    """Every label with its number of genomes, or the full table of two fields."""
+    names = {**{field.key: field.label for field in index.fields}, "year": "Collection year"}
+    out = StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    if selection.cross:
+        rows, columns, table = report_explore.cross_counts(index, mask, selection.count_by, selection.cross)
+        if len(rows) * len(columns) > 5_000_000:
+            abort(400, "This table would have more than five million cells. Add a filter first.")
+        writer.writerow([f"{names[selection.count_by]} / {names[selection.cross]}", *columns, "All"])
+        writer.writerows([label, *table[i].tolist(), int(table[i].sum())] for i, label in enumerate(rows))
+    else:
+        writer.writerow([names[selection.count_by], "Genomes"])
+        writer.writerows(report_explore.answer(index, selection)["counts"])
+    keys = "_by_".join(key for key in (selection.count_by, selection.cross) if key)
+    return app.response_class(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f'attachment; filename="{secure_filename("_".join(part for part in (stem, "counts", keys, day) if part))}.csv"'})
+
+
 def explore_file(csv_path: Path, index: report_explore.Index | None, name: str, country: str, snapshot_id: str, table_limit: int | None = None, genome_list: tuple[str, list[str]] = ("", [])) -> Any:
     """The table or the accession list of the genomes that the address asks for."""
     # Vibrio_cholerae_Bangladesh_filtered_standardized_2026-12-21.csv
     collected = re.match(r"(\d{4})(\d{2})(\d{2})T", snapshot_id)
     day = "-".join(collected.groups()) if collected else snapshot_id
     columns = request.args.get("columns")
-    selection = report_explore.read_selection(request.args, index, *genome_list) if index is not None else None
+    selection = report_explore.read_selection(request.args, index, *genome_list, meaning=typed_meaning) if index is not None else None
     filtered = selection is not None and selection.active
-    if not filtered and any(value and (key.startswith("f_") or key in {"from", "to", "take", "list"}) for key, value in request.args.items()):
+    if not filtered and any(value and (key.startswith("f_") or key in {"from", "to", "take", "list", "strain", "since", "contigs"}) for key, value in request.args.items()):
         abort(400, "These filters are not available for this report.")
     mask = report_explore.matching(index, selection) if filtered else None
     stem = genome_list_name(name, country, selection)
@@ -31174,6 +31327,10 @@ def explore_file(csv_path: Path, index: report_explore.Index | None, name: str, 
         if index is None:
             abort(404)
         return sent_with_a_table_place(lambda: app.response_class(report_explore.accession_lines(index, mask), mimetype="text/plain", headers={"Content-Disposition": f'attachment; filename="{stem}_accessions.txt"'}))
+    if columns == "counts":
+        if index is None or not selection.count_by:
+            abort(404)
+        return counts_file(index, selection, mask, stem, day)
     short = columns == "standardized"
     if table_limit and index is not None and (index.total if mask is None else int(mask.sum())) > table_limit:
         abort(400, f"A table can hold up to {table_limit:,} genomes. Add a filter first.")
