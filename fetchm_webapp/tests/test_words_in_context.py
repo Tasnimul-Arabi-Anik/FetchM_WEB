@@ -9,6 +9,7 @@ from app import ensure_managed_metadata_schema
 from everyday_words import corrected_label
 from host_names import not_this_host
 from sample_material import material, words
+from submitted_record import rebuild_row
 from source_category import CATEGORY_BY_LABEL, host_kind
 
 COMBINED, PLANT, SOIL, BUILT = "clinical/host-associated material", "plant-associated material", "soil/terrestrial environment", "built environment"
@@ -95,6 +96,11 @@ class WordsInContext(unittest.TestCase):
             again = ensure_managed_metadata_schema(dict(first))
             for column in ("Isolation_Source_SD", "Source_Category_SD", "Sample_Type_SD", "Host_SD"):
                 self.assertEqual(first[column], again[column], (text, column))
+
+    def test_an_older_file_of_submitted_details_does_not_remove_the_serotype(self):
+        stored = {"Assembly Accession": "GCA_1", "Submitted Serotype": "Enteritidis", "Isolation Source": "crop"}
+        self.assertEqual("Enteritidis", rebuild_row(stored, {"Isolation Source": "crop"}, assembly_columns=["Assembly Accession"])["Submitted Serotype"])
+        self.assertEqual("Typhi", rebuild_row(stored, {"Submitted Serotype": "Typhi"}, assembly_columns=["Assembly Accession"])["Submitted Serotype"])
 
 
 if __name__ == "__main__":

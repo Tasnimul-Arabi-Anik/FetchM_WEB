@@ -243,6 +243,9 @@ def rebuild_row(row: Mapping[str, Any], details: Mapping[str, str] | None, *, as
         kept = [column for column in _KEPT_FROM_EARLIER_RECORD if column not in details and _earlier_value(row, column, details)]
         rebuilt.update({column: row[column] for column in kept})
         rebuilt[EARLIER_FIELDS] = ", ".join(kept)
+    if "Submitted Serotype" not in (details or {}) and not is_missing(row.get("Submitted Serotype")) and not carries_other_sample(row):
+        # Files of submitted details made before 25 December 2026 do not hold the serotype.
+        rebuilt["Submitted Serotype"] = row["Submitted Serotype"]
     if details and details.get("BioSample Accession"):
         rebuilt["Assembly BioSample Accession"] = details["BioSample Accession"]
     return rebuilt
