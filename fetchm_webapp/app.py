@@ -54,6 +54,7 @@ from phrase_context import (
 )
 import report_charts
 import report_explore
+import web_safety
 import world_map
 import taxon_search
 from report_facts import build_key_facts
@@ -134,6 +135,7 @@ PUBLIC_ENDPOINTS = {
     "forgot_password",
     "reset_password",
     "healthz",
+    "robots",
     "plotly_js",
     "static",
     "index",
@@ -169,8 +171,6 @@ PUBLIC_ENDPOINTS = {
     "download_global_insights_citation",
     "download_global_insights_snapshot_citation",
 }
-_auth_rate_limit_lock = threading.Lock()
-_auth_rate_limit_events: dict[tuple[str, str], list[float]] = {}
 
 def load_dotenv_file(path: Path) -> None:
     if not path.exists():
@@ -1644,23 +1644,30 @@ def inject_security_context() -> dict[str, Any]:
 
 
 def client_ip_address() -> str:
-    return (request.headers.get("X-Forwarded-For") or request.remote_addr or "unknown").split(",", 1)[0].strip()
+    return web_safety.visitor_address(request.headers, request.remote_addr)
 
 
-def rate_limit_key(action: str) -> tuple[str, str]:
-    return action, client_ip_address()
+# action: (attempts, seconds). Whole classes share one address, so the limits leave room for a group.
+VISITOR_LIMITS = {
+    "login": (AUTH_RATE_LIMIT_MAX_ATTEMPTS, AUTH_RATE_LIMIT_WINDOW_SECONDS),
+    "login_account": (3 * AUTH_RATE_LIMIT_MAX_ATTEMPTS, AUTH_RATE_LIMIT_WINDOW_SECONDS),
+    "password_reset": (5, AUTH_RATE_LIMIT_WINDOW_SECONDS),
+    "register": (40, 3600),
+    "feedback": (10, 3600),
+    "genome_list": (60, 900),
+    "new_report": (60, 900),
+}
 
 
-def auth_rate_limited(action: str) -> bool:
-    now = time.time()
-    cutoff = now - AUTH_RATE_LIMIT_WINDOW_SECONDS
-    key = rate_limit_key(action)
-    with _auth_rate_limit_lock:
-        events = [timestamp for timestamp in _auth_rate_limit_events.get(key, []) if timestamp >= cutoff]
-        limited = len(events) >= AUTH_RATE_LIMIT_MAX_ATTEMPTS
-        events.append(now)
-        _auth_rate_limit_events[key] = events
-        return limited
+def visitor_over_limit(action: str, who: str = "") -> bool:
+    """True when this visitor (or the given account) has used up the attempts of an action."""
+    limit, seconds = VISITOR_LIMITS[action]
+    try:
+        with get_sqlite_connection() as db:
+            return web_safety.too_often(db, str(app.config["SECRET_KEY"]), action, who or web_safety.limit_group(client_ip_address()), limit, seconds)
+    except sqlite3.OperationalError:
+        logging.exception("Could not count attempts of %s", action)
+        return False
 
 
 def record_audit_event(
@@ -1688,8 +1695,8 @@ def record_audit_event(
                 target_id,
                 request.path if request else None,
                 request.method if request else None,
-                client_ip_address() if request else None,
-                request.headers.get("User-Agent", "") if request else None,
+                web_safety.shortened_address(client_ip_address()) if request else None,
+                request.headers.get("User-Agent", "")[:300] if request else None,
                 json.dumps(dict(metadata or {}), sort_keys=True),
                 utc_now(),
             ),
@@ -10398,7 +10405,8 @@ def global_insights_json_ld(summary: dict[str, Any]) -> str:
     overview = summary.get("overview") or {}
     if overview.get("unique_assemblies") is not None:
         payload["size"] = f"{overview.get('unique_assemblies')} assemblies"
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    # "<" would let a value end the script element it stands in.
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True).replace("<", "\\u003c")
 
 
 def latest_global_insight_task(db: sqlite3.Connection | None = None) -> dict[str, Any] | None:
@@ -14455,6 +14463,9 @@ def current_user() -> sqlite3.Row | None:
     if user is None:
         session.clear()
         return None
+    if session.get("password_mark") != web_safety.password_mark(str(user["password_hash"])):
+        session.clear()
+        return None
     return user
 
 
@@ -14462,6 +14473,7 @@ def login_user(user: sqlite3.Row) -> None:
     session.clear()
     session.permanent = True
     session["user_id"] = int(user["id"])
+    session["password_mark"] = web_safety.password_mark(str(user["password_hash"]))
 
 
 def logout_user() -> None:
@@ -27402,6 +27414,18 @@ def load_current_user() -> None:
     g.is_admin = is_admin_user(g.current_user)
 
 
+# Pages that take a file from a signed-in user. Every other form is short text.
+UPLOAD_ENDPOINTS = {"create_job"}
+FORM_BYTES = 2 * 1024 * 1024
+
+
+@app.before_request
+def limit_request_size() -> None:
+    if not (request.endpoint in UPLOAD_ENDPOINTS and g.current_user is not None):
+        request.max_content_length = FORM_BYTES
+        request.max_form_memory_size = FORM_BYTES
+
+
 @app.before_request
 def enforce_csrf() -> None:
     if request.method == "POST":
@@ -27417,7 +27441,9 @@ ERROR_PAGES = {
     400: ("This address does not work", "Some part of the link is not valid. Go back and choose the filters again."),
     403: ("You cannot open this page", "It is only for administrators of this site."),
     404: ("Page not found", "The link may be old or mistyped, or this taxon has no genomes in the current data."),
-    413: ("This file is too large", "Upload a smaller file."),
+    410: ("This list is no longer kept", "Lists of accessions are removed after a week. Paste it again on the Explore page."),
+    413: ("This is too large", "Send a shorter text or a smaller file."),
+    429: ("Too many requests", "Your network asked for a lot in a short time. Please wait a few minutes and try again."),
     500: ("Something went wrong on our side", "Please try again in a few minutes. If it happens again, send us a report."),
 }
 
@@ -27444,6 +27470,15 @@ def cache_static_files(response: Any) -> Any:
 
 
 @app.after_request
+def add_safety_headers(response: Any) -> Any:
+    for name, value in web_safety.SAFETY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if g.get("current_user") is not None and request.endpoint not in {"static", "plotly_js"}:
+        response.headers.setdefault("Cache-Control", "private, no-store")
+    return response
+
+
+@app.after_request
 def audit_admin_post(response: Any) -> Any:
     endpoint = request.endpoint or ""
     if request.method == "POST" and endpoint.startswith("admin_") and response.status_code < 400:
@@ -27454,25 +27489,30 @@ def audit_admin_post(response: Any) -> Any:
     return response
 
 
+@lru_cache(maxsize=1)
+def unknown_user_hash() -> str:
+    return generate_password_hash(secrets.token_urlsafe(16))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login() -> Any:
     if g.current_user is not None:
         return redirect(url_for("index"))
 
     if request.method == "POST":
-        if auth_rate_limited("login"):
+        username = normalize_username(request.form.get("login_identifier") or request.form.get("username") or "")[:200]
+        if visitor_over_limit("login") or (username and visitor_over_limit("login_account", username)):
             record_audit_event("auth.login_rate_limited")
             flash("Too many sign-in attempts. Try again later.", "error")
             return render_template("login.html"), 429
-        username = normalize_username(request.form.get("login_identifier") or request.form.get("username") or "")
         password = request.form.get("password") or ""
         user = get_user_by_username(username)
-        if user is not None and check_password_hash(user["password_hash"], password):
+        # An unknown name takes as long as a known one, so the answer time does not tell which names exist.
+        if check_password_hash(user["password_hash"] if user is not None else unknown_user_hash(), password) and user is not None:
             login_user(user)
             record_audit_event("auth.login_success", target_type="user", target_id=str(user["id"]))
             flash("Signed in.", "success")
-            target = request.args.get("next") or url_for("index")
-            return redirect(target)
+            return redirect(web_safety.own_path(request.args.get("next")) or url_for("index"))
         record_audit_event("auth.login_failure", metadata={"username": username})
         flash("Invalid username or password.", "error")
 
@@ -27490,9 +27530,14 @@ def register() -> Any:
         password = request.form.get("password") or ""
         confirm = request.form.get("confirm_password") or ""
 
-        if len(username) < 3:
-            flash("Username must be at least 3 characters.", "error")
-        elif "@" not in email or "." not in email:
+        if visitor_over_limit("register"):
+            flash("Too many new accounts from your network. Try again in an hour.", "error")
+            return render_template("register.html"), 429
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,39}", username):
+            flash("A username has 3 to 40 letters, numbers, dots, dashes or underscores, and starts with a letter or number.", "error")
+        elif username in ADMIN_USERS:
+            flash("That username is already taken.", "error")
+        elif not re.fullmatch(r"[^@\s<>,;]{1,64}@[^@\s<>,;]{1,180}\.[^@\s<>,;.]{2,}", email):
             flash("Enter a valid email address.", "error")
         elif get_user_by_username(username) is not None:
             flash("That username is already taken.", "error")
@@ -27514,7 +27559,7 @@ def register() -> Any:
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password() -> Any:
     if request.method == "POST":
-        if auth_rate_limited("password_reset"):
+        if visitor_over_limit("password_reset"):
             record_audit_event("auth.password_reset_rate_limited")
             flash("Too many password reset attempts. Try again later.", "error")
             return render_template("forgot_password.html", mail_configured=mail_is_configured()), 429
@@ -27522,17 +27567,17 @@ def forgot_password() -> Any:
         user = get_user_by_email(identifier) or get_user_by_username(identifier)
         if user is None:
             record_audit_event("auth.password_reset_unknown_identifier")
-            flash("No account matched that username or email.", "error")
         else:
             token = create_reset_token(int(user["id"]))
             reset_url = url_for("reset_password", token=token, _external=True)
             try:
                 send_reset_email(str(user["email"]), str(user["username"]), reset_url)
                 record_audit_event("auth.password_reset_requested", target_type="user", target_id=str(user["id"]))
-                flash("Password reset email sent.", "success")
-            except Exception as exc:
+            except Exception:
+                logging.exception("Could not send a password reset email")
                 record_audit_event("auth.password_reset_send_failed", target_type="user", target_id=str(user["id"]))
-                flash(f"Password reset email could not be sent: {exc}", "error")
+        # The same answer for every name, so this page does not tell who has an account.
+        flash("If an account has that username or email, a reset link is on its way. If none arrives, use the feedback form.", "success")
     return render_template("forgot_password.html", mail_configured=mail_is_configured())
 
 
@@ -28101,6 +28146,28 @@ def plotly_js() -> Any:
     return send_from_directory(PLOTLY_PACKAGE_DATA_DIR, "plotly.min.js")
 
 
+ROBOTS = """User-agent: *
+Disallow: /explore/
+Disallow: /explore?
+Disallow: /metadata-analysis-download/
+Disallow: /api/
+Disallow: /taxa/
+Disallow: /jobs
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password/
+Allow: /metadata-analysis/genus/
+Disallow: /metadata-analysis/
+"""
+
+
+@app.route("/robots.txt")
+def robots() -> Any:
+    """Search engines may read the pages, but not start work or collect tables."""
+    return app.response_class(ROBOTS, mimetype="text/plain")
+
+
 @app.route("/healthz")
 def healthz() -> Any:
     return {"commit": APP_COMMIT, "status": "ok", "version": APP_VERSION}
@@ -28360,9 +28427,9 @@ def api_prepare_metadata_species() -> Any:
 @app.route("/report-problem", methods=["POST"])
 def report_problem() -> Any:
     user = g.current_user
-    message = (request.form.get("message") or "").strip()
-    requested_action = (request.form.get("requested_action") or "").strip() or None
-    selected_taxon_name = (request.form.get("selected_taxon_name") or "").strip() or None
+    message = (request.form.get("message") or "").strip()[:5000]
+    requested_action = (request.form.get("requested_action") or "").strip()[:200] or None
+    selected_taxon_name = (request.form.get("selected_taxon_name") or "").strip()[:200] or None
     taxon_id_raw = (request.form.get("selected_taxon_id") or "").strip()
     taxon_id = int(taxon_id_raw) if taxon_id_raw.isdigit() else None
     taxon_name = selected_taxon_name
@@ -28370,6 +28437,9 @@ def report_problem() -> Any:
         species = get_species_by_id(taxon_id)
         if species is not None:
             taxon_name = species.species_name
+    if visitor_over_limit("feedback"):
+        flash("Too many messages from your network in the last hour. Please try again later.", "error")
+        return redirect(url_for("index", _anchor="feedback-form"))
     if len(message) < 12:
         flash("Please include a short description of the problem.", "error")
         return redirect(url_for("index", _anchor="feedback-form"))
@@ -28381,7 +28451,7 @@ def report_problem() -> Any:
     else:
         user_id = None
         username = "anonymous"
-        email = normalize_email(request.form.get("email") or "") or None
+        email = normalize_email(request.form.get("email") or "")[:250] or None
         if email and ("@" not in email or "." not in email):
             flash("Enter a valid email address or leave the email field blank.", "error")
             return redirect(url_for("index", _anchor="feedback-form"))
@@ -30721,6 +30791,14 @@ def requested_report_country(rank: str) -> str:
     return value
 
 
+MOST_PENDING_REPORTS = 200
+
+
+def pending_canonical_reports() -> int:
+    with get_sqlite_connection() as db:
+        return int(db.execute("SELECT count(*) FROM canonical_metadata_report_tasks WHERE status = 'pending'").fetchone()[0])
+
+
 def prepare_canonical_report(
     snapshot: dict[str, Any], rank: str, name: str, row_count: int, country: str = "", *, allow_sync: bool = True,
 ) -> sqlite3.Row:
@@ -30734,6 +30812,9 @@ def prepare_canonical_report(
                 db.execute("UPDATE canonical_metadata_report_tasks SET status='failed' WHERE id=? AND status='completed'", (task["id"],))
             task = None
     if task is None or int(task["row_count"]) != row_count or (task["status"] == "failed" and request.args.get("retry") == "1"):
+        # Preparing a report takes work. Opening prepared ones is free, so readers never meet this limit.
+        if visitor_over_limit("new_report") or pending_canonical_reports() >= MOST_PENDING_REPORTS:
+            abort(429)
         task = queue_canonical_metadata_report(snapshot, rank, name, row_count, country=country)
     if allow_sync and row_count <= CANONICAL_METADATA_SYNC_ROW_LIMIT and task["status"] == "pending":
         claimed = claim_next_canonical_metadata_report_task("web-request", task["id"])
@@ -30895,7 +30976,10 @@ def explore_all_genomes() -> Any:
 @app.route("/explore/list", methods=["POST"])
 def explore_genome_list() -> Any:
     """Keep a pasted list of accessions and show its genomes."""
-    entries = read_pasted_accessions(request.form.get("accessions", "")[:2_000_000])
+    if visitor_over_limit("genome_list"):
+        flash("Many lists came from your network in the last minutes. Please try again later.", "error")
+        return redirect(url_for("explore_all_genomes") + "#my-list")
+    entries = read_pasted_accessions(request.form.get("accessions", ""))
     if not entries:
         flash("No accession was found in the text. Use assembly (GCA_ or GCF_), BioSample (SAMN, SAMEA, SAMD) or BioProject (PRJNA, PRJEB, PRJDB) numbers.", "error")
         return redirect(url_for("explore_all_genomes") + "#my-list")

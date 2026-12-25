@@ -822,6 +822,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("archaea-admin", "archaea-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
             with patch.object(fetchm_app, "ADMIN_USERS", {"archaea-admin"}), patch(
                 "dataset_production_store.domain_taxon_search_results",
                 return_value=[{
@@ -848,6 +849,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("archaea-admin", "archaea-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             with patch.object(fetchm_app, "ADMIN_USERS", {"archaea-admin"}), patch(
                 "dataset_production_store.queue_domain_inventory_task", return_value=("20260706T000000Z_genbank_archaea_root", None)
@@ -884,6 +886,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("archaea-admin", "archaea-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             with patch.object(fetchm_app, "ADMIN_USERS", {"archaea-admin"}):
                 response = client.post(
@@ -967,6 +970,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("archaea-admin", "archaea-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
             report = {
                 "domain_key": "archaea",
                 "snapshot_id": "20260706T000000Z_genbank_archaea_root",
@@ -1034,6 +1038,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("virus-admin", "virus-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
             with patch.object(fetchm_app, "ADMIN_USERS", {"virus-admin"}), patch(
                 "dataset_production_store.domain_taxon_search_results",
                 return_value=[{
@@ -1089,6 +1094,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("virus-admin", "virus-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             with patch.object(fetchm_app, "ADMIN_USERS", {"virus-admin"}), patch(
                 "dataset_production_store.queue_domain_inventory_task", return_value=("20260707T000000Z_genbank_virus_root", None)
@@ -1124,6 +1130,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("virus-admin", "virus-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             with patch.object(fetchm_app, "ADMIN_USERS", {"virus-admin"}):
                 response = client.post(
@@ -1198,6 +1205,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 user = fetchm_app.create_user("virus-admin", "virus-admin@example.com", "long-password-1")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
             report = {
                 "domain_key": "virus",
                 "snapshot_id": "20260707T000000Z_genbank_virus_root",
@@ -3491,6 +3499,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 species = fetchm_app.save_species(species)
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             with patch.object(fetchm_app, "count_active_jobs_for_user", return_value=0), patch.object(
                 fetchm_app, "build_command", return_value=(["fetchm", "seq"], {"check_only": False})
@@ -3545,6 +3554,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                 target = SimpleNamespace(snapshot_id="canonical-test", rank="species", name="Acinetobacter baumannii")
             with client.session_transaction() as session:
                 session["user_id"] = int(user["id"])
+                session["password_mark"] = fetchm_app.web_safety.password_mark(user["password_hash"])
                 session["_csrf_token"] = "token"
             patches = [
                 patch.object(fetchm_app, "canonical_workflow_species", return_value=(species, target)),
@@ -3725,6 +3735,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                     client = fetchm_app.app.test_client()
                     with client.session_transaction() as session:
                         session["user_id"] = int(owner["id"])
+                        session["password_mark"] = fetchm_app.web_safety.password_mark(owner["password_hash"])
                         session["_csrf_token"] = "token"
 
                     response = client.get("/jobs/qc-owner/quality-filtered-metadata.csv?qc_status=pass")
@@ -3748,6 +3759,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
 
                     with client.session_transaction() as session:
                         session["user_id"] = int(other["id"])
+                        session["password_mark"] = fetchm_app.web_safety.password_mark(other["password_hash"])
                     denied = client.get("/jobs/qc-owner/files/sequence_qc/qc_all_metadata.csv")
                     self.assertEqual(denied.status_code, 404)
             finally:
@@ -3830,6 +3842,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                     client = fetchm_app.app.test_client()
                     with client.session_transaction() as session:
                         session["user_id"] = int(owner["id"])
+                        session["password_mark"] = fetchm_app.web_safety.password_mark(owner["password_hash"])
                     response = client.get("/jobs/qc-summary/quality-summary")
                     self.assertEqual(response.status_code, 200)
                     html = response.data.decode("utf-8")
@@ -3845,6 +3858,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
 
                     with client.session_transaction() as session:
                         session["user_id"] = int(other["id"])
+                        session["password_mark"] = fetchm_app.web_safety.password_mark(other["password_hash"])
                     denied = client.get("/jobs/qc-summary/quality-summary")
                     self.assertEqual(denied.status_code, 404)
             finally:
@@ -3894,6 +3908,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
                     client = fetchm_app.app.test_client()
                     with client.session_transaction() as session:
                         session["user_id"] = int(owner["id"])
+                        session["password_mark"] = fetchm_app.web_safety.password_mark(owner["password_hash"])
                         session["_csrf_token"] = "token"
 
                     response = client.post(
