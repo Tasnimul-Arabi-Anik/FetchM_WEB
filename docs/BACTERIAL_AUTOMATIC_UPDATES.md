@@ -23,18 +23,17 @@ No sequence files are downloaded by this pipeline.
 An active canonical task prevents another scheduled run from starting. After
 metadata coverage, taxonomy lineage and reconciliation checks pass, the new
 snapshot is activated and Global Insights generation is queued. A blocked
-release gate retains the active snapshot. Previous snapshot identifiers and
-inventory memberships remain available for rollback.
+release gate retains the active snapshot. The previous snapshot stays complete
+for rollback; of earlier ones only the accession numbers are kept.
 
 The cadence is measured from the most recently requested inventory run, so
-a manual catch-up run resets the next due date. A failed run needs operator
-review; checkpointed inventory timeouts are retried automatically. Inspect
+a manual catch-up run resets the next due date. A failed scheduled run is
+taken up again by itself (see "When something goes wrong"). Inspect
 the canonical task history in Admin to confirm completion, rather than
 assuming a healthy worker means the public data have advanced.
 
-This efficient mode adds new accessions and accession versions. It does not
-refetch every existing accession's BioSample metadata on each run; edits to
-an unchanged accession require a separately requested metadata refresh.
+Each run adds new accessions and accession versions, and reads one of 26 parts
+of the older genomes again to take over later corrections (see "Older genomes").
 
 Worker SQLite transaction contexts close their connections on exit, including
 rollback, so the continuous scheduler does not accumulate database handles.
