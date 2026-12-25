@@ -4,6 +4,12 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live yet: country from coordinates
+
+- **Country or sea from the submitted coordinates**, only when the record names no place at all. A named place always wins. Land and up to 2 km off the coast gives the country; farther out it gives the sea. Disputed areas, 0/0 and unclear text give nothing.
+- The new column `Country_Source` names the field the country came from.
+- Maps: Natural Earth (public domain), `tools/build_place_shapes.py`.
+
 ## 2026-12-25, afternoon: `2026.12-words-in-context-v6`
 
 Rule version `sha256:a4d2b02f6b31270e`. 3,407 of 3,832,506 genomes get another label.

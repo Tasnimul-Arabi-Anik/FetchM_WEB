@@ -51,6 +51,7 @@ Annotation | ncbi | Annotation Count Gene Total | Number of annotated genes.
 Annotation | ncbi | Annotation Count Gene Protein-coding | Number of protein-coding genes.
 Annotation | ncbi | Annotation Count Gene Pseudogene | Number of pseudogenes.
 Place | standardized | Country | Country of collection.
+Place | method | Country_Source | Field the country came from. When no place is named, the country or sea is read from the coordinates.
 Place | standardized | Continent | Continent of the country.
 Place | standardized | Subcontinent | Region of the country, for example Southern Asia.
 Place | standardized | Location_Detail_SD | State, city or site below the country.

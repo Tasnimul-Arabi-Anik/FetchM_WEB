@@ -63,6 +63,7 @@ from report_facts import build_key_facts
 from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
+from place_from_coordinates import place_from_coordinates
 from host_names import exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
@@ -764,6 +765,7 @@ CANONICAL_METADATA_EXTRA_COLUMNS = [
     "Submitted Geographic Location",
     "Location_Detail_SD",
     "Country",
+    "Country_Source",
     "Continent",
     "Subcontinent",
     "Host",
@@ -6960,6 +6962,8 @@ def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
     submitted_country = extract_country(normalized.get("Submitted Geographic Location") or None)
     if submitted_country:
         normalized["Country"] = submitted_country
+    elif normalized.get("Geo_Recovery_Status") == "from_coordinates":
+        normalized["Country"] = None  # Read the coordinates again; the stored country came from them.
     country = normalize_country_candidate(normalized.get("Country"))
     country_source = "Country" if country else ""
     country_confidence = "trusted" if country_source else ""
@@ -6980,6 +6984,14 @@ def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
         if recovered:
             country, country_source, country_evidence, geo_recovery_status = recovered
             country_confidence = "high"
+
+    if metadata_value_is_missing(country):
+        # No place is named anywhere in the record, so the coordinates decide.
+        coordinates = normalized.get("Submitted Latitude Longitude")
+        place = place_from_coordinates(coordinates)
+        if place in COUNTRY_MAPPING:
+            country, country_source, country_confidence = place, "Submitted Latitude Longitude", "high"
+            country_evidence, geo_recovery_status = str(coordinates).strip()[:180], "from_coordinates"
 
     if metadata_value_is_missing(country):
         normalized["Country"] = "absent" if metadata_value_is_missing(normalized.get("Geographic Location")) else "unknown"
