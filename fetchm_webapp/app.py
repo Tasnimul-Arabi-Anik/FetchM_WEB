@@ -15119,6 +15119,27 @@ def list_jobs_for_user(user_id: int) -> list[JobRecord]:
     return [row_to_job(row) for row in rows]
 
 
+def largest_taxa(rows: list[Mapping[str, Any]], total: int, named: str, size: int = 10) -> dict[str, Any] | None:
+    """The most sequenced named groups and their share of all genomes. "uncultured bacterium" is not a name."""
+    found = [row for row in rows if re.fullmatch(named, str(row.get("label") or ""))][:size]
+    if len(found) < size or not total:
+        return None
+    return {"names": [str(row["label"]) for row in found], "share": sum(int(row["count"]) for row in found) / total}
+
+
+def home_dials(metrics: Mapping[str, Any], picture: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Three numbers, each with a ring of 60 marks that shows a share of all genomes."""
+    dials = [
+        {"value": metrics["genome_total"], "label": "bacterial genomes", "url": url_for("explore_all_genomes"),
+         "share": picture["known"] / picture["total"] if picture and picture["total"] else None, "note": "name a country or sea", "names": []},
+        {"value": metrics["species_total"], "label": "named species", "url": url_for("public_browse", rank="species"),
+         "share": (metrics["largest_species"] or {}).get("share"), "note": "of genomes are from 10 species", "names": (metrics["largest_species"] or {}).get("names") or []},
+        {"value": metrics["genus_total"], "label": "genera", "url": url_for("public_browse", rank="genus"),
+         "share": (metrics["largest_genera"] or {}).get("share"), "note": "of genomes are from 10 genera", "names": (metrics["largest_genera"] or {}).get("names") or []},
+    ]
+    return [dial for dial in dials if dial["value"]]
+
+
 def build_public_home_metrics() -> dict[str, Any]:
     db = get_db()
     counts = db.execute(
@@ -15154,6 +15175,7 @@ def build_public_home_metrics() -> dict[str, Any]:
 
     latest_summary, _snapshot_dir = load_latest_global_insights_summary()
     overview = (latest_summary or {}).get("overview") or {}
+    landscape = (latest_summary or {}).get("taxonomic_landscape") or {}
     canonical_species_total = int(overview.get("canonical_species_observed") or 0)
     canonical_genus_total = int(overview.get("genera_observed") or 0)
     canonical_genome_total = int(overview.get("unique_assemblies") or 0)
@@ -15193,6 +15215,8 @@ def build_public_home_metrics() -> dict[str, Any]:
         "metadata_genome_total": metadata_genome_total,
         "genome_gauge": gauge(metadata_genome_total, genome_total),
         "metrics_source": metrics_source,
+        "largest_species": largest_taxa(landscape.get("top_species") or [], genome_total, r"\[?[A-Z][a-z]+\]? [a-z-]+"),
+        "largest_genera": largest_taxa(landscape.get("top_genera") or [], genome_total, r"\[?[A-Z][a-z]+\]?"),
         "metadata_taxa_ready": int(counts["metadata_taxa_ready"] or 0),
         "open_reports": int(report_counts["open_reports"] or 0),
         "total_reports": int(report_counts["total_reports"] or 0),
@@ -27513,12 +27537,15 @@ def logout() -> Any:
 def index() -> str:
     user = g.current_user
     jobs = list_jobs_for_user(int(user["id"])) if user is not None else []
+    metrics, picture, record = build_public_home_metrics(), home_picture(), all_genomes_record()
     return render_template(
         "index_dashboard.html",
         jobs=jobs,
         modes=MODES,
-        home_metrics=build_public_home_metrics(),
-        picture=home_picture(),
+        home_metrics=metrics,
+        dials=home_dials(metrics, picture),
+        data_date=snapshot_display_date(record) if record else "",
+        picture=picture,
         taxon_recent_hours=TAXON_RECENT_HOURS,
         taxon_very_old_hours=TAXON_VERY_OLD_HOURS,
     )

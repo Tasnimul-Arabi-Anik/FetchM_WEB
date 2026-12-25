@@ -4,6 +4,12 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Prepared, not live: home page with three dials
+
+The labels do not change. The three numbers of the home page became dials beside the headline: each ring has 60 marks and shows a share of all genomes
+(89% name a country or sea; 10 species hold 48% and 10 genera 54% of the genomes). The search box is in the first screen of a small laptop, the introduction and the citation use the full width,
+and the page says the date of its data. No new script or library.
+
 ## 2026-12-25, morning: `2026.12-disease-and-genome-type-v4`
 
 Rule version `sha256:5406b28af5cd7ef5`, code `a568e65`, applied to snapshot `20261221T180038Z_genbank_bacteria_root`, live since 05:46. It replaces v3 below. All 3,832,506 genomes were

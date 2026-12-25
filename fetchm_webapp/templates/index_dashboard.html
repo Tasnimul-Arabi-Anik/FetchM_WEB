@@ -3,7 +3,23 @@
 <main class="home-page">
   <header class="home-intro">
     <h1>Where do bacterial genomes come from?</h1>
-    <p>Submitters describe host, sample, place, date and disease in thousands of different ways. FetchM turns that text into one vocabulary for {% if home_metrics.genome_total %}{{ "{:,}".format(home_metrics.genome_total) }}{% else %}all{% endif %} bacterial genomes in NCBI GenBank, and keeps the original beside it.</p>
+    <ul class="home-dials" aria-label="What FetchM covers">
+      {% for dial in dials %}
+      <li><a href="{{ dial.url }}"{% if dial.names %} title="{{ dial.names|join(', ') }}"{% endif %}>
+        <span class="dial">
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <circle class="dial-marks" cx="60" cy="60" r="54" pathLength="60"/>
+            {% if dial.share is not none %}<mask id="dial-{{ loop.index }}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><circle class="dial-sweep" cx="60" cy="60" r="54" pathLength="60" stroke-dasharray="{{ (dial.share * 60)|round|int }} 60"/></mask>
+            <circle class="dial-marks dial-filled" cx="60" cy="60" r="54" pathLength="60" mask="url(#dial-{{ loop.index }})"/>{% endif %}
+          </svg>
+          <strong>{{ "{:,}".format(dial.value) }}</strong>
+        </span>
+        <b>{{ dial.label }}</b>
+        {% if dial.share is not none %}<span class="dial-note">{{ (dial.share * 100)|round|int }}% {{ dial.note }}</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+    <p>Submitters describe host, sample, place, date and disease in thousands of different ways. FetchM turns that text into one vocabulary for {% if home_metrics.genome_total %}{{ "{:,}".format(home_metrics.genome_total) }}{% else %}all{% endif %} bacterial genomes in NCBI GenBank, and keeps the original beside it.{% if data_date %} <span class="home-date">Data as of {{ data_date }}.</span>{% endif %}</p>
   </header>
 
   <section class="panel home-search">
@@ -11,6 +27,12 @@
 
       <div class="taxon-search selection-search fetchm-search-field" id="taxon-search-component">
         <label class="visually-hidden" id="taxon-search-label" for="taxon-search-input">Taxon search</label>
+        <div class="search-shell" id="taxon-search-shell">
+          <span class="fetchm-search-icon" aria-hidden="true"></span>
+          <input type="text" id="taxon-search-input" name="selected_taxon_name" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-search-results" aria-describedby="taxon-search-help taxon-search-status" aria-busy="false" placeholder="Salmonella, E. coli, GCA_000005845…">
+          <div class="search-results" id="taxon-search-results" role="listbox" aria-label="Taxon search results" hidden></div>
+        </div>
+        <div class="search-status-live" id="taxon-search-status" aria-live="polite"></div>
         <span class="search-help" id="taxon-search-help">Type a species, a genus or a higher rank and choose it from the list. Short names (E. coli), earlier names and GCA numbers work too.</span>
         <div class="example-query-row" aria-label="Example taxon searches">
           <span>Examples</span>
@@ -19,12 +41,6 @@
           <button type="button" class="example-query" data-query="Klebsiella">Klebsiella</button>
           <button type="button" class="example-query" data-query="Pseudomonadota">Pseudomonadota</button>
         </div>
-        <div class="search-shell" id="taxon-search-shell">
-          <span class="fetchm-search-icon" aria-hidden="true"></span>
-          <input type="text" id="taxon-search-input" name="selected_taxon_name" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="taxon-search-results" aria-describedby="taxon-search-help taxon-search-status" aria-busy="false" placeholder="Salmonella, E. coli, GCA_000005845…">
-          <div class="search-results" id="taxon-search-results" role="listbox" aria-label="Taxon search results" hidden></div>
-        </div>
-        <div class="search-status-live" id="taxon-search-status" aria-live="polite"></div>
       </div>
       <input type="hidden" id="selected-taxon-id">
 
@@ -74,12 +90,6 @@
       </form>
     </section>
 
-  <dl class="home-numbers" aria-label="What FetchM covers">
-    {% for value, label in [(home_metrics.genome_total, "bacterial genomes"), (home_metrics.species_total, "named species"), (home_metrics.genus_total, "genera")] if value %}
-    <div><dd>{{ "{:,}".format(value) }}</dd><dt>{{ label }}</dt></div>
-    {% endfor %}
-  </dl>
-
   {% if picture %}{% include "_home_picture.html" %}{% endif %}
 
   <section class="panel home-example">
@@ -94,7 +104,7 @@
       <figure>
         <figcaption>{{ field }}</figcaption>
         <ul>{% for word in words %}<li><q>{{ word }}</q></li>{% endfor %}</ul>
-        <svg viewBox="0 0 100 {{ words|length * 40 }}" preserveAspectRatio="none" aria-hidden="true">{% for word in words %}<path d="M0 {{ loop.index0 * 40 + 20 }}C55 {{ loop.index0 * 40 + 20 }} 45 {{ words|length * 20 }} 100 {{ words|length * 20 }}"/>{% endfor %}</svg>
+        <svg viewBox="0 0 100 {{ words|length * 40 }}" height="{{ words|length * 2.1 }}rem" preserveAspectRatio="none" aria-hidden="true">{% for word in words %}<path d="M0 {{ loop.index0 * 40 + 20 }}C55 {{ loop.index0 * 40 + 20 }} 45 {{ words|length * 20 }} 100 {{ words|length * 20 }}"/>{% endfor %}</svg>
         <p><span class="visually-hidden">all become </span>{{ label }}</p>
       </figure>
       {% endfor %}

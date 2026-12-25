@@ -3392,15 +3392,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .global-insights-page .manuscript-hero { background: var(--paper-strong); }
 
 /* Home */
-.home-page { display: grid; gap: 1.6rem; max-width: 1040px; margin: 0 auto; }
-.home-intro { padding: 2.4rem 0 .4rem; }
-.home-intro h1 { margin: 0; max-width: 20ch; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.08; letter-spacing: -0.035em; }
-.home-intro p { margin: 1rem 0 0; max-width: 62ch; font-size: 1.12rem; line-height: 1.6; color: var(--ink-soft); }
+.home-page { display: grid; gap: 1.6rem; }
+.home-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.1rem 2.5rem; padding: .9rem 0 0; }
+.home-intro h1 { margin: 0; text-wrap: balance; font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.08; letter-spacing: -0.035em; }
+.home-intro p { grid-column: 1 / -1; margin: 0; font-size: 1.08rem; line-height: 1.6; color: var(--ink-soft); }
+.home-date { color: var(--muted); white-space: nowrap; }
+.home-dials { display: grid; grid-template-columns: repeat(3, 9.6rem); gap: 1.7rem; margin: 0; padding: 0; list-style: none; }
+.home-dials a { display: grid; justify-items: center; text-align: center; border-radius: 18px; text-decoration: none; color: var(--ink); }
+.dial { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial circle { fill: none; stroke-width: 9; }
+.dial-marks { stroke: var(--line-strong); stroke-dasharray: .38 .62; stroke-dashoffset: -.31; }
+.dial-filled { stroke: var(--accent); }
+.dial-sweep { stroke: #fff; animation: dial-sweep 1.1s cubic-bezier(.2, .7, .2, 1) both; }
+.dial strong { position: relative; font-size: 1.42rem; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.home-dials b { margin-top: .35rem; font-weight: 650; }
+.dial-note { font-size: .86rem; line-height: 1.35; color: var(--muted); text-wrap: balance; }
+.home-dials a:hover b { color: var(--accent-strong); text-decoration: underline; text-underline-offset: .2em; }
+@keyframes dial-sweep { from { stroke-dasharray: 0 60; } }
+@media (prefers-reduced-motion: reduce) { .dial-sweep { animation: none; } }
 .home-page h2 { margin: 0; font-size: 1.3rem; }
-.home-search { display: grid; gap: 1rem; }
+.home-search { display: grid; gap: .8rem; }
 .home-search .search-shell { width: 100%; }
 .home-search input[role="combobox"] { min-height: 62px; padding: 14px 20px 14px 58px; border-radius: 16px; font-size: 1.1rem; background: #fff; border: 1.5px solid var(--line-strong); }
-.home-search .example-query-row { margin-block: .7rem .9rem; }
+.home-search .example-query-row { margin-block: .6rem 0; }
 .home-search .example-query-row > span { padding: 0 .3rem 0 0; border: 0; background: none; color: var(--muted); font-weight: 500; }
 .home-search .example-query { padding: .35rem .8rem; min-height: 36px; background: transparent; color: var(--accent-strong); }
 .home-search .example-query:hover { background: var(--accent-soft); }
@@ -3410,10 +3425,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .home-selected h3 { margin: 0; font-size: 1.25rem; font-style: normal; }
 .home-selected p { margin: .2rem 0 0; }
 .home-selected-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
-.home-numbers { display: flex; flex-wrap: wrap; gap: 1rem 3.5rem; margin: .4rem 0; }
-.home-numbers div { display: grid; }
-.home-numbers dd { margin: 0; font-size: 1.9rem; font-weight: 750; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.home-numbers dt { color: var(--muted); }
 .home-example p { margin: .4rem 0 0; color: var(--ink-soft); }
 .word-flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.5rem, 1fr)); align-items: start; gap: 1.6rem 2rem; margin: 1.2rem 0 1.5rem; }
 .word-flows figure { display: grid; grid-template-columns: auto minmax(1.6rem, 1fr) auto; column-gap: .5rem; align-items: center; margin: 0; }
@@ -3421,7 +3432,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .word-flows ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .word-flows li { display: flex; align-items: center; height: 2.1rem; color: #6f4612; }
 .word-flows q { quotes: "\201C" "\201D"; }
-.word-flows svg { width: 100%; height: 100%; overflow: visible; }
+.word-flows svg { width: 100%; overflow: visible; }
 .word-flows path { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: .55; vector-effect: non-scaling-stroke; }
 .word-flows p { margin: 0; padding: .5rem .8rem; max-width: 9rem; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 650; line-height: 1.25; }
 
@@ -3456,7 +3467,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .home-groups .plot-note { margin: 0; color: var(--muted); font-size: .9rem; }
 .home-links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; }
 .home-links a, .home-cite a { color: var(--accent-strong); text-underline-offset: .2em; }
-.home-cite p { margin: .5rem 0 0; max-width: 75ch; line-height: 1.6; color: var(--ink-soft); }
+.home-cite p { margin: .5rem 0 0; line-height: 1.6; color: var(--ink-soft); }
 
 /* Information pages */
 .public-hero { gap: .7rem; padding: 1.8rem 0 .6rem; border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -3479,14 +3490,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .error-panel { padding: 2.4rem; }
 .error-panel h1 { margin-bottom: 0.4rem; }
 
+@media (max-width: 980px) {
+  .home-intro { grid-template-columns: minmax(0, 1fr); padding-top: .6rem; }
+  .home-intro h1 { max-width: none; }
+}
+
 @media (max-width: 920px) {
   .topbar-actions a { padding: 11px 12px; }
 }
 
 @media (max-width: 620px) {
-  .home-intro { padding-top: 1rem; }
-  .home-numbers { gap: .9rem 2rem; }
-  .home-numbers dd { font-size: 1.5rem; }
+  .home-dials { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+  .dial strong { font-size: clamp(.92rem, 4.4vw, 1.5rem); }
+  .home-dials b { font-size: .92rem; line-height: 1.25; }
+  .dial-note { font-size: .8rem; }
   .world-map { margin-inline: -.9rem; }
   .home-map-head form { width: 100%; }
   .home-map-head select { flex: 1; width: auto; }
