@@ -20695,7 +20695,7 @@ def claim_next_canonical_metadata_report_task(worker_name: str, task_id: int | N
             """
             SELECT * FROM canonical_metadata_report_tasks
             WHERE status = 'pending' AND (? IS NULL OR id = ?)
-            ORDER BY requested_at ASC
+            ORDER BY row_count ASC, requested_at ASC
             LIMIT 1
             """, (task_id, task_id),
         ).fetchone()

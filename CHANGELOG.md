@@ -6,7 +6,7 @@ Dates are Bangladesh time. The labels are made by rules and an automated (AI) re
 
 ## 2026-12-25, morning: `2026.12-taxonomy-serotypes-and-dates-v5`
 
-Code `ea7a9e2`, live since 08:43, applied to snapshot `20261221T180038Z_genbank_bacteria_root`. The number of the label rules stays `sha256:5406b28af5cd7ef5`, because no rule table changed; name the version above when you cite the labels.
+Code `ea7a9e2`, live since 08:43 (a small correction followed the same morning), applied to snapshot `20261221T180038Z_genbank_bacteria_root`. The number of the label rules stays `sha256:5406b28af5cd7ef5`, because no rule table changed; name the version above when you cite the labels.
 
 - **Taxonomy.** 1,325,662 genomes of the first inventory were stored without an NCBI number, so they had a genus and species but no phylum, class, order or family. Their exact organism name gives the number back for all but 314. Genomes with a phylum: 2,360,038 before, 3,691,217 after. NCBI's taxonomy files are now refreshed before each placement.
 - **Serovars are not species.** A serovar name with brackets was counted as a species of its own (35 Salmonella labels with 8,466 genomes). All count under their species now.
@@ -14,7 +14,7 @@ Code `ea7a9e2`, live since 08:43, applied to snapshot `20261221T180038Z_genbank_
 - **Date ranges.** "1900/2015" was read as the year 1900. A range over more than five years has no collection year now; a shorter one keeps its first year and is marked as a range.
 - **Explore.** Several values per field, "contains", sample group, serotype, continent, genome quality, random sets (also per country, species or year), and lists of your own accessions. Bars of the charts lead to their genomes. NCBI downloads can include proteins, genes and annotation.
 - **Explore, for more questions.** Everyday words (cow, UK, CSF, UTI), strain names, state or city, release date, number of contigs, NCBI's species name check, leaving a group out, tables of two fields, every count as a file, and a sentence for the methods section. The home search also finds serotypes, BioSample and BioProject numbers and strains. Tried with 109 made-up research questions: 97 answered, 3 partly, 9 not (they need sequence analysis or data that FetchM does not hold; the Help page says where to find most of it).
-- **Security.** Signing in can no longer lead to another site. Attempt limits count each visitor, not all together, and hold for all server processes. A new password ends older sessions. The reset page does not tell who has an account. Administrator names cannot be registered. Short forms are limited to 2 MB. Pages load nothing from other sites. The log keeps only the network of a visitor's address. Four libraries with known weaknesses are renewed.
+- **Security.** Signing in can no longer lead to another site. Attempt limits count each visitor, not all together, and hold for all server processes. A new password ends older sessions. The reset page does not tell who has an account. Administrator names cannot be registered. Short forms are limited to 2 MB. Pages load nothing from other sites except Cloudflare's visitor counter. The log keeps only the network of a visitor's address. Four libraries with known weaknesses are renewed.
 - **Serving.** 4 processes with 24 threads each, and at most 16 tables sent at once per process.
 
 ## 2026-12-25, morning: the whole search box in the first screen

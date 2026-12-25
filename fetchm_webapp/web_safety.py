@@ -10,10 +10,11 @@ import time
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
-# Charts and forms use scripts written in the page, so inline scripts stay allowed; nothing may come from another site.
+# Charts and forms use scripts written in the page, so inline scripts stay allowed. The one other site is Cloudflare's
+# visitor counter, which Cloudflare adds to the pages on their way out.
 CONTENT_POLICY = "; ".join((
-    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-    "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+    "default-src 'self'", "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+    "connect-src 'self' https://cloudflareinsights.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
 ))
 SAFETY_HEADERS = {
     "Content-Security-Policy": CONTENT_POLICY,
