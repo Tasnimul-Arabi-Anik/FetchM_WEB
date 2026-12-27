@@ -159,6 +159,33 @@ def _sample(row: Mapping[str, Any]) -> str | None:
     return None
 
 
+# --- gut, cecum and rumen: contents or only the organ ------------------------------------------------------------------
+# "Human gut metagenome" names the organ. Contents are given only when the submitter wrote contents, digesta, fluid or the like.
+_ORGAN_SAMPLE = {"gut content": "gut", "cecal content": "cecal", "rumen content": "rumen"}
+_CONTENTS = _rx(r"\bcontents?\b|\bdigesta\b|\blum(?:en|inal)\b|\bchym[eu]s?\b|\bfluids?\b|\bjuices?\b|\baspirates?\b|\blavage\b|\bmatter\b")
+_RUMEN_CONTENTS = _rx(r"\bliquor\b|\bliquid\b|\bsolid\b|\bfib(?:er|re)[- ]?(?:attached|adherent)\b")
+# The ceca that inspectors take at slaughter are emptied: "Animal-Cattle-Dairy Cow (cecal)" is content.
+_SLAUGHTER_CECAL = _rx(r"^animal ?-.*\(cecal\)|^cecal (?:dairy cow|beef cow|steer|heifer|sow|market swine|market hog|lamb|goat|sheep|veal|young (?:chicken|turkey))s?$")
+_ORGAN_TISSUE = _rx(r"\btissues?\b|\bbiops\w*|\bmucosae?\b|\bepithelium\b")
+_ENRICHED = _rx(r"\benrichment culture inoculated\b|\bmini-?bioreactors?\b")
+_ORGAN_COLUMNS = ("Isolation Source", "Isolation Site", "Sample Type", "Environment Medium", "Environment (Local Scale)", "Environment (Broad Scale)", "Host", "Submitted Host Description")
+
+
+def organ_only(row: Mapping[str, Any], label: str) -> str:
+    """The label for a gut, cecum or rumen whose contents nobody mentions; any other label comes back as it is."""
+    organ = _ORGAN_SAMPLE.get(label)
+    if not organ:
+        return label
+    text = " ; ".join(str(row.get(column) or "").replace("_", " ").lower() for column in _ORGAN_COLUMNS)
+    if _ENRICHED.search(text):
+        return ""
+    if _CONTENTS.search(text) or (organ == "rumen" and _RUMEN_CONTENTS.search(text)) or _SLAUGHTER_CECAL.search(str(row.get("Isolation Source") or "").lower()):
+        return label
+    if _ORGAN_TISSUE.search(text):
+        return "biopsy/tissue" if organ == "rumen" else "intestinal tissue"
+    return f"{organ} sample (type not stated)"
+
+
 # --- the group ------------------------------------------------------------------------------------------------------
 _PET_FOOD = _rx(r"\b(?:pet|cat|dog) foods?\b|\braw (?:pet|cat|dog)\b.*\bfood\b|\bpet food ingredient\b|\bkibble\b|\bpet treats?\b")
 _WET_GROUND = _rx(r"^(?:[\w-]+ ){0,4}(?:wetland|lake|bulk|marsh) soils?\b|^soil samples? from\b|\bbulk soil\b")
@@ -218,7 +245,7 @@ _CARRIED = _rx(r"\b(?:asymptomatic\w*|coloni[sz]\w*|carriers?|carriage|screening
 
 _IN_AN_ABSCESS = _rx(r"\babs[cs]?es+\w*|\babces\w*|\babsc\b")
 _SITE_OF_SAMPLE = {
-    "gastrointestinal tract": ("feces/stool", "fecal swab", "gut content", "cecal content", "rumen content", "gastric contents", "gastric tissue/biopsy", "intestinal tissue"),
+    "gastrointestinal tract": ("feces/stool", "fecal swab", "gut content", "cecal content", "rumen content", "gut sample (type not stated)", "cecal sample (type not stated)", "rumen sample (type not stated)", "gastric contents", "gastric tissue/biopsy", "intestinal tissue"),
     "rectum/perianal region": ("rectal/perianal swab", "rectal/perianal specimen"),
     "cloaca": ("cloacal swab", "cloacal specimen"),
     "urogenital tract": ("urine", "vaginal specimen", "vaginal swab", "cervical specimen", "cervical swab", "urethral specimen", "urethral swab", "genital/reproductive tract specimen", "genital/reproductive tract swab", "semen", "menstrual fluid"),
@@ -268,6 +295,11 @@ def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
     if sample is not None and sample != str(row.get("Sample_Type_SD") or ""):
         put(row, "Sample_Type_SD", sample, method if sample else "missing")
         row["Sample_Type_SD_Broad"] = group_of(sample)
+    for column in ("Sample_Type_SD", "Environment_Medium_SD"):
+        present = str(row.get(column) or "")
+        if (label := organ_only(row, present)) != present:
+            put(row, column, label, "missing" if not label else "sample_material" if column == "Sample_Type_SD" else str(row.get(f"{column}_Method") or ""))
+            row[f"{column}_Broad"] = group_of(label)
     if row.get("Source_Category_SD") in _PERSON_OR_ANIMAL and not str(row.get("Isolation_Site_SD") or ""):
         sample = str(row.get("Sample_Type_SD") or "")
         # Pus may come from a wound, an ear or an abscess, so only the word abscess names the place.

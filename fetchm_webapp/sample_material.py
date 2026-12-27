@@ -170,7 +170,7 @@ _RULES = (
 )
 _RULES = tuple((label, kind, re.compile(good), re.compile(bad) if bad else None) for label, kind, good, bad in _RULES)
 _CODE = re.compile(r"[\[(]?\b(?:ENVO|FOODON|UBERON|PO|NCBITaxon|OBI|GENEPIO|NCIT|CHEBI|BTO|BCIO)[:_ ]*(?:ENVO:)?C?\d+\s*[\])]?", re.I)
-MATERIAL_KIND = {label: kind for label, kind, _, _ in _RULES}
+MATERIAL_KIND = {label: kind for label, kind, _, _ in _RULES} | {f"{organ} sample (type not stated)": HOST for organ in ("gut", "cecal", "rumen")}
 
 
 def words(value: object) -> str:
@@ -233,5 +233,6 @@ def first_material(texts: Iterable[tuple[str, str]], host_sample: bool) -> tuple
 ALL_MATERIALS = sorted(
     {label for label, *_ in _RULES}
     | {f"{site} {form}" for site, _ in _SITES for form in ("swab", "specimen")}
+    | {"gut sample (type not stated)", "cecal sample (type not stated)", "rumen sample (type not stated)"}
     | {"swab (site not stated)", "sterile site specimen", "body fluid/aspirate (not specified)", "carcass swab/rinse"}
 )

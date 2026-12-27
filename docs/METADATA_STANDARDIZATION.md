@@ -100,6 +100,7 @@ Policy:
 - Soil, water, sediment, wastewater, seawater, air, biofilm, and related media go to environment medium.
 - Healthcare, food, agricultural, built-environment, and host-associated context go to isolation source.
 - Anatomical terms go to isolation site or host anatomical context.
+- `gut content`, `cecal content` and `rumen content` are given only when the submitter mentions contents, digesta, fluid or the like (or the cecal samples of the US slaughter programme). "Human gut metagenome" names only the organ: `gut sample (type not stated)`. Tissue, biopsies and mucosa are `intestinal tissue`.
 - When no site is named, the sample gives it: stool is from the gastrointestinal tract, urine from the urogenital tract (method `sample_type`). Blood, pus and swabs without a place stay empty.
 - Disease terms go to disease/health-state fields, not sample/source fields.
 - Broad fields are constrained to approved broad vocabulary values.

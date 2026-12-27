@@ -4,6 +4,14 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-27, evening: `2026.12-gut-samples-v7.3`
+
+Rule version `sha256:b385e65b1b4dfd20`. The sample type of 131,581 of 3,832,506 genomes changes, and the environment medium of 44,584, by the same rule. Host, isolation source, source group, disease, country and date stay as they were. No submitted text changes.
+
+- **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (type not stated)` (116,008 genomes), `cecal sample (type not stated)` (13,353) or `rumen sample (type not stated)` (1,213).
+- `gut content`, `cecal content` and `rumen content` stay where the submitter wrote contents, digesta, fluid or the like, and for the cecal samples of the US slaughter programme.
+- Tissue, mucosa and biopsies of the gut are tissue (309). Enrichment cultures grown from a gut have no sample type (698).
+
 ## 2026-12-27: `2026.12-rare-words-v7.2`
 
 Rule version `sha256:4f20cf6cc0b02f08`. A label for the host, source group, isolation source or sample type changes for 56,301 of 3,832,506 genomes. Another 756,000 only get an empty field filled: the body site or the health of the host. No submitted text changes. Every rarely used description (123,907 of 124,336) was read against its labels by AI models, not by an independent person: `docs/RARE_WORDING_REVIEW.md` in the web app.

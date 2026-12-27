@@ -366,6 +366,7 @@ material,carcass,ENVO:00002033,carcass,exact
 material,carcass swab/rinse,OBI:0002599,swab specimen,broader
 material,carrot,FOODON:00001687,carrot food product,exact
 material,cecal content,GENEPIO:0100899,caecal content,exact
+material,cecal sample (type not stated),OBI:0001479,specimen from organism,broader
 material,celery,FOODON:00001704,celery food product,exact
 material,cereal/flour/bakery product,FOODON:00001093,cereal grain food product,exact
 material,cerebrospinal fluid,UBERON:0001359,cerebrospinal fluid,exact
@@ -432,6 +433,7 @@ material,grape/raisin,FOODON:00003417,grape,exact
 material,groundwater,ENVO:01001004,groundwater,exact
 material,groundwater/aquifer sediment,ENVO:00002007,sediment,broader
 material,gut content,UBERON:0035118,material entity in digestive tract,exact
+material,gut sample (type not stated),OBI:0001479,specimen from organism,broader
 material,hair/wool,UBERON:0001037,strand of hair,close
 material,heart tissue,UBERON:0000948,heart,exact
 material,hemolymph,UBERON:0001011,hemolymph,exact
@@ -530,6 +532,7 @@ material,river/stream water,ENVO:01000599,river water,exact
 material,rock/mineral,ENVO:00001995,rock,exact
 material,root nodule,PO:0003023,root nodule,exact
 material,rumen content,UBERON:0035118,material entity in digestive tract,broader
+material,rumen sample (type not stated),OBI:0001479,specimen from organism,broader
 material,saline water,ENVO:00002010,saline water,exact
 material,saliva,UBERON:0001836,saliva,exact
 material,sand,ENVO:01000017,sand,exact
