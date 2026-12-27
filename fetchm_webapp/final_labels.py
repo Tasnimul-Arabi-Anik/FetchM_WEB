@@ -267,7 +267,7 @@ def environment_medium(row: Mapping[str, Any]) -> tuple[str, str]:
 
 _GROUPS = tuple((group, re.compile(pattern)) for group, pattern in (
     ("Swab", r"swab"),
-    ("Host excretion or gut content", r"^(?:feces/stool|(?:gut|cecal|rumen) (?:content|sample \(type not stated\))|gastric contents|urine|saliva|milk|human milk|semen|mucus|sputum|menstrual fluid|bile)$"),
+    ("Host excretion or gut sample", r"^(?:feces/stool|(?:gut|cecal|rumen) (?:content|sample \(material not stated\))|gastric contents|urine|saliva|milk|human milk|semen|mucus|sputum|menstrual fluid|bile)$"),
     ("Host body fluid or lesion material", r"fluid$|^blood$|cord blood|aspirate|hemolymph|bone marrow|^pus|exudate|dental (?:plaque|calculus)"),
     ("Host tissue or body site", r"specimen|^(?:lung|liver|spleen|kidney|heart|brain|bone|muscle|intestinal|sponge|coral|gastric|placental|dental) ?.*tissue|^(?:lymph node|gill|feather|hair/wool|biopsy/tissue)|medical device"),
     ("Plant, algal or fungal material", r"^plant (?!litter)|root nodule|algal|lichen|fungal|^wood$"),

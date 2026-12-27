@@ -183,7 +183,7 @@ def organ_only(row: Mapping[str, Any], label: str) -> str:
         return label
     if _ORGAN_TISSUE.search(text):
         return "biopsy/tissue" if organ == "rumen" else "intestinal tissue"
-    return f"{organ} sample (type not stated)"
+    return f"{organ} sample (material not stated)"
 
 
 # --- the group ------------------------------------------------------------------------------------------------------
@@ -245,7 +245,7 @@ _CARRIED = _rx(r"\b(?:asymptomatic\w*|coloni[sz]\w*|carriers?|carriage|screening
 
 _IN_AN_ABSCESS = _rx(r"\babs[cs]?es+\w*|\babces\w*|\babsc\b")
 _SITE_OF_SAMPLE = {
-    "gastrointestinal tract": ("feces/stool", "fecal swab", "gut content", "cecal content", "rumen content", "gut sample (type not stated)", "cecal sample (type not stated)", "rumen sample (type not stated)", "gastric contents", "gastric tissue/biopsy", "intestinal tissue"),
+    "gastrointestinal tract": ("feces/stool", "fecal swab", "gut content", "cecal content", "rumen content", "gut sample (material not stated)", "cecal sample (material not stated)", "rumen sample (material not stated)", "gastric contents", "gastric tissue/biopsy", "intestinal tissue"),
     "rectum/perianal region": ("rectal/perianal swab", "rectal/perianal specimen"),
     "cloaca": ("cloacal swab", "cloacal specimen"),
     "urogenital tract": ("urine", "vaginal specimen", "vaginal swab", "cervical specimen", "cervical swab", "urethral specimen", "urethral swab", "genital/reproductive tract specimen", "genital/reproductive tract swab", "semen", "menstrual fluid"),

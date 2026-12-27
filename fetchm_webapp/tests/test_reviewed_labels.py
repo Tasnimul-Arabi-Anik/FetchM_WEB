@@ -45,14 +45,14 @@ class Samples(unittest.TestCase):
         self.assertEqual("throat/oropharyngeal swab", self.sample("Orohparyngeal swab", "swab (site not stated)"))
 
     def test_a_gut_is_not_its_contents(self):
-        for source, label in {"human gut metagenome": "gut sample (type not stated)", "gut contents": "gut content", "colon digesta": "gut content", "Gut_contents": "gut content", "duodenal aspirate": "gut content", "gut mucosa": "intestinal tissue"}.items():
+        for source, label in {"human gut metagenome": "gut sample (material not stated)", "gut contents": "gut content", "colon digesta": "gut content", "Gut_contents": "gut content", "duodenal aspirate": "gut content", "gut mucosa": "intestinal tissue"}.items():
             self.assertEqual(label, self.sample(source, "gut content"), source)
         self.assertEqual("gut content", self.sample("pig gut metagenome", "gut content", **{"Environment Medium": "Digesta"}))
-        self.assertEqual("cecal sample (type not stated)", self.sample("Caecum", "cecal content"))
+        self.assertEqual("cecal sample (material not stated)", self.sample("Caecum", "cecal content"))
         self.assertEqual("cecal content", self.sample("Animal-Cattle-Dairy Cow (cecal)", "cecal content"))
         self.assertEqual("cecal content", self.sample("Cecal Steer", "cecal content"))
         self.assertEqual("rumen content", self.sample("cattle rumen", "rumen content", **{"Environment Medium": "bodily fluid"}))
-        self.assertEqual("rumen sample (type not stated)", self.sample("rumen", "rumen content"))
+        self.assertEqual("rumen sample (material not stated)", self.sample("rumen", "rumen content"))
         self.assertEqual("", self.sample("Polyethylene 37C enrichment culture inoculated with mealworm gut", "gut content"))
         self.assertEqual("gastrointestinal tract", read(source="human gut", Sample_Type_SD="gut content", **HUMAN)["Isolation_Site_SD"])
 
@@ -62,7 +62,7 @@ class Samples(unittest.TestCase):
 
     def test_feces_named_in_another_field_stay_feces(self):
         self.assertEqual("feces/stool", self.sample("human gut metagenome", "feces/stool", **{"Environment Medium": "feces"}))
-        self.assertEqual("gut sample (type not stated)", self.sample("fish gut", "feces/stool"))
+        self.assertEqual("gut sample (material not stated)", self.sample("fish gut", "feces/stool"))
 
 
 class Groups(unittest.TestCase):

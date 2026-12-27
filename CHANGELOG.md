@@ -6,10 +6,11 @@ Dates are Bangladesh time. The labels are made by rules and an automated (AI) re
 
 ## 2026-12-27, evening: `2026.12-gut-samples-v7.3`
 
-Rule version `sha256:b385e65b1b4dfd20`. The sample type of 131,581 of 3,832,506 genomes changes, and the environment medium of 44,584, by the same rule. Host, isolation source, source group, disease, country and date stay as they were. No submitted text changes.
+Rule version `sha256:94fbad5d12b899ac`. The sample type of 131,581 of 3,832,506 genomes changes, and the environment medium of 44,584, by the same rule. Host, isolation source, source group, disease, country and date stay as they were. No submitted text changes.
 
-- **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (type not stated)` (116,008 genomes), `cecal sample (type not stated)` (13,353) or `rumen sample (type not stated)` (1,213).
+- **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (material not stated)` (116,008 genomes), `cecal sample (material not stated)` (13,353) or `rumen sample (material not stated)` (1,213).
 - `gut content`, `cecal content` and `rumen content` stay where the submitter wrote contents, digesta, fluid or the like, and for the cecal samples of the US slaughter programme.
+- The broad group "Host excretion or gut content" is now called "Host excretion or gut sample". It holds the same kinds of samples as before; only the name changes, in `Sample_Type_SD_Broad` and `Environment_Medium_SD_Broad`.
 - Tissue, mucosa and biopsies of the gut are tissue (309). Enrichment cultures grown from a gut have no sample type (698).
 
 ## 2026-12-27: `2026.12-rare-words-v7.2`

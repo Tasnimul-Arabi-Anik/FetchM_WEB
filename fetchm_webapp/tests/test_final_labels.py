@@ -54,7 +54,7 @@ class LastStep(unittest.TestCase):
             ({"Isolation Source": "human gut metagenome", "Environment Medium": "faeces"}, "feces/stool", "feces/stool"),
             ({"Isolation Source": "surface water", "Environment Medium": "estuarine water"}, "estuarine/brackish water", "estuarine/brackish water"),
             ({"Isolation Source": "marine sediment metagenome", "Environment Medium": "aquatic"}, "marine sediment", "marine sediment"),
-            ({"Isolation Source": "ruminant gastrointestinal tract"}, "gut sample (type not stated)", ""),
+            ({"Isolation Source": "ruminant gastrointestinal tract"}, "gut sample (material not stated)", ""),
             ({"Isolation Source": "marine metagenome"}, "", "marine material (type not stated)"),
             ({"Isolation Source": "Lake Zurich"}, "", ""),
         ):
