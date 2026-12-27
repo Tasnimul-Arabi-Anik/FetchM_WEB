@@ -136,3 +136,101 @@ Viridiplantae,\bprocessin plant\b|\bmeat plant\b|\bgas plant\b,,,a factory
 Homo sapiens,^non[- ]?human primates?$,Primates,9443,
 Homo sapiens,^non[- ]?human$,,,not a person
 Viridiplantae,\bsea ?weeds?\b|\bmacro-?algae?\b,,,a seaweed may be brown or red and is then no plant
+,^land crag$,Gecarcinidae,6764,"""crag"" is a misspelled crab"
+,^shrimp \(penaeus monodon\)$,Penaeus monodon,6687,
+,^shrimp with(?:out)?\b,Decapoda,6683,
+,^fish \(?(?:atlantic )?salmon\)?$,Salmonidae,8015,
+,^fish \(cod\)$,Gadidae,8045,
+,^fish \(rainbow trout\)$,Oncorhynchus mykiss,8022,
+,^fish \(european eel\)$,Anguilla anguilla,7936,
+,^fish \(damsel ?fish\)$,Pomacentridae,30863,
+,^others? ?-.*\bgiraffa\b,Giraffa,9893,
+,^others? ?-.*\bthamnophis\b,Thamnophis,34999,
+,^others? ?-.*\bcyclura\b,Cyclura,51213,
+,^others? ?-.*\bneogale vison\b,Neogale vison,452646,
+,^others? ?-.*\bara macao\b,Ara macao,176014,
+,^german shepherd$,Canis lupus familiaris,9615,
+,^lapine?$|^lampine$,Oryctolagus cuniculus,9986,French for rabbit
+,^moles?$,Talpidae,9373,
+,^weas[ea]+l$,Mustela,9665,
+,^terns?$,Laridae,8910,
+,^cassowary$,Casuarius,8786,
+,^orangutans?$,Pongo,9599,
+,^dippers?$,Cinclus,127874,
+,^capuchins?$,Cebinae,38070,
+,^marsupials?$,Metatheria,9263,
+,^m(?:ue|ü)ller'?s? gibbon$,Hylobates muelleri,9588,
+,^dou[gc] langur$,Pygathrix,54132,
+,^cuvier'?s? gazelle$,Gazella cuvieri,69301,
+,^arthopods?$,Arthropoda,6656,misspelled
+,^bryophytes?$,Bryophyta,3208,
+,^avocado$,Persea americana,3435,
+,^figs?$,Ficus carica,3494,
+,^field peas?$,Lathyrus oleraceus,3888,
+,^alfalfa$,Medicago sativa,3879,
+,^fragaria\W+ananassa\b,Fragaria x ananassa,3747,
+,^cladonia subulata\b,Cladonia subulata,174077,
+,^cladonia cristatella\b,Cladonia cristatella,174055,
+,^nasonia vitripennis\b,Nasonia vitripennis,7425,
+,^sprats?$,Sprattus sprattus,196075,
+,^anchov(?:y|ies)$,Engraulidae,43062,
+,^nematodes?$,Nematoda,6231,
+Mammalia,\bsulawesi macaque\b,Macaca,9539,
+Mammalia,^(?:f(?:a)?eces of )?tamarins?$,Callitrichinae,9480,
+Mammalia,^mammal(?: fetus)? \(sheep\)$,Ovis aries,9940,
+Mammalia,^mammal \(dog\)$,Canis lupus familiaris,9615,
+Mammalia,^mammal \(monkey\)$,Primates,9443,
+Mammalia,^mammal \(ferret\)$,Mustela putorius furo,9669,
+Mammalia,^mammal \(wild porpoise\)$,Phocoenidae,9740,
+Metazoa,^lemmings?$,Arvicolinae,39087,
+Viridiplantae,\bblack ?berr(?:y|ies)\b|\bboysenberr(?:y|ies)\b|\bolallieberr(?:y|ies)\b,Rubus,23216,
+Viridiplantae,\baspens?\b,Populus,3689,
+Viridiplantae,\b(?:red |white )?clovers?\b|\btrifolium\b,Trifolium,3898,
+Viridiplantae,\bstrawberr(?:y|ies)\b,Fragaria x ananassa,3747,
+Viridiplantae,\balmond tree\b,Prunus dulcis,3755,
+Viridiplantae,\bolive tree\b,Olea europaea,4146,
+Viridiplantae,\btea plants?\b,Camellia sinensis,4442,
+Viridiplantae,\bbanana plants?\b,Musa,4640,
+Viridiplantae,\bcotton plants?\b,Gossypium,3633,
+Viridiplantae,\bcoffee plants?\b,Coffea,13442,
+Viridiplantae,\bpeanut plants?\b,Arachis hypogaea,3818,
+Viridiplantae,\bkiwi(?:fruit)?\b,Actinidia,3624,
+Viridiplantae,^melons?$,Cucumis melo,3656,
+Viridiplantae,^dahlia$,Dahlia,41562,
+Viridiplantae,\bpapaya tree\b,Carica papaya,3649,
+Viridiplantae,\bkenaf\b,Hibiscus cannabinus,229543,
+Viridiplantae,\boryza\.sativa\b,Oryza sativa,4530,
+Viridiplantae,"\b(?:cheese|cutting|starch|flour|disposal|pork|bio-?oxidation|salmon|egg|milk|cannery) plants?\b|\bat plant$|\bplant (?:protection institute|nursery)\b",,,a factory or an institute
+Viridiplantae,\bmangroves?\b.*\b(?:soil|sediment|forest|wetland|water|mud|swamp)\b|\b(?:soil|sediment|mud|water)\b.*\bmangroves?\b,,,the place
+Viridiplantae,\bnut ?cracker\b,Nucifraga,56785,the bird
+Viridiplantae,\bdasytes\b,Dasytes,353823,a beetle
+Brassica oleracea,\bnapa cabbage\b|\bchinese cabbage\b|\bkimchi\b,Brassica rapa subsp. pekinensis,51351,
+Capsicum,\bblack (?:ground |cracked |whole )*(?:pepper|peppercorns?)\b|\bwhite pepper\b|\bpeppercorns?\b,Piper nigrum,13216,
+Capsicum,\bbrazilian pepper\b,Schinus terebinthifolia,169191,
+Capsicum,\bgrains? of paradise\b,Aframomum melegueta,637930,
+Capsicum,\b(?:cheese|salami|sausage|jerky|hummus|beef|pork|chicken|turkey|cheddar|jack)\b,,,a food with pepper in it
+Lactuca sativa,\blamb'?s[- ]lettuce\b,Valerianella locusta,59166,
+Lactuca,\blamb'?s[- ]lettuce\b,Valerianella locusta,59166,
+Phaseolus,\bbean curd\b|\bbean paste\b|\bstinky tofu\b,Glycine max,3847,made of soybeans
+Phaseolus,\bbroad[- ]?beans?\b|\bfava beans?\b,Vicia faba,3906,
+Camellia sinensis,\b(?:linden|arnica|teocalli|copan|abango|aricelt|sanicle|cancerina|herbal)\b,,,a herbal tea
+Agaricales,\bmushroom spring\b,,,a hot spring
+Poaceae,\b(?:prairie|range|rangeland|short-?grass)\b,,,the soil under the grass
+Quercus,\boak forest\b|\bbase of oak\b|\boak grove\b,,,the soil under the tree
+Pinus,\bpine (?:barrens|forests?)\b,,,the place
+Eucalyptus,\bbase of eucalyptus\b,,,the soil under the tree
+Venerida,\bclose to a\b|\bnear a\b,,,the sediment beside the animals
+Mytilidae,\bclose to a\b|\bnear a\b,,,the sediment beside the animals
+Salmonidae,\bsalmon river\b|\bsalmon (?:processing|equipment|facility)\b,,,
+Brachyura,\b(?:imitation|simulated|surimi) crab\b,,,made of fish
+Aves,\bmites?\b,Acari,6933,
+Cajanus cajan,\bcow ?peas?\b,Vigna unguiculata,3917,
+Cardiidae,\bblood cockles?\b,Arcidae,6553,
+Diprotodontia,\boppossums?\b|\bopp?os+ums?\b,Didelphimorphia,38605,the American animals; the Australian ones are possums
+Anguilliformes,\bhag ?fish\b,Myxinidae,7762,
+Anguilliformes,\belectric (?:organ of )?eels?\b,Electrophorus electricus,8005,
+Acer,\bmaple (?:sausages?|syrup|bacon|links?)\b,,,a food with maple syrup
+Anthophila,\bbee gone\b,,,a product name
+Oryza sativa,\bwastewater\b,,,
+Homo sapiens,^(?:cb|gt|pc)-(?:breasts?|thighs?|ground|wings|chops)\b|^raw liver from pork$|^marine sponge$,,,meat
+Rosaceae,\bstrawberr(?:y|ies)\b,Fragaria x ananassa,3747,

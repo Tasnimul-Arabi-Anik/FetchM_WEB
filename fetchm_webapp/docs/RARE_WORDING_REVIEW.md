@@ -24,5 +24,11 @@ Both readers are AI models. No microbiologist has checked the result.
 
 The 429 descriptions used by more than 1,000 genomes were read on 27 December 2026. On 28 December a local model (Gemma 4) named the source group of the other
 123,907 without seeing the label. It agreed for 102,840 and clearly disagreed for 14,770; the rest were near-synonyms. Claude read the disagreements used by three or
-more genomes, except classes where the text plainly supports the label, and a random 230 of the 9,569 rarer ones. About 9 of these 230 looked wrong and were not corrected one by one.
-A label that both models get wrong stays undetected.
+more genomes, except classes where the text plainly supports the label, and then also the 9,569 rarer ones: a program first took out those whose words plainly support the label, and Claude read the other 3,550.
+
+A program then looked for the words of each host, sample type, body site, disease and health state in the submitted text. Those without such words were read by Claude:
+4,683 host pairs, about 4,700 sample descriptions, 1,500 body sites, 2,109 disease pairs, 3,976 disease texts without a label and the unusual health states. For long lists the least used
+entries were seen in shortened form. 1,944 descriptions (7,601 genomes) were corrected.
+
+In 200 random descriptions read afterwards, about 8 still had a wrong or too general label in one field; the patterns behind most of them were then corrected as well.
+A label whose words do appear in the text but mean something else, and a label that both models get wrong, can stay undetected.

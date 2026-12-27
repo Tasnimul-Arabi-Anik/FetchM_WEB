@@ -6,7 +6,7 @@ Dates are Bangladesh time. The labels are made by rules and an automated (AI) re
 
 ## 2026-12-28: `2026.12-gut-samples-v7.3`
 
-Rule version `sha256:46fd28c5390d34f1`. A main label changes for 289,032 of 3,832,506 genomes. Country, date and genome type stay as they were. No submitted text changes. The 429 most used descriptions, which cover 63% of all genomes, were read for this version by an AI model, not by an independent person.
+Rule version `sha256:65b0d9f4d3ed9b09`. A standardized label changes for 296,161 of 3,832,506 genomes, not counting renamed broad groups. Country, date and genome type stay as they were. No submitted text changes. The 429 most used descriptions, which cover 63% of all genomes, were read for this version by an AI model, not by an independent person.
 
 - **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (material not stated)`, `cecal sample (material not stated)` or `rumen sample (material not stated)`. `gut content` and the like stay where the submitter wrote contents, digesta or fluid, and for the cecal samples of the US slaughter programme.
 - The broad group "Host excretion or gut content" is now called "Host excretion or gut sample". Only the name changes.
@@ -17,6 +17,12 @@ Rule version `sha256:46fd28c5390d34f1`. A main label changes for 289,032 of 3,83
 - **Hydrothermal vents** (21,341) are named in the local scale; their source stays marine.
 - **Disease.** "Ankylosing spondylitis patient" and the like, written as the environment, name the disease (2,802).
 - **Where a second AI model disagreed** (9,909 genomes). A local model (Gemma 4) named the source group of the 123,907 rarer descriptions without seeing the label. The disagreements used by three or more genomes were read. Meat with a named animal gets that animal's food group; rumen and cloaca samples are from animals; a pig feeder or a shed is a farm, not a pig; "seawater" beside a snail is where it lived, not the sample; milk of a woman is human milk; a "non-human primate" is no person; a seaweed is no plant.
+- **Last reading of the rest** (7,601 genomes, 1,944 descriptions). The rarest disagreements were read too, and every host, sample type, body site and disease whose own words are not in the submitted text.
+  - Disease: a gallbladder cancer is no bladder cancer; "M. abscessus lung disease" is a nontuberculous mycobacterial disease; pigeon paratyphoid is salmonellosis; urine, ear, udder, hospital and joint infections get their own label in place of "infectious disease"; misspelled names are read.
+  - Host health: a "control soil" or a "control strain" is not a healthy host; "none provided" is no health; "ill" is diseased.
+  - Hosts: a cheese plant, a prairie soil and a salmon factory are no hosts; napa cabbage, black pepper, clover, blackberry and some 60 others have their own name.
+  - Sample type and site: a mud volcano on land is no deep-sea sediment, a fuel cell no fuel, "pre-chill" no chili, palm oil no palm of a hand. The new list is `standardization/sample_word_corrections.csv`.
+  - Soil of a river bank, a bog or a wetland is soil, not fresh water.
 
 ## 2026-12-27: `2026.12-rare-words-v7.2`
 

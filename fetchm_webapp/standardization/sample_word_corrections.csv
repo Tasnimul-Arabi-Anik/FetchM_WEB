@@ -1,0 +1,90 @@
+field,label,pattern,name,note
+Sample_Type_SD,algal/seaweed tissue,\b(?:wet|seep|cement) wall\b|\bvernal pool\b|\btropical wood\b,,"cyanobacteria from a wall, not a plant tissue"
+Sample_Type_SD,algal/seaweed tissue,\bfecal samples?\b,feces/stool,
+Sample_Type_SD,algal/seaweed tissue,^fresh milk\b,milk,
+Sample_Type_SD,skin specimen,\bmock community\b,,
+Sample_Type_SD,intestinal tissue,\bmou?ld-?coloni[sz]ed\b,,a wall colonized by mold
+Sample_Type_SD,smoked fish/fish product,^(?:fresh|live) (?:snakehead|bream)\b,fish,
+Sample_Type_SD,smoked fish/fish product,^dried shrimps?\b,shrimp/prawn,
+Sample_Type_SD,smoked fish/fish product,^dried squid\b,squid/octopus/snail,
+Sample_Type_SD,smoked fish/fish product,^pickled crab\b,crab/lobster/crayfish,
+Sample_Type_SD,smoked fish/fish product,^pickled mussels?\b,clam/mussel/scallop,
+Sample_Type_SD,biopsy/tissue,\borgan (?:transport|preservation) (?:solution|fluid)\b,,
+Sample_Type_SD,ready-to-eat/mixed food,\bcalamari\b,squid/octopus/snail,
+Sample_Type_SD,ready-to-eat/mixed food,^offal\b,edible offal,
+Sample_Type_SD,ready-to-eat/mixed food,\benrichment broth\b|^liquid enrichment\b|^incense\b,,
+Sample_Type_SD,ready-to-eat/mixed food,^dried filefish\b,smoked fish/fish product,
+Sample_Type_SD,seawater,^freshwater\b,fresh water,
+Sample_Type_SD,seawater,\bfreshwater lake\b|^(?: ; )*pelagic aggregates\b.*\blake\b,lake/reservoir water,
+Sample_Type_SD,seawater,"\bsurface water, rhine\b",river/stream water,
+Sample_Type_SD,seawater,\bsalt\)? (?:lake|fei?ld)\b,brine/hypersaline water,
+Sample_Type_SD,seawater,\bfish-egg-processing\b,,
+Sample_Type_SD,gut sample (material not stated),\bcoecum\b|\bceaca\b|\bcecums\b,cecal sample (material not stated),
+Sample_Type_SD,gut sample (material not stated),\bcrop plants?\b|\beggplant\b|\bonion scales\b|\bphaseolus\b|\bkimchi\b,,"a crop, not the crop of a bird"
+Sample_Type_SD,heart tissue,\bheater drain valve\b,environmental surface/swab,
+Sample_Type_SD,fish,\bkitten\b,pet food/treat,
+Sample_Type_SD,fish,\bchub chute\b,environmental surface/swab,
+Sample_Type_SD,fish,^wu ling zhi\b,feces/stool,dried droppings of a flying squirrel
+Sample_Type_SD,fermented soybean/legume food,\blow temperature\b,,
+Sample_Type_SD,fermented soybean/legume food,\bchanachur\b,ready-to-eat/mixed food,
+Sample_Type_SD,skin swab,\bnipple drinker\b,environmental surface/swab,
+Sample_Type_SD,pepper (fresh),\bpre-?chill\b,carcass swab/rinse,"the chiller, not chili"
+Sample_Type_SD,pepper (fresh),\b(?:powder|ground|crushed|flakes?|dried|dehydrated?)\b,spice/seasoning,
+Sample_Type_SD,game/other meat,\bhorse mackerel\b|\brabbit ?fish\b,fish,
+Sample_Type_SD,game/other meat,\bdeer pellets\b,feces/stool,
+Sample_Type_SD,game/other meat,^(?:horse|frog) food\b,animal feed,
+Sample_Type_SD,egg,\brabbit ?fish\b,smoked fish/fish product,
+Sample_Type_SD,meat (type not stated),\bbiofilm\b,biofilm,
+Sample_Type_SD,meat (type not stated),\bdog toy\b,pet food/treat,
+Sample_Type_SD,meat (type not stated),\bblack fungus\b,mushroom,
+Sample_Type_SD,meat (type not stated),^(?:fresh chopped )?liver\b,edible offal,
+Sample_Type_SD,crude oil/hydrocarbon,\bfuel cells?\b,bioreactor content,
+Sample_Type_SD,dairy product (type not stated),\bcutting\b|\bslicing\b|\bplant environment\b,environmental surface/swab,
+Sample_Type_SD,dairy product (type not stated),\bfly debris\b,,
+Sample_Type_SD,wound exudate/discharge,\bvaginal (?:fluid|secretion)\b,vaginal specimen,
+Sample_Type_SD,wound exudate/discharge,\bear (?:fluid|secretion)\b,ear specimen,
+Sample_Type_SD,wound exudate/discharge,\burethral secretions?\b,urethral specimen,
+Sample_Type_SD,wound exudate/discharge,\bnasal fluid\b,nasal specimen,
+Sample_Type_SD,wastewater,\bblack ?water river\b.*\bsoil\b,soil,
+Sample_Type_SD,wastewater,\bblack ?water river\b,river/stream water,
+Sample_Type_SD,beef,\bmeatless\b,ready-to-eat/mixed food,
+Sample_Type_SD,dust,\bvacuum[-_ ]pack\w*[-_ ].*\bpork\b|vacuum_packed_pork,pork,
+Sample_Type_SD,dust,\bvacuum[- ]packed lamb\b,lamb/goat meat,
+Sample_Type_SD,dust,\bvacuum[- ]packed\b.*\bham\b,sausage/processed meat,
+Sample_Type_SD,dust,\bvacuum (?:extractor|packaging mac|mach),environmental surface/swab,
+Sample_Type_SD,cold seep/deep-sea sediment,^(?!.*\b(?:marine|submarine|deep-?sea|sea|gulf|gc\d*|seeps?|ocean|seafloor)\b).*\bmud volcano,sediment,a mud volcano on land
+Sample_Type_SD,marine sediment,^sea water \(,seawater,
+Sample_Type_SD,poultry meat (type not stated),\bbird'?s? nests?\b,,
+Sample_Type_SD,manure,^#ref!,,a spreadsheet error
+Sample_Type_SD,sprouts,\bkimchi\b,fermented vegetable/kimchi,
+Sample_Type_SD,citrus fruit,\balfredo\b,ready-to-eat/mixed food,
+Sample_Type_SD,rain/storm water,\bhot ?spring runoff\b,hot spring water,
+Sample_Type_SD,juice/soft drink,\bsolonchak\b,soil,
+Sample_Type_SD,tree nut,\bflax ?seeds?\b|\bchia\b,edible seed,
+Sample_Type_SD,human milk,\bcolostrum\b.*\b(?:cow|bovine|bos)\b,milk,
+Sample_Type_SD,turkey meat,\bfluff\b,dust,
+Sample_Type_SD,dried fruit,\btumou?r\b,plant gall/tumor,
+Sample_Type_SD,plant leaf,\bkelp\b,algal/seaweed tissue,
+Sample_Type_SD,irrigation/agricultural water,\bfeed troughs?\b,environmental surface/swab,
+Sample_Type_SD,gastric tissue/biopsy,\bantral washout\b,nasal specimen,the sinus above the teeth
+Sample_Type_SD,eye specimen,\bbig eye (?:fish|scad)\b,fish,
+Sample_Type_SD,chicken meat,^(?:live chicken|still born chick)\b,,
+Sample_Type_SD,cucumber,\bsea cucumbers?\b,,
+Sample_Type_SD,honey/confectionery/sugar,\bcough syrup\b,,
+Sample_Type_SD,poultry litter/bedding,\bbamboo litter\b,plant litter,
+Sample_Type_SD,nasal specimen,\bcontaminated saline\b,,
+Sample_Type_SD,shrimp/prawn,\bculture ponds?\b|\bhatchery\b,aquaculture/pond water,
+Sample_Type_SD,peat,\bcultivated green algae\b,algal/seaweed tissue,
+Isolation_Site_SD,skin/body surface,\b(?:oil|date|fan|king) palm|\bpalm (?:oil|wine|sap|trees?|nut|brown sugar|grove|kernel)|\bfermented palm\b|\btermite\b,,"the tree, not the hand"
+Isolation_Site_SD,skin/body surface,\bdispersibility index\b|\bindex patient\b,,not a finger
+Isolation_Site_SD,skin/body surface,\bpopliteal (?:lymph|ln),organ/tissue site,
+Isolation_Site_SD,skin/body surface,\bbeef cheek|\bcheek (?:meat|trim)|\bpork cheek|\brope toy\b|\bnipple drinker\b,,
+Isolation_Site_SD,organ/tissue site,\budders?\b,breast,
+Isolation_Site_SD,gastrointestinal tract,\bantral washout\b,nasal cavity/sinus/upper respiratory tract,
+Sample_Type_SD,food (type not stated),^(?:food processing(?: envirome?nt)?|production environment|fast food restaurant|food producing facility|cold ?room for food storage|natural environment|environment \(unknown\))(?= ;|$),,a place; no sample is named
+Sample_Type_SD,food (type not stated),\b(?:door frame|doors|gasket|dustpan|sanitation box|crate|threshold|entrance|entry|tile|rack|cooler|covering|storage cover|clip|equipments?)\b|\bfood contact\b,environmental surface/swab,
+Sample_Type_SD,soil,^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*,rhizosphere soil,rhizosphere misspelled
+Sample_Type_SD,forest soil,^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*,rhizosphere soil,rhizosphere misspelled
+Sample_Type_SD,cereal/flour/bakery product,^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*,rhizosphere soil,rhizosphere misspelled
+Sample_Type_SD,desert soil/sand,^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*,rhizosphere soil,rhizosphere misspelled
+Sample_Type_SD,potato,^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*,rhizosphere soil,rhizosphere misspelled

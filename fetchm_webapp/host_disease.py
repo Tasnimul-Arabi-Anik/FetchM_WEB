@@ -73,7 +73,7 @@ _NEGATED = re.compile(
     # A growth medium named after the disease is not the disease either.
     r"\bsynthetic (?:cf|cystic fibrosis)\b|\b(?:non|no|not|without)\s+(?:a\s+|an\s+|any\s+)?(?:cf\b|cystic fibrosis|sepsis|septic\w*|bacter(?:a)?emia|tubercul\w*(?:\s+mycobacteri\w*)?|tb\b|diarrh\w*|pneumonia|mastitis|cancer\w*|neoplas\w*|malignan\w*|tumou?rs?|infect\w*|ipd\b|cardia)"
 )
-_NTM = re.compile(r"\bnon\s?tubercul\w*|\bntm\b|\bmac (?:lung|pulmonary|disease|infection)|\bmycobacterium avium complex\b|\bm(?:ycobacterium)? abscessus (?:lung|pulmonary|infection|disease)")
+_NTM = re.compile(r"\bnon\s?tubercul\w*|\bntm\b|\bmac (?:lung|pulmonary|disease|infection)|\bmycobacterium avium complex\b|\bm(?:\.|ycobacterium)? ?abscessus (?:lung|pulmonary|infection|disease)")
 _INFECTION = r"(?:infections?|infected|infecti?on|disease|abscess(?:es)?)"
 
 # Ordered: a longer or more specific name is taken out of the text before a shorter one is tried.
@@ -83,7 +83,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bpn(?:eu|e)moc+oc+al (?:disease|infections?|pneumonia)\b", "pneumococcal infection"),
     (r"\binvasive (?:group a strep\w*|gas)\b(?: disease| infections?)?|\bigas\b", "invasive group A streptococcal disease"),
     (r"\bgroup a strep\w* (?:disease|infections?)\b", "group A streptococcal infection"),
-    (r"\bgroup b strep\w* (?:disease|infections?)\b", "group B streptococcal infection"),
+    (r"\bgroup b strep\w* (?:disease|infections?)\b|\bgbs infections?\b", "group B streptococcal infection"),
     (r"\brickettsiosis\b", "rickettsiosis"),
     (r"\bintra ?uterine infection\b|\bendometrial inflammation\b", "endometritis"),
     (r"\blung abscess(?:es)?\b|\bpulmonary abscess(?:es)?\b", "lung abscess"),
@@ -102,6 +102,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bpsittacosis\b|\bornithosis\b", "psittacosis"),
     (r"\bfowl typhoid\b", "fowl typhoid"),
     (r"\bpullorum(?: disease)?\b", "pullorum disease"),
+    (r"\bparatyphoid in pigeons\b|\bsalmonella paratyphoid\b", "salmonellosis"),
     (r"\bparatyphoid(?: fever)?\b", "paratyphoid fever"),
     (r"\btyphoid(?: fever)?\b|\benteric fever\b", "typhoid fever"),
     (r"\b(?:fowl|avian|duck|chicken|poultry) cholera\b", "fowl cholera"),
@@ -147,8 +148,8 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:neonatal |human |invasive )?listeriose?i?s?\b", "listeriosis"),
     (r"\bsalmonellosis\b", "salmonellosis"),
     (r"\b(?:covid ?(?:19|2019)|sars cov 2 infection)\b", "COVID-19"),
-    (r"\binfluenza a?\b(?! ?e)|^(?:influenza a? ?)?h[1579]n[1-9]$", "influenza"),
-    (r"^(?:aids|hiv(?: infection)?|hiv/aids|hiv aids)$", "HIV infection"),
+    (r"(?<!haemophilus )(?<!hemophilus )\binfluenza\b(?! e)|^(?:influenza a? ?)?h[1579]n[1-9]$", "influenza"),
+    (r"^(?:aids|hiv(?: infection)?|hiv/aids|hiv aids|hiv (?:disease|infected|positive)|human immunodeficiency virus infection)$", "HIV infection"),
     (r"\bclostridioides (?:difficile )?infections?\b|\bcdi\b|\bcdad\b|\bc\.? ?diff\w* infections?\b|\bpseudomembranous colitis\b", "Clostridioides difficile infection"),
     # Tuberculosis after the non-tuberculous forms, which are handled first
     (r"\bpara ?tuberculosis\b|\bjohne'?s(?: disease)?\b", "paratuberculosis"),
@@ -194,7 +195,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bbrain abscess(?:es)?\b", "brain abscess"),
     (r"\b(?:pyogenic |severe )*liver abscess(?:es)?\b", "liver abscess"),
     (r"\bosteomyelitis\b", "osteomyelitis"),
-    (r"\b(?:prosthe(?:tic|sis)(?: and)? joint|joint prosthesis|orthop(?:a)?edic implant(?: associated)?|prosthesis) infections?\b|^pji$", "prosthetic joint infection"),
+    (r"\b(?:prosthe(?:tic|sis)(?: and)? joint|joint prosthesis|orthop(?:a)?edic implant(?: associated)?|prosthesis|peri ?prosthetic(?: joint)?|prosthetic (?:knee|hip)|prothetic joint|arthroplasty) infections?\b|^pji(?: \(\w+\))?$", "prosthetic joint infection"),
     (r"\bseptic arthritis\b", "septic arthritis"),
     (r"\bsurgical (?:site|wound) infections?\b|\binfection of surgical site\b|^ssi$", "surgical site infection"),
     (r"\bdiabetic ?foot(?=\b|ulcer)(?:ulcer)?(?: ulcers?| infections?| wounds?)*", "diabetic foot"),
@@ -202,13 +203,14 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:skin(?:,|/| and| or)? ?(?:soft|toft)[ -]?(?:tissues?)?(?: structure)?|skin/soft tissue|soft tissue) infections?\b|\bssti\b|\bcellulitis\b|\berysipelas\b|\bimpetigo\b|\bskin abscess(?:es)?\b|\bpyoderma(?:titis)?\b", "skin and soft tissue infection"),
     (r"\bskin infect\w*\b", "skin infection"),
     (r"\bwound infections?\b|\binfected wounds?\b", "wound infection"),
-    (r"\b(?:intra ?abdominal|abdominal|peritoneal(?: fluid)?) infections?\b|^iai$", "intra-abdominal infection"),
+    (r"\b(?:intra ?abdomina\w*|intrabdominal|abdominal(?: cavity)?|peritoneal(?: fluid)?|intra ?peritoneal) infections?\b|^iai$", "intra-abdominal infection"),
     (r"\b(?:egg |septic )?peritonitis\b", "peritonitis"),
     (r"\bappendicitis\b", "appendicitis"),
     (r"\bcholecystitis\b", "cholecystitis"),
     (r"\bcholangitis\b", "cholangitis"),
     (r"\bpancreatitis\b", "pancreatitis"),
     (r"\b(?:urinary (?:tract|track)|urinary|genitourinary) infections?\b|\binfection,? urinary tract\b|^c?utis?$|\bcystitis\b|\bpyelonephritis\b|\bcatheter associated uti\b|^complicated itu$", "urinary tract infection"),
+    (r"\bu[nr]+[a-z]{3,7} ?(?:tract?s?|trakt|traty|trac|track|system) infections?\b(?<!urogenital tract infection)|\b(?:urine|bladder|kidney|renal) infections?\b|\binfections,? urinary tract\b", "urinary tract infection"),
     (r"\bbacteriuria\b", "bacteriuria"),
     (r"\burethritis\b", "urethritis"),
     (r"\bbacterial vaginosis\b|^bv$", "bacterial vaginosis"),
@@ -218,7 +220,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bmetritis\b", "metritis"),
     (r"\bplacentitis\b", "placentitis"),
     (r"^(?:spontaneous )?abortions?$", "abortion/reproductive disorder"),
-    (r"\bmastitis\b", "mastitis"),
+    (r"\bmastitis\b|\bintra ?mammary infections?\b", "mastitis"),
     # Airways, ear, eye, mouth
     (r"\bcystic fibr?i?ro?sis\b|\bcystic fiborsis\b|\bcf\b", "cystic fibrosis"),
     (r"\bbronchiectasis\b", "bronchiectasis"),
@@ -233,10 +235,10 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:chronic )?(?:rhino ?)?sinusitis\b", "sinusitis"),
     (r"\brhinitis\b", "rhinitis"),
     (r"\bmastoiditis\b", "mastoiditis"),
-    (r"\b(?:upper |lower |low |acute )*respiratory(?: tract)? infections?\b|^[lu]rti$|\bpulmonary infections?\b", "respiratory infection"),
+    (r"\b(?:upper |lower |low |acute )*respiratory(?: tract)? infections?\b|^[lu]rti$|^uri$|\bpulmonary infections?\b|\b(?:chest|lungs|lrt|upper resp\.?|respiratory system|bronchial) infections?\b", "respiratory infection"),
     (r"\botitis media\b", "otitis media"),
     (r"\botitis externa\b", "otitis externa"),
-    (r"\botitis\b", "otitis"),
+    (r"\botitis\b|\b(?:ear|aural|auricular) infections?\b", "otitis"),
     (r"\bkerato ?conjunctivitis\b|\bconjunctivitis\b", "conjunctivitis"),
     (r"\bkeratitis\b", "keratitis"),
     (r"\bendophthalmitis\b", "endophthalmitis"),
@@ -264,6 +266,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:gastric|stomach) (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b", "gastric neoplasm"),
     (r"\b(?:colorectal|colon|rectal) (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b|^crc$", "colorectal neoplasm"),
     (r"\blung (?:cancer|carcinoma|adenocarcinoma|neoplasms?)\b", "lung neoplasm"),
+    (r"\bgall ?bladder (?:cancer|carcinoma|neoplasms?|tumou?rs?)\b", "neoplasm/cancer"),
     (r"\bbladder (?:cancer|carcinoma|neoplasms?)\b", "bladder neoplasm"),
     (r"\bcervical (?:cancer|carcinoma|neoplasms?)\b", "cervical neoplasm"),
     (r"\bhepatocellular carcinoma\b|\bliver (?:cancer|neoplasms?)\b", "liver neoplasm"),
@@ -305,10 +308,34 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
 ))
 _CLASSES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\b(?:stec|vtec|ehec)(?:/stec)?\b(?: infections?| disease)?|\bshiga ?toxin\w*(?: producing)? e(?:scherichia|\.)? ?coli\b(?: infections?| disease)?", "Shiga toxin-producing Escherichia coli infection"),
-    (r"\b(?:nosocomial|h(?:ospital|opsital) (?:acquired|aqcuired)|health ?care associated) infections?\b|^hai$", "healthcare-associated infection"),
+    (r"\b(?:nosocom\w+|h(?:ospital|opsital|ospitalar|ospilar)(?: (?:acquired|aquired|aqcuired))?|health ?care (?:associated|related)|icu acquired) infections?\b|\binfections?[,;] ?nosocomial\w*|^hai$", "healthcare-associated infection"),
     (r"\b(?:cancers?|carcinoma|neoplasms?|tumou?rs?|malignancies)\b", "neoplasm/cancer"),
     (r"^(?:respiratory|lung|pulmonary|chronic lung) diseases?$", "respiratory disease"),
     (r"\binfections?\b|\binfectious diseases?\b|\binfectious agent\b|^infec(?:ti|i)on$|^invasive disease$|\binfected with\b|\binfectissueon\b|\bstreptococcal disease\b", "infectious disease"),
+))
+
+
+# Read only where nothing above was found: shortened, foreign and misspelled names, and an abscess whose organ has no label of its own.
+_OTHER_SPELLINGS = tuple((re.compile(pattern), label) for pattern, label in (
+    (r"\bsep(?:se|sia)\b|\bsepticemic\b|\bbacteremic\b|\bseptic (?:chock|shok)\b|\bshock,? septic\b|\bsept(?:icopy|osemi|ocemi|iemi)\w*", "sepsis/bacteremia"),
+    (r"\bhepatic abscess\w*|\bliver ab(?:cess|bcess|scess\w*)\b", "liver abscess"),
+    (r"\blung abcess\b", "lung abscess"),
+    (r"\babsces(?!sus\b)\w*|\babces\w*", "abscess"),
+    (r"\bmeningitidis\b(?<!neisseria meningitidis)(?<!urethral meningitidis)|\bmenigi?tidis\b|\bmenin(?:n)?ogencephalitis\b", "meningitis"),
+    (r"\bneuro ?listeriosis\b|\blisterosis\b", "listeriosis"),
+    (r"\bmell?iodosis\b", "melioidosis"), (r"\bcarrion'?s? disease\b", "bartonellosis"), (r"\bpasteu?rel+(?:osis|losis)\b|\bpasterullosis\b", "pasteurellosis"),
+    (r"^brucellios$|\bundulant fever\b", "brucellosis"), (r"\bdipht?eria\b|\bdiptheria\b", "diphtheria"), (r"\bsyphils\b", "syphilis"), (r"\btuber?colu?sis\b", "tuberculosis"),
+    (r"^sars cov 2$|^covid$", "COVID-19"),
+    (r"^crs[sw]np$|\bchronic synusitis\b", "sinusitis"), (r"^hus patient$", "hemolytic uremic syndrome"),
+    (r"\bdyrrah\b|\bdiarrhoea ?\d+$|\bdiahrea\b|\bdiharrea\b", "diarrheal disease"), (r"\bsalmonellose\b|\bgastro entrite salmonella\b|\bsalmonella gastroenteriti\w*", "salmonellosis"), (r"\bgastroenteriti(?:dis|des)\b", "gastroenteritis"),
+    (r"\bbron?cho?pe?n?e?umoni\w*|\bbroncopenumonia\b|\bbronchopenumonia\b|\bp(?:en|ne|le|l)umon(?:ia|iae|ae|aie)\b(?<!klebsiella pneumoniae)(?<!streptococcus pneumoniae)(?<!k\. pneumoniae)(?<!mycoplasma pneumoniae)(?<!^pneumoniae)|^neumonia$|\bpleurop\w*monia\w*|\bplueropneumonia\b", "pneumonia"),
+    (r"\bnecroti[sz]ing fasc[ei]*i?tis\b|\bfasciitis, necrotizing\b", "necrotizing fasciitis"), (r"^nsti$|\bcellul+iti?[se]\b|\bpyodermi(?:e|a)\b", "skin and soft tissue infection"),
+    (r"\bleu[ck](?:a?em|am)ia\b", "leukemia"), (r"\bmultiplr myeloma\b", "multiple myeloma"), (r"\bnon hodgkin lym[pf]\w*", "lymphoma"),
+    (r"\bmalignan(?:cy|cies|t disease)\b|\b(?:\w*sarcoma|cholangiocarcinoma|neuroblastoma|meningiomas?|gliomas?|neuroglioma|seminoma)\b|\bsquamous cell carcinom\w*", "neoplasm/cancer"),
+    (r"\bintracerebral h(?:a)?emorrhage\b|\b(?:brain|cerebellar|basal ganglia|thalamic|brainstem) h(?:a)?emorrhage\b|\bcerebro ?vascular accident\b|\bbrain infarction\b", "stroke/cerebrovascular disease"),
+    (r"^diabetic$|\bdiabetic (?:keto\w+|mellitus)\b|\bdiabets mellitus\b", "diabetes mellitus"), (r"\bdiabetec foot\b|\bdfu\b", "diabetic foot"),
+    (r"\b(?:chronic renal failure|chronic kidney failure|ckd|end stage (?:renal|kidney) (?:disease|failure))\b", "chronic kidney disease"),
+    (r"\b(?:upper |lower )?respiratory(?: tract)? disease\b", "respiratory disease"), (r"\bpyometritis\b", "pyometra"), (r"\bkeratits\b", "keratitis"),
 ))
 
 
@@ -335,7 +362,7 @@ def diseases_in(value: Any) -> list[str]:
                 text = pattern.sub(" ", text)
                 if rules is _CLASSES:
                     break
-    found = list(dict.fromkeys(found))
+    found = list(dict.fromkeys(found)) or [label for pattern, label in _OTHER_SPELLINGS if pattern.search(text)][:1]
     # "Salmonella infection" or "lung infection" beside a named disease adds nothing to it.
     # The infection comes before a long-term illness of the same patient, since the genome is of a bacterium.
     named = [name for name in found if name not in _WEAK]

@@ -145,6 +145,9 @@ _URINE_CATHETER = _rx(r"^(?:indwelling |permanent )?(?:urinary|urine) catheters?
 _ORGAN_OF_ANIMAL = {"heart": "heart tissue", "liver": "liver tissue"}
 
 
+_RHIZOSPHERE_MISSPELLED = _rx(r"^(?!.*\brhizosph).*\brh?i[sz]h?o[sz]p?h?eri?c?\w*")
+
+
 def _first(names: tuple[tuple[re.Pattern[str], str], ...], text: str) -> str:
     return next((label for pattern, label in names if pattern.search(text)), "")
 
@@ -185,6 +188,8 @@ def _sample(row: Mapping[str, Any]) -> str | None:
     if group == "Animal" and _SURROUNDINGS.search(label) and not _SURROUNDINGS.search(words(_text(row, "Isolation Source", "Sample Type", "Isolation Site"))):
         # "Seawater" beside a snail or "farm soil" beside beetle eggs is where the animal lived; the medium keeps it.
         return ""
+    if not label and _RHIZOSPHERE_MISSPELLED.search(source):
+        return "rhizosphere soil"
     if group not in _PERSON_OR_ANIMAL:
         if group == "Plant" and not label and _named_by_host(row):
             return _first(_PLANT_NAMES, words(row.get("Isolation Source") or row.get("Host"))) or None
@@ -337,13 +342,15 @@ def _source(row: Mapping[str, Any]) -> str:
             return AGRICULTURAL
         if _SLAUGHTER.search(source):
             return FOOD_PROCESSING
-    if label == FRESH and _WET_GROUND.search(source):
-        return SOIL
+    if label == FRESH and (_WET_GROUND.search(source) or (re.search(r"\bsoils?\b", source) and not re.search(r"\bsediments?\b|\bpond\b|\bwater column\b", source))):
+        return SOIL  # soil of a river bank, a bog or a wetland is soil
     if label == FRESH and _HOT_SPRING.search(" ; ".join(words(row.get(column) or "") for column in ("Isolation Source", "Submitted Metagenome Source", "Environment (Broad Scale)", "Environment (Local Scale)"))) and not _COLD_WATER.search(source):
         return GEOLOGIC
     if label == "healthcare facility" and kind == "human":
         # "Hospital" with a human host: the genome is from a person there, not from the building.
         return human_status({**row, "Isolation Source": _FACILITY_NAME.sub(" ", source)})
+    if label == "healthcare facility" and kind == "animal" and not re.search(r"\b(?:mattress|garbage|floor|surface)\b", source):
+        return _living_animal(row)
     if label in {HEALTHCARE, "healthcare facility"} and _FACILITY_SITE.search(source) and not is_missing(row.get("Isolation Site")) and kind == "human":
         return human_status(row)
     if label in {ANIMAL} and kind == "animal":
@@ -387,6 +394,10 @@ def _health(row: Mapping[str, Any]) -> str:
     if str(row.get("Host_Health_State_SD") or "") or group not in {"Human", "Animal", "Plant"}:
         return ""
     said = _text(row, "Host Disease", "Host Health State", "Isolation Source", "Submitted Host Description")
+    if re.search(r"^(?:health?y?|healty|heathy|healthly?)$", words(row.get("Host Health State") or "") or words(row.get("Host Disease") or "")):
+        return "healthy"
+    if re.search(r"^(?:very |severely )?(?:ill|sick)$", words(row.get("Host Health State") or "")):
+        return "diseased"
     if disease and disease != "healthy/no disease reported":
         return "" if _CARRIED.search(said) else "diseased"
     if group == "Animal" and host_kind(row) == "animal" and _ILL.search(words(_text(row, "Isolation Source"))) and not re.search(r"\b(?:tolerant|resistant|not|non|un)[- ]?(?:diseased|infected)\b|\bhealthy\b", said):
@@ -421,6 +432,33 @@ def _disease_of_patients(row: Mapping[str, Any]) -> str:
     return named.pop() if len(named) == 1 else ""
 
 
+@functools.lru_cache(maxsize=1)
+def _word_corrections() -> dict[tuple[str, str], tuple[tuple[re.Pattern[str], str], ...]]:
+    """"Palm oil" is no hand and "pre-chill" no chili. For a sample or a site, the words that mean something else or nothing."""
+    found: dict[tuple[str, str], list[tuple[re.Pattern[str], str]]] = {}
+    with (_FILE.parent / "sample_word_corrections.csv").open(encoding="utf-8", newline="") as handle:
+        for line in csv.DictReader(handle):
+            found.setdefault((line["field"], line["label"]), []).append((re.compile(line["pattern"], re.I), line["name"]))
+    return {key: tuple(rules) for key, rules in found.items()}
+
+
+_WORD_COLUMNS = ("Isolation Source", "Host", "Sample Type", "Isolation Site", "Environment Medium", "Environment (Local Scale)", "Environment (Broad Scale)", "Submitted Food Product")
+
+
+def _corrected_word(row: Mapping[str, Any], column: str) -> str | None:
+    rules = _word_corrections().get((column, str(row.get(column) or "")), ())
+    text = " ; ".join("" if is_missing(row.get(name)) else str(row.get(name)).strip() for name in _WORD_COLUMNS) if rules else ""
+    return next((name for pattern, name in rules if pattern.search(text)), None)
+
+
+def _not_about_the_host(row: Mapping[str, Any]) -> bool:
+    """A "control soil" or a "control strain" is not a healthy host, "none provided" says nothing, and "non-CF" is no illness."""
+    state, stated = str(row.get("Host_Health_State_SD") or ""), words(_text(row, "Host Disease", "Host Health State"))
+    if state == "healthy":
+        return bool(re.search(r"^(?:none (?:provided|given|listed)|in[cf]+ection control|nasal sample)$", stated)) or (not stated and str(row.get("Source_Category_SD") or "") not in {"Human", "Animal", "Plant"})
+    return state == "diseased" and not str(row.get("Host_Disease_SD") or "") and bool(re.search(r"^non[- ]?cf\b", stated or words(_text(row, "Isolation Source"))))
+
+
 def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
     """Last reading of one record. `put` writes a label together with its method."""
     known = reviewed(row)
@@ -430,6 +468,9 @@ def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
     if health := _health(row):
         put(row, "Host_Health_State_SD", health, "named_illness")
         row["Host_Health_State_SD_Broad"] = broad(health)
+    if _not_about_the_host(row):
+        put(row, "Host_Health_State_SD", "", "missing")
+        row["Host_Health_State_SD_Broad"] = ""
     label, method = (known.get("isolation_source") or "", METHOD) if known.get("isolation_source") else (_source(row), IN_WORDS)
     if label == ANIMAL:
         label = _living_animal(row)
@@ -449,6 +490,12 @@ def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
         if (label := organ_only(row, present)) != present:
             put(row, column, label, "missing" if not label else "sample_material" if column == "Sample_Type_SD" else str(row.get(f"{column}_Method") or ""))
             row[f"{column}_Broad"] = group_of(label)
+    if not known.get("sample_type") and (label := _corrected_word(row, "Sample_Type_SD")) is not None:
+        put(row, "Sample_Type_SD", label, "sample_material" if label else "missing")
+        row["Sample_Type_SD_Broad"] = group_of(label)
+    if (label := _corrected_word(row, "Isolation_Site_SD")) is not None:
+        put(row, "Isolation_Site_SD", label, "sample_type" if label else "missing")
+        row["Isolation_Site_SD_Broad"] = broad(label) if label else ""
     medium = str(row.get("Environment_Medium_SD") or "")
     for label in [_medium(row, medium)]:
         if label != medium:
