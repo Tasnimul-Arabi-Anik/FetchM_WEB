@@ -3,6 +3,7 @@ broad: [envo:#] | local: eutrophic lake [envo:#] | medium: liquid water [envo:#]
 broad: [evno:#] | local: poultry yard | medium: environmental material [envo:#],agricultural environment,,,Claude
 broad: a # m-deep well | local: a wooden bath filled with hot water | medium: hot water,built environment,,,Claude
 broad: agricultural biome | local: laboratory | medium: nutrient agar,laboratory environment,,,Claude
+broad: agricultural field | local: crop field | medium: crop,,none,,Claude
 broad: agriculture field | local: farm | medium: crop | food: kimchi | ifsac: plants,fermented food/beverage,,,Claude
 broad: air conditioner condensate pipe | local: air conditioner condensate pipe | medium: air conditioner condensate pipe,built environment,,,Claude
 broad: alkaline habitat | local: ikaite column | medium: ikaite,geothermal/geologic environment,,,Claude
@@ -60,6 +61,7 @@ broad: envo:# | local: agricultural field [envo:#] | medium: envo_#,agricultural
 broad: envo:# | local: saline evaporation pond [envo:#] | medium: liquid water [envo:#],freshwater/inland water,,,Claude
 broad: envo_# | local: hot spring [envo:#] | medium: liquid water [envo:#],geothermal/geologic environment,,,Claude
 broad: epibiotic | local: marine | medium: lobster egg,animal-associated material,,,Claude
+broad: epinephelus | metagenome: epinephelus,animal-associated material,,,Claude
 broad: evolved strains obtained by serial passaging | local: evolved strains obtained by serial passaging | medium: inorganic salts plus yeast extract medium,culture,,,Claude
 broad: factory | local: factory | medium: sediment,bioreactor/engineered system,,,Claude
 broad: feed | local: feed additive | medium: feed additive enterosan,animal feed,,,Claude
@@ -70,6 +72,7 @@ broad: fermented fish product | local: fermented fish product | medium: water,se
 broad: fermented food product | local: anchovy | medium: anchovy,seafood/aquatic food product,,,Claude
 broad: fermented food | local: traditional fermented beverage | medium: pulque | food: pulque | ifsac: beverages,fermented food/beverage,alcoholic beverage/ferment,,Claude
 broad: fermented food[ons:#] | medium: food material[foodon:#],fermented food/beverage,,,Claude
+broad: fly | local: market stall | medium: whole organism homogenate,food processing environment,,,Claude
 broad: fodder | local: green or fermenting fodder | medium: green or fermenting fodder,animal feed,,,Claude
 broad: food industry | local: knife | medium: food-contact surface | food: multi-ingredient | ifsac: land animals:dairy:soli/semi-solid dairy products:unpasteurized,food processing environment,,,Claude
 broad: food product - supplement,food/food product,,,Claude
@@ -90,6 +93,7 @@ broad: gossypium barbadense x gossypium hirsutum | metagenome: gossypium barbade
 broad: gut of marine invertebrate | local: hydrogen producing marine vibrio | medium: bacteria,animal-associated material,,,Claude
 broad: gut | local: marine | medium: digestive tract of a japanese prawn,animal-associated material,,,Claude
 broad: gut-on-a-chip phage assay | local: gut-on-a-chip phage assay | medium: culture medium dmem + #%fbs + #%neaa,culture,,,Claude
+broad: healthcare facility [envo:#] | local: veterinary facility [envo:#] | medium: micobiology unit facility [envo:#],healthcare-associated environment,,,Claude
 broad: hexachlorocyclohexane dump site | medium: hexachlorocyclohexane dump site,wastewater/organic waste,,,Claude
 broad: high atmosphere | medium: dust,air,,,Claude
 broad: hospital [envo:#] | local: blood [bto:#] | medium: blood [bto:#],human clinical material,,,Codex
@@ -136,6 +140,7 @@ broad: lower stratosphere | medium: dust,air,,,Claude
 broad: marine biome [envo:#] | local: ocean water [envo:#] | medium: liquid water [envo:#],marine/coastal environment,,,Claude
 broad: marine biome | medium: sea squirt,animal-associated material,,,Claude
 broad: meat processing environment | local: tumbling room | medium: drain | food: animal based | ifsac: meat,food processing environment,,,Claude
+broad: mediterranean | local: lagoon | medium: oyster,animal-associated material,,,Claude
 broad: metallic material [envo:#],built environment,,,Claude
 broad: microbiome | local: bees microbiome | medium: beeswax,animal-associated material,,,Claude
 broad: milk kefir | local: uberlandia-mg | medium: milk | food: fermented milk | ifsac: milk,dairy food,,,Claude
@@ -188,6 +193,7 @@ broad: terrestrial | local: fermentation cellar | medium: pit mud | food: chines
 broad: the gut of abalone | local: gut | medium: gut content,animal-associated material,,,Claude
 broad: toilet seat,built environment,,,Claude
 broad: unclear | local: water cooling system | medium: water,built environment,,,Claude
+broad: urban biome [envo:#] | local: grocery store counter [genepio:#] | medium: pork meat [envo:#] | food: raw pork meat [foodon:#] | ifsac: land animals:meat and poultry:meat:pork:raw pork,food processing environment,,,Claude
 broad: waste water treatment plant | local: water tank | medium: water,wastewater/organic waste,wastewater,,Codex
 broad: water | local: drinking water treatment plant | medium: water,built environment,,,Claude
 broad: water | local: drinking water | medium: water,built environment,,,Claude
@@ -434,6 +440,12 @@ host: tomato rhizosphere | sample: single cell | broad: rocks community garden,p
 host: trididemnum orbiculatum | sample: pure culture | broad: marine environment,animal-associated material,,,Claude
 host: trididemnum orbiculatum | sample: whole organism,animal-associated material,,,Claude
 host: type-material | sample: mixed culture,culture,,,Claude
+host: ulva australis | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
+host: ulva fenestrata | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
+host: ulva intestinalis | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
+host: ulva lacinulata | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
+host: ulva linza | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
+host: ulva sp. | broad: macroalgae biome | local: epiphytic on seaweed | medium: seawater,,algal/seaweed tissue,,Claude
 host: vaccine strain,culture,,,Claude
 host: vegetable | sample: mixed culture,,none,,Claude
 host: vegetable | sample: retail raw meat sample,,none,,Claude
@@ -528,7 +540,8 @@ site: gills | broad: hydrothermal vent | local: ocean | medium: water,animal-ass
 "source: ""chlorella"" dietary supplement, powder form | sample: unicyanobacterial culture",food/food product,dietary supplement/probiotic,,Claude
 "source: ""chlorella"" dietary supplement, tablet form | sample: unicyanobacterial culture",food/food product,dietary supplement/probiotic,,Claude
 "source: ""operculum abscess swab (salt water fish\, misc)"" | type: animal",,pus/abscess material,,Claude
-"source: ""product-raw-intact-siluriformes\, other""",seafood/aquatic food product,,,Claude
+"source: ""product-raw-intact-siluriformes\, ictaluridae (catfish)""",,fish,,Claude
+"source: ""product-raw-intact-siluriformes\, other""",seafood/aquatic food product,fish,,Claude
 "source: ""swab, conveyor cross beam inside between machine # and #"" | type: environmental",food processing environment,,,Claude
 "source: ""swab, trim barrel near band saws"" | type: environmental",food processing environment,,,Claude
 "source: ""swab, wall near prep table, moulding"" | type: environmental",food processing environment,,,Claude
@@ -541,6 +554,7 @@ source: #-bsinkinterior,built environment,,,Claude
 "source: #-year old sterile tap water conservation tubes of original strain cfbp #, stored at room temperature | sample: bacterial strain",culture,,,Claude
 source: #-year-old boy with bubonic plague,human material (clinical status not stated),,,Claude
 source: #-year-old wild ginseng | sample: culture,plant-associated material,,,Claude
+source: #^# phage ar# infection rep #,culture,none,,Claude
 source: #c raw product not ground-boneless cuts,food/food product,,,Claude
 source: #th passage of c#t strain containing plasmid incx#; without antibiotics,culture,,,Claude
 source: a children's rocking car,built environment,,,Claude
@@ -553,10 +567,15 @@ source: a smear of the retroauricular fold of a newborn with intrauterine infect
 source: a_d# was obtained by irradiation with atmospheric room-temperature plasma | sample: cell culture,culture,,,Claude
 source: a_r# was obtained by irradiation with atmospheric room-temperature plasma | sample: cell culture,culture,,,Claude
 source: a_r#_# was obtained by irradiation with atmospheric room-temperature plasma | sample: cell culture,culture,,,Claude
+source: a_w# was obtained by irradiation with atmospheric room-temperature plasma | sample: cell culture,culture,none,,Claude
 source: a_w# wasobtained by irradiation with atmospheric room-temperature plasma | sample: cell culture,culture,,,Claude
+source: ab#-pmb-#.# mg/l-#%_mucin-rep# | sample: bacteria culture,culture,none,,Claude
+source: ab#-pmb-#.# mg/l-w/o_mucin-rep# | sample: bacteria culture,culture,none,,Claude
 source: abalone (haliotis discus) under aquaculture in seawater off the wando coast | sample: cell culture,animal-associated material,,,Claude
 source: abalone kimchi | local: market | food: kimchi,,fermented food (type not stated),,Claude
+source: abattoir ceacum | host: gallus gallus domesticus | host text: broiler grower,animal-associated material,cecal sample (material not stated),,Claude
 source: abattoir employee | host: homo sapiens | sample: cell culture,human material (clinical status not stated),,,Claude
+source: abattoir thigh | host: gallus gallus domesticus | host text: broiler grower,poultry meat/product,chicken meat,,Claude
 source: abbatoir | sample: cell culture,food processing environment,,,Claude
 source: abdominal cavity (human),human material (clinical status not stated),,,Claude
 source: abdominal perit bald eagle | host: leucophaeus pipixcan | type: animal | ifsac: veterinary clinical/research| avian,,peritoneal/ascitic fluid,,Claude
@@ -568,6 +587,8 @@ source: accessory nidamental gland | host: euprymna scolopes | sample: metagenom
 source: acesulfame-degrading enriched consortia | sample: cell culture,bioreactor/engineered system,,,Claude
 source: acetic acid preserved herring with carrots,seafood/aquatic food product,carrot,,Claude
 source: acid lateritic relicts,soil/terrestrial environment,,,Claude
+source: acid mine drainage bioreactor | sample: metagenomic assembly | broad: acid mine drainage | local: acid mine drainage | medium: acid mine drainage | metagenome: mine drainage metagenome,bioreactor/engineered system,bioreactor content,,Claude
+source: acid mine drainage in low-ph fe(ii)-oxidizing bioreactor | broad: bioreactor | local: bioreactor wall | medium: biofilm | metagenome: bioreactor metagenome,bioreactor/engineered system,bioreactor content,,Claude
 source: acid orthic ferralsol under cerrado vegetation | sample: cell culture,soil/terrestrial environment,,,Claude
 "source: acidic saline drain; ph #.#, # g/l chloride, #.# g/l iron(ii) | sample: cell culture",freshwater/inland water,,,Claude
 source: acidic-gruel | sample: pure culture,fermented food/beverage,,,Claude
@@ -580,6 +601,8 @@ source: active hydrothermal vent in okinawa trough | sample: single cell,,hydrot
 source: adult cereal with peach | type: food | ifsac: multi-ingredient| grains| stone fruit,,,none,Claude
 source: adult deep-sea mussel near hydrothermal vent | host: gigantidas childressi | sample: metagenomic assembly | broad: marine benthic biome [envo:#] | local: hydrothermal vents | medium: whole animals | metagenome: mollusc metagenome,animal-associated material,,,Claude
 source: advanced resistive exercise device (ared) foot platform node # | sample: metagenomic assembly | broad: indoor metagenome | metagenome: indoor metagenome,built environment,,,Claude
+source: aerobically stored lamb | broad: meat sample | medium: aerobically stored lamb,meat product,lamb/goat meat,,Claude
+source: aerobically stored lamb | sample: meat sample,meat product,lamb/goat meat,,Claude
 source: aeromonas salmonicida j# after thermal shock | sample: cell culture,culture,,,Claude
 source: aeromonas salmonicida j# after thermal shock | sample: cell culturel,culture,,,Claude
 source: after # passages on culture medium (brain heart infusion) | host: homo sapiens | host text: human case of mycetoma of the back with extension to lungs | site: pus from the thorax lesions | disease: mycetoma,,pus/abscess material,,Claude
@@ -605,11 +628,14 @@ source: air mattress,built environment,,,Claude
 source: air sac of a pipped embryo | host: embryo,animal-associated material,,,Claude
 source: air sacks | host: meleagris gallopavo | sample: tissue sample | site: air sacks,animal-associated material,,,Claude
 source: air sample from the russian space station mir | sample: cell culture,built environment,,,Claude
+source: air/dust | host: gallus gallus,agricultural environment,dust,,Claude
 source: airborne contaminant on b. thuringiensis plate culture | sample: cell culture,culture,,,Claude
 source: airborne contaminant on b. thuringiensis plate culure | sample: cell culture,culture,,,Claude
 source: albatross chick carcass | host: thalassarche carteri,animal-associated material,,,Claude
 source: albumen picture,built environment,,,Claude
 source: alcohol fermentation pit mud | sample: wgs (complete genome),bioreactor/engineered system,,,Claude
+source: algal blade | broad: marine metagenome | metagenome: marine metagenome,,algal/seaweed tissue,,Claude
+source: algal enrichment culture | sample: pure culture,alga/fungus/protist-associated material,,,Claude
 source: alkaline deposit | sample: cell culture,soil/terrestrial environment,,,Claude
 source: alkaline deposit | sample: whole organism,soil/terrestrial environment,,,Claude
 source: almond hulling equipment | host: dust | sample: bacterial culture,agricultural environment,,,Claude
@@ -621,8 +647,11 @@ source: almond orchard,plant-associated material,,,Claude
 source: amasi | sample: cell culture,dairy food,yogurt/fermented milk,,Claude
 source: ambriss | sample: fermented food,food/food product,,,Claude
 source: ambu bag | host: homo sapiens | disease: respiratory infection,healthcare-associated environment,,,Claude
+source: amd | sample: cell culture,geothermal/geologic environment,,,Claude
+source: amd | sample: isolate,geothermal/geologic environment,,,Claude
 source: ammonia-oxidizing enrichment culture | sample: metagenomic assembly | broad: microbial mat | metagenome: ammonia-oxidizing enrichment culture,bioreactor/engineered system,,,Claude
 source: amphitheater springs near vegetative/sediment and waters edge | broad: hot springs | local: geyser runoff | medium: heated water in contact with grass/sediment layer,geothermal/geologic environment,,,Claude
+source: amydasincnsis,animal-associated material,,,Claude
 source: an inpatient with liver failure | host: homo sapiens,,none,,Claude
 source: anabaena culture | sample: cell culture,culture,,,Claude
 source: anaerobic rice paddy soil microcosm (containing soil + leaves) amended with dma and incubated for # days | sample: metagenomic assembly | broad: rice paddy soil | local: anaerobic rice paddy soil microcosm (containing soil + leaves) amended with dma and incubated for # days | medium: microcosm | metagenome: soil metagenome,,agricultural soil,,Codex
@@ -671,6 +700,7 @@ source: aquarium | sample: metagenomic assembly | broad: built environment | loc
 source: arbuscular mycorrhiza fungal spore | sample: culture,alga/fungus/protist-associated material,,,Claude
 "source: arctic mineral cryosol, axel heiberg island, nunavut, #cm depth | broad: permafrost | local: active layer | medium: cryosol | metagenome: permafrost metagenome",,permafrost soil,,Codex
 source: ared foot platform of international space station | sample: polyester wipe,built environment,,,Claude
+source: arjo bathroom | sample: whole organism,healthcare-associated environment,,,Claude
 source: ark shell in the southern coast of korea,animal-associated material,,,Claude
 source: arsenic-rich soot | sample: cell culture,soil/terrestrial environment,,,Claude
 source: artesian bore drain | sample: bacterial isolate,freshwater/inland water,,,Claude
@@ -764,10 +794,12 @@ source: base of telephone pole adjacent to curb outs ide entrance to surfing are
 source: basidiomata | broad: temperate forest | local: wild mushroom | medium: inner wild mushroom,alga/fungus/protist-associated material,,,Claude
 source: bath,built environment,,,Claude
 source: bath water,built environment,,,Claude
+source: bath | host: environment | disease: environment,built environment,,,Claude
 source: bathing bed,healthcare-associated environment,,,Claude
 source: bathroom,built environment,,,Claude
 source: bathroom countertop | sample: isolate assembly,built environment,,,Claude
 source: bathroom light switch | sample: isolate assembly,built environment,,,Claude
+source: bathtab inlet biofilm | sample: whole organism,built environment,,,Claude
 source: bathtub surface swab,built environment,,,Claude
 source: bathtub | sample: isolate assembly,built environment,,,Claude
 source: bathwater,built environment,,,Claude
@@ -787,17 +819,31 @@ source: bed remote | sample: whole organism,healthcare-associated environment,,,
 source: bed sheet | sample: cell culture,healthcare-associated environment,,,Claude
 source: bed sheets,healthcare-associated environment,,,Claude
 source: bed surface | host: environment,healthcare-associated environment,,,Claude
+source: bed | host: homo sapiens | sample: single cell,built environment,,,Claude
+source: bed | sample: bacterial sample,built environment,,,Claude
+source: bed | sample: single cell,built environment,,,Claude
 source: bedclothes | medium: human dwelling,built environment,,,Claude
+source: bedding,,none,,Claude
+source: bedding | host: cattle | disease: bovine mastitis,,none,,Claude
+source: bedding | host: dairy cow | sample: dairy farm sample,,none,,Claude
+source: bedding | sample: swab sample,,none,,Claude
+source: bedding | type: environmental,,none,,Claude
+source: bedding | type: environmental | ifsac: environmental-factory/production facility,,none,,Claude
 source: beddings,healthcare-associated environment,,,Claude
+source: bedsheet | host: homo sapiens | disease: nicu,healthcare-associated environment,,,Claude
 source: bedside cabinet surface,healthcare-associated environment,,,Claude
 source: bedside table_na_bu#,healthcare-associated environment,,,Claude
+source: bedside table_p#_bu#,healthcare-associated environment,,,Claude
 source: bee honey | sample: mixed culture,food/food product,honey/confectionery/sugar,,Claude
 source: beebread | sample: culture,food/food product,cereal/flour/bakery product,,Claude
 source: beef (lymph node) | host: bovine | type: food | ifsac: veterinary clinical/research| cow,,lymph node,,Codex
 source: beef and potato burrito | type: food | ifsac: multi-ingredient| beef| root/underground (tubers),,,none,Claude
 source: beef bully extra thin | type: food | ifsac: beef,animal feed,,,Claude
 source: beef bully stick | type: food | ifsac: animal feed,animal feed,,,Claude
-source: beef cattle | host: bovine | disease: salmonella gastroenteritis,animal clinical material,none,,Codex
+source: beef cattle,animal-associated material,none,,Claude
+source: beef cattle | host: bovine | disease: salmonella gastroenteritis,animal-associated material,none,,Codex
+source: beef cattle | type: food | ifsac: beef,animal-associated material,none,,Claude
+source: beef cows,animal-associated material,none,,Claude
 source: beef fabrication equipment surface | sample: whole organism,food processing environment,,,Claude
 source: beef hide chicken strip | type: food | ifsac: animal feed,animal feed,,,Claude
 source: beef lung stick | type: food | ifsac: animal feed,animal feed,,,Claude
@@ -809,8 +855,11 @@ source: beehive,animal-associated material,,,Claude
 source: beehive | broad: beehive | local: beehive | medium: honey,animal-associated material,,,Claude
 source: beet pulp | sample: cell culture,animal feed,,,Claude
 "source: beet pulp, sugar refinery | sample: cell culture",food processing environment,,,Claude
+source: beetle eggs | host: lagria villosa | sample: metagenomic assembly | broad: cropland biome [envo:#] | local: soil [envo:#] | medium: farm soil [envo:#] | metagenome: egg metagenome,animal-associated material,none,,Claude
+source: beetle eggs | host: lagria villosa | sample: pure culture | broad: cropland biome [envo:#] | local: soil [envo:#] | medium: farm soil [envo:#],animal-associated material,none,,Claude
 source: bei isolate,culture,,,Claude
 source: belly,clinical/host-associated material,,,Claude
+source: beluga,animal-associated material,,,Claude
 source: benthal deposit,marine/coastal environment,,,Claude
 source: bentonite clay formations | sample: environmental sample,geothermal/geologic environment,,,Claude
 source: bentonite clay formations | sample: pure culture,geothermal/geologic environment,,,Claude
@@ -837,6 +886,8 @@ source: biofilm of surface of a stone | sample: bacterial culture,geothermal/geo
 source: biofilm overgrowing a mural painting in a tomb | sample: cell culture,built environment,,,Claude
 source: biofilm overgrowing a mural painting in the servilia tomb | sample: cell culture,built environment,,,Claude
 source: biofilm overgrowing the ceiling of the main room of a tomb | sample: cell culture,built environment,,,Claude
+source: biofilm scrapped from cow tibia surface after nine month of incubation underwater in a fjord | sample: metagenomic assembly | broad: marine metagenome | metagenome: marine metagenome,marine/coastal environment,biofilm,none,Claude
+source: biofilm | host: olea europaea | sample: whole genome,plant-associated material,,,Claude
 source: biofouled membrane,bioreactor/engineered system,,,Claude
 source: bioleaching solution | sample: cell culture,bioreactor/engineered system,,,Claude
 source: biological fungicide | sample: monoculture,agricultural environment,,,Claude
@@ -870,7 +921,8 @@ source: blade for slaughtering chicken,food processing environment,,,Claude
 source: blast chiller door hinge | type: environmental,food processing environment,,,Claude
 source: blast chiller floor wall juncture | type: environmental,food processing environment,,,Claude
 source: bloed | host: homo sapiens,,blood,,Claude
-source: blood agar | type: environmental,culture,,,Claude
+source: blood agar | type: environmental,culture,none,,Claude
+source: blood clams | type: food | ifsac: veterinary clinical/research| mollusks (bi-valve),,clam/mussel/scallop,,Claude
 source: blood pressure cuff duplicate | host: homo sapiens,healthcare-associated environment,,,Claude
 source: blood pressure cuff | host: homo sapiens,healthcare-associated environment,medical device/catheter,,Codex
 source: blood pressure cuff | sample: pure culture,healthcare-associated environment,none,,Claude
@@ -925,8 +977,10 @@ source: breast pump,healthcare-associated environment,,,Claude
 source: breast pump | type: environmental,healthcare-associated environment,,,Claude
 source: breeder's sole wipe,built environment,,,Claude
 source: bresaola,meat product,sausage/processed meat,,Claude
+source: brewery,food processing environment,,,Claude
 source: brewery environment,food processing environment,,,Claude
 source: brewery environment | sample: cell culture,food processing environment,,,Claude
+source: brewery | sample: cell culture,food processing environment,,,Claude
 source: brewery-associated surface | sample: cell culture,,environmental surface/swab,,Claude
 source: brisket swab | host: bovine,,carcass swab/rinse,,Codex
 source: brisket swab | host: bovine | type: animal,,carcass swab/rinse,,Codex
@@ -939,6 +993,7 @@ source: brochial aspirate | host: homo sapiens,,tracheal/bronchial aspirate,,Cla
 source: brochial wash | host: homo sapiens | sample: whole organism,,tracheal/bronchial aspirate,,Claude
 source: broiler environment - boot swab,,,none,Codex
 source: broiler house - boot swabs,agricultural environment,,,Claude
+source: broiler litter | type: environmental,agricultural environment,,,Claude
 source: broilers_meat | host: pigs,,,none,Claude
 source: broken prep cooler handle | type: environmental,food processing environment,,,Claude
 source: bromeliad phytotelma | sample: bacterium isolate,plant-associated material,,,Claude
@@ -980,11 +1035,13 @@ source: bulls feces | host: uliege | sample: feces,animal-associated material,,,
 source: burfi,dairy food,,,Claude
 source: burger,meat product,meat (type not stated),,Claude
 source: burn smear,clinical/host-associated material,,,Claude
+source: burns care unit | host: homo sapiens | sample: complete genome | site: water (shower),healthcare-associated environment,water,,Claude
 source: burns unit surveillance,healthcare-associated environment,,,Claude
 source: burong isda | sample: fermented food,seafood/aquatic food product,smoked fish/fish product,,Claude
 "source: bus, public transportation",built environment,,,Claude
 source: bushtit nest found # feet off the ground in a eucalyptus tree,,,none,Claude
 source: butchery,food processing environment,,,Claude
+source: butchery_#,food processing environment,,,Claude
 source: butterbur | sample: whole organism,plant-associated material,,,Claude
 source: butterfish,seafood/aquatic food product,,,Claude
 source: buttermilk | host: farm animal | broad: biome [envo:#] | local: multiple term separation | medium: environmental material [envo:#],dairy food,yogurt/fermented milk,,Claude
@@ -1010,6 +1067,7 @@ source: cadaver of an oryctes gigas,animal-associated material,,,Claude
 source: cage feed in bird shop environment | type: animal,animal feed,,,Claude
 source: cage feed in household environment | type: animal,animal feed,,,Claude
 source: cage water in shop environment | type: environmental,agricultural environment,,,Claude
+source: cage | broad: small animal veterinary practice | local: cage | type: environmental,healthcare-associated environment,,,Claude
 source: cage | sample: cell culture,agricultural environment,,,Claude
 source: cage | sample: whole organism,agricultural environment,,,Claude
 source: caged livestock truck | type: environmental,agricultural environment,,,Claude
@@ -1027,6 +1085,7 @@ source: calm larvae in shellfish hatchery | host: ruditapes decussatus | sample:
 "source: calve, feces | sample: bacterial culture",animal-associated material,,,Codex
 source: campsite water hose,built environment,,,Claude
 source: canal | sample: canal,freshwater/inland water,,,Claude
+source: canine beef formula nugget | type: environmental | ifsac: animal feed,animal feed,pet food/treat,none,Claude
 source: canine clinical | host: homo sapiens,animal-associated material,,,Claude
 source: canine draining tract,,wound/lesion specimen,,Claude
 source: canine elimination area astroturf,soil/terrestrial environment,,,Claude
@@ -1047,7 +1106,10 @@ source: caragana intermedia | sample: cell culture,plant-associated material,,,C
 "source: carbonated precipitates, bain des japonais | sample: bacterial isolate",marine/coastal environment,,,Claude
 source: carcass chiller | type: animal | ifsac: meat,food processing environment,,,Claude
 source: carcass cooler floor | type: environmental,,environmental surface/swab,,Claude
+source: carcasse pig,pork/meat product,pork carcass,,Claude
+source: carcasses post-evisceration,meat product,,,Claude
 source: cardiac monitor-# | type: environmental,healthcare-associated environment,,,Claude
+source: care cart | sample: bacterial sample,healthcare-associated environment,,,Claude
 source: care for handlebars | host: homo sapiens | disease: bacterial infection,healthcare-associated environment,,,Claude
 source: carottes | sample: cell culture,plant/produce food product,,,Claude
 source: carrier vehicle | sample: cell culture,environmental material,,,Claude
@@ -1062,6 +1124,7 @@ source: cat claw dietary supplement | type: food | ifsac: dietary supplement,,,n
 "source: cat food, raw frozen | type: food | ifsac: animal feed",animal feed,,,Claude
 source: cat grass plant | type: animal feed | ifsac: animal feed,agricultural environment,,,Claude
 source: catacomb | sample: cell culture,built environment,,,Claude
+source: catch basin | sample: bacterial isolate,built environment,,,Claude
 source: cateter tip | host: homo sapiens | sample: whole organism,,medical device/catheter,,Claude
 source: cath tip | host: homo sapiens,,medical device/catheter,,Claude
 "source: cathedral hill gradient site, bare sediment just outside mat | broad: hydrothermal vent metagenome | metagenome: hydrothermal vent metagenome",,marine sediment,,Codex
@@ -1082,7 +1145,10 @@ source: cattle slaughterhouse hall floor,food processing environment,,,Claude
 source: cattle slaughterhouse hall wall,food processing environment,,,Claude
 source: cattle slaughterhouse lairage,food processing environment,,,Claude
 source: cattle slaughterhouse | type: animal,food processing environment,,,Claude
+source: cattle slurry,agricultural environment,,,Claude
 source: cattle slurry | sample: axenic culture,agricultural environment,,,Claude
+source: cattle slurry | sample: slurry,agricultural environment,,,Claude
+source: cattle slurry | sample: whole organism,agricultural environment,,,Claude
 "source: cattle, neck abscess probably after caracal bite | host: homo sapiens | sample: bacterial culture",animal-associated material,,,Claude
 source: cave | broad: envo:# | local: envo:# | medium: liquid water [envo:#] | metagenome: cave metagenome,geothermal/geologic environment,,,Claude
 source: cave_food_contact_cave_# | sample: metagenomic assembly | broad: construction (envo:#) | local: cave (envo:#) | medium: food contact surface | metagenome: food metagenome,food processing environment,environmental surface/swab,,Codex
@@ -1130,8 +1196,9 @@ source: chardonnay wine grape | host: vitis vinifera | broad: wine grape biome |
 source: chardonnay | broad: wine | local: chardonnay,fermented food/beverage,,,Claude
 source: chciken gizzards,poultry meat/product,,,Claude
 source: cheddar cheese | host: orangutan | disease: healthy | type: food | ifsac: dairy,,,none,Claude
-source: cheese case tracks | local: grocery store [envo:#] | type: environmental | ifsac: environmental-store,,environmental surface/swab,,Claude
+source: cheese case tracks | local: grocery store [envo:#] | type: environmental | ifsac: environmental-store,food processing environment,environmental surface/swab,,Claude
 source: cheese processing facilities,,environmental surface/swab,,Claude
+source: cheese smear water,food processing environment,,,Claude
 source: cheese starter culture | sample: cell culture,,none,,Codex
 source: cheese wieners | type: food,meat product,,,Claude
 source: cheese | host: homo sapiens | disease: listeriosis,,,none,Claude
@@ -1155,15 +1222,20 @@ source: chicken box paper | type: environmental | ifsac: environmental| chicken,
 source: chicken breeding farms,agricultural environment,,,Claude
 source: chicken burger,poultry meat/product,chicken meat,,Claude
 source: chicken by product | type: food | ifsac: animal feed,animal feed,,,Claude
+source: chicken ceacum | sample: cell culture,,cecal sample (material not stated),,Claude
 source: chicken coop,agricultural environment,,,Claude
 source: chicken coop | broad: terrestrial biome,agricultural environment,,,Claude
 source: chicken coop | type: environmental,agricultural environment,,,Claude
 source: chicken coop | type: environmental | ifsac: environmental| poultry,agricultural environment,,,Claude
 source: chicken coop | type: food | ifsac: chicken,agricultural environment,,,Claude
+source: chicken coup | type: environmental,agricultural environment,,,Claude
 source: chicken disease,animal-associated material,,,Claude
 source: chicken dung channel,agricultural environment,,,Claude
+source: chicken dung | broad: animal manure [envo:#],agricultural environment,,,Claude
+source: chicken dung | sample: cell culture,agricultural environment,,,Claude
 source: chicken eggs | host: chicken | sample: food,egg product,egg,,Codex
 source: chicken evisceration tank water (gallus gallus) | type: environmental | ifsac: environmental| chicken,food processing environment,,,Claude
+source: chicken farm #,agricultural environment,,none,Claude
 source: chicken farm sludge,agricultural environment,,,Claude
 source: chicken farms,,,none,Codex
 "source: chicken feces, surface swabs and water | broad: animal farms | local: chicken farm environments | medium: chicken feces, surface swabs and water | food: chicken",agricultural environment,,,Claude
@@ -1179,8 +1251,13 @@ source: chicken litter digestates | host: gallus gallus | sample: metagenomic as
 source: chicken liver | host: gallus gallus domesticus | disease: carrier,animal-associated material,liver tissue,,Codex
 source: chicken liver | type: animal,animal-associated material,liver tissue,,Codex
 source: chicken manure compost | sample: monoisolate,wastewater/organic waste,,,Claude
+source: chicken meat from slaughterhouse,poultry meat/product,,,Claude
 source: chicken merguez,poultry meat/product,chicken meat,,Claude
+source: chicken paper,agricultural environment,,,Claude
+source: chicken paper (gallus gallus domesticus) | type: environmental | ifsac: environmental| chicken,agricultural environment,,,Claude
+source: chicken paper | type: environmental | ifsac: environmental| chicken,agricultural environment,,,Claude
 source: chicken pen | host: gallus gallus domesticus | disease: carrier,agricultural environment,,,Claude
+source: chicken schnitzel | host: meat,poultry meat/product,chicken meat,,Claude
 source: chicken skin chiller | type: food | ifsac: chicken,food processing environment,,,Claude
 source: chicken slaughter houses | type: environmental | ifsac: environmental-animal housing,,,none,Codex
 source: chicken slaughterhouse,food processing environment,,,Claude
@@ -1197,6 +1274,7 @@ source: chicory,plant-associated material,,,Claude
 source: chieken wings,poultry meat/product,chicken meat,,Claude
 source: chiken cutlet,poultry meat/product,chicken meat,,Claude
 source: chiken fecal,animal-associated material,,,Claude
+source: chilled carcasses,meat product,,,Claude
 source: chilled dessert | sample: bacterium,food/food product,,,Claude
 source: chilled food display doors & prep bench,food processing environment,,,Claude
 source: chilled goulash,food/food product,ready-to-eat/mixed food,,Claude
@@ -1248,6 +1326,7 @@ source: clay | sample: metagenomic assembly | broad: clay metagenome | metagenom
 source: clay | sample: metagenomic assembly | broad: hydrocarbon metagenome | metagenome: hydrocarbon metagenome,soil/terrestrial environment,,,Claude
 source: clay | sample: whole organism,soil/terrestrial environment,,,Claude
 source: cleaned poultry house,agricultural environment,,,Claude
+source: cleaning and sterilizing vehicle | sample: pure culture,healthcare-associated environment,,,Claude
 source: cleaning cloth,built environment,,,Claude
 source: cleaning room: cleaning trolley cover | sample: cleaning room: cleaning trolley cover,healthcare-associated environment,,,Claude
 source: cleaning room: cleaning trolley handle | sample: cleaning room: cleaning trolley handle,healthcare-associated environment,,,Claude
@@ -1264,6 +1343,7 @@ source: clinical microbiology laboratory | host: homo sapiens | disease: elderly
 source: clinical sample | host: homo sapiens | disease: rectal swab,,rectal/perianal swab,,Codex
 source: clinical wastes,healthcare-associated environment,,,Claude
 source: clip on food product | sample: cell culture,food processing environment,,,Claude
+source: cloaca swab farm | type: animal | ifsac: veterinary clinical/research| environmental-farm,animal-associated material,,,Claude
 source: cloaca | host: chicken | disease: health,animal-associated material,,,Codex
 source: cloacal swab open market | type: environmental | ifsac: environmental| chicken,animal-associated material,,,Claude
 source: cloacal swab | type: animal,animal-associated material,,,Codex
@@ -1301,6 +1381,8 @@ source: colistin-resistant bacterial isolate | sample: bacterial isolate,culture
 source: collection of the pasteur institute | sample: cell culture,culture,,,Claude
 source: colonoscope | host: homo sapiens,healthcare-associated environment,,,Claude
 source: colony biofilm | host: laboratory | sample: bacterial culture,culture,,,Codex
+source: colony recovered after passage through human blood monocytes (hbmc) | host: homo sapiens,culture,none,,Claude
+source: colony recovered after passage through ifn-gamma-activated mouse bone marrow-derived macrophages | host: homo sapiens,culture,none,,Claude
 "source: colorado serum co., anthrax spore vaccine | host: environment | disease: healthy cattle, sheep, goats, swine, and horses",,none,,Claude
 source: colostrum feed bucket,agricultural environment,,,Claude
 source: colostrum milk | host: buffalo | sample: whole organism,,milk,,Claude
@@ -1308,6 +1390,7 @@ source: colostrum | host: bovine | sample: whole organism,,milk,,Claude
 source: colostrum | host: sus scrofa domesticus | site: conventional swine barn | broad: indoor swine barn,,milk,,Codex
 source: coltsfoot,plant-associated material,,,Claude
 source: columbiforme pooled kidney and liver | ifsac: clinical/research,animal-associated material,,,Claude
+source: comb,built environment,,,Claude
 source: combined biofilm from uba (pink subaerial biofilm) and uba bs (thick floating biofilm subdivided into strips) samples | broad: mine drainage metagenome | metagenome: mine drainage metagenome,soil/terrestrial environment,,,Claude
 "source: commercial bio-nematicide formulation, votivo fs (bayer cropscience, germany) | broad: manufactured product [envo:#] | local: processed material [obi:#] | medium: cultured cell population [clo:#]",agricultural environment,,,Claude
 source: commercial brewery | sample: cell culture,food processing environment,,,Claude
@@ -1320,6 +1403,7 @@ source: computer keyboard & mouse | type: environmental,built environment,,,Clau
 source: computer keyboard/mouse | sample: isolate assembly,built environment,,,Claude
 source: computer keyboards,built environment,,,Claude
 source: computer mouse | sample: pure culture,built environment,,,Claude
+source: computer_na_bu#,healthcare-associated environment,,,Claude
 source: computer_p#_bu#,healthcare-associated environment,,,Claude
 source: computers | sample: computers,built environment,,,Claude
 source: conch meat | sample: pure culture,seafood/aquatic food product,,,Claude
@@ -1387,6 +1471,8 @@ source: conventional feed crumbles | type: environmental,animal feed,,,Claude
 source: conveyer,food processing environment,,,Claude
 source: cook line - exhaust tube vent kettle | type: environmental | food: miscellaneous rood related items,food processing environment,,,Claude
 source: cook line - under lid lip kettle | type: environmental | food: miscellaneous rood related items,food processing environment,,,Claude
+source: cooked area,food processing environment,,,Claude
+source: cooked area | disease: cooked area,food processing environment,,,Claude
 source: cooked periwinkle meat | type: food | ifsac: multi-ingredient| meat,seafood/aquatic food product,,,Claude
 source: cooking tank for tomato products | sample: cell culture,food processing environment,,,Claude
 source: cooking unit | type: environmental,food processing environment,,,Claude
@@ -1417,6 +1503,7 @@ source: cotton container lid | sample: pure culture,built environment,,,Claude
 source: cotton field | sample: single cell,agricultural environment,,,Claude
 source: cottonseed | sample: whole organism,agricultural environment,,,Claude
 source: cough plate,human material (clinical status not stated),,,Claude
+source: cow dung from dairy farm | host: cow | type: animal,animal-associated material,,,Claude
 source: cow dung pit | sample: microbe culture,agricultural environment,,,Claude
 source: cow dung processing site | sample: whole organism,agricultural environment,,,Claude
 source: cow paddock straw bedding bovine dairy | type: environmental | ifsac: environmental| dairy,,none,,Codex
@@ -1429,6 +1516,10 @@ source: cows with mastitis at dairy farm | host: bos taurus | disease: mastitis,
 source: cowshed # multiparous | sample: whole organism,animal-associated material,,,Claude
 source: cowshed # | sample: whole organism,animal-associated material,,,Claude
 source: cowshed | sample: whole organism,agricultural environment,,,Claude
+source: coyote,animal-associated material,,,Claude
+source: coyote | host: canis latrans | disease: carrier,animal-associated material,,,Claude
+source: coyote | host: canis latrans | type: animal | ifsac: other animal,animal-associated material,,,Claude
+source: coyote | type: environmental,animal-associated material,,,Claude
 source: coyote | type: environmental | ifsac: #.#.#,animal-associated material,,,Claude
 source: coyote | type: environmental | ifsac: companion animal,animal-associated material,,,Claude
 source: cpta deletion mutant of the strain sn#,culture,,,Claude
@@ -1443,6 +1534,8 @@ source: creeping bentgrass,plant-associated material,,,Claude
 source: cress,plant/produce food product,,,Claude
 source: cress | sample: whole organism,plant/produce food product,,,Claude
 source: cricetulus migratcrius pallas | sample: cell culture,animal-associated material,,,Claude
+source: cricket powder | sample: monoisolate,food/food product,,,Claude
+source: cricket powder | type: food | ifsac: multi-ingredient,food/food product,,,Claude
 source: crotalaria juncia | sample: single cell,plant-associated material,,,Claude
 source: crown rot | host: strawberry | sample: mixed culture,plant-associated material,,,Claude
 source: cruid oil,geothermal/geologic environment,,,Claude
@@ -1487,6 +1580,7 @@ source: cultures of ostreopsis cf. ovata strain nies-# | broad: aquatic biome [e
 source: cup lump rubber serum | sample: cell culture,,none,,Claude
 source: cupola wall of international space station | sample: polyester wipe,built environment,,,Claude
 source: cupriavidus necator cultures | sample: pure culture,culture,,,Claude
+source: curd_producer_# | sample: metagenomic assembly | broad: food material (foodon:#) | local: dairy food product (foodon:#) | medium: curd | metagenome: food metagenome,dairy food,cheese,,Claude
 source: cured vanilla bean | sample: cell culture,,spice/seasoning,,Claude
 source: curled sandpiper | sample: cell culture,animal-associated material,,,Claude
 source: cutaneous smear,clinical/host-associated material,,,Claude
@@ -1509,6 +1603,8 @@ source: dairy - wash water | type: animal,agricultural environment,,,Codex
 source: dairy case | type: environmental,food processing environment,environmental surface/swab,,Codex
 source: dairy environment air sample | sample: cell culture,food processing environment,,,Claude
 source: dairy feed | type: food | ifsac: animal feed,animal feed,,,Claude
+source: dairy industry,food processing environment,,,Claude
+source: dairy industry | sample: whole organism,food processing environment,,,Claude
 source: dairy slurry uk | sample: whole organism | broad: dairy farm slurry,agricultural environment,,,Claude
 source: dairy source water | type: food,agricultural environment,,,Claude
 source: dairy_non_food_contact_producer_# | sample: metagenomic assembly | broad: construction (envo:#) | local: dairy (envo:#) | medium: non food contact surface | metagenome: food metagenome,food processing environment,environmental surface/swab,,Codex
@@ -1516,6 +1612,7 @@ source: dairyfarm,agricultural environment,,,Claude
 source: damaged mural painting at the saint-catherine chapel of castle herberstein | sample: cell culture,built environment,,,Claude
 source: dc humus outbreak,food/food product,,,Claude
 source: dead fertilized egg | host: homo sapiens | disease: invasive listeriosis,animal clinical material,,,Claude
+source: dead-in-shell embryo,animal-associated material,,,Claude
 source: death valley national monumentt | sample: cell culture,soil/terrestrial environment,,,Claude
 source: death valley national park | sample: cell culture,soil/terrestrial environment,,,Claude
 source: decayed fruit | host: citrus sinensis | sample: cell culture,plant-associated material,,,Claude
@@ -1548,6 +1645,7 @@ source: delicatessen,food processing environment,,,Claude
 source: demosponge | broad: marine bathyal zone biome [envo:#] | local: environment associated with an aquatic invertebrate [envo:#] | medium: environment associated with an aquatic invertebrate [envo:#],animal-associated material,,,Claude
 source: dendrolimus sibericus,animal-associated material,,,Claude
 source: dental instruments washing machine | sample: whole organism,healthcare-associated environment,,,Claude
+source: dental unit waterline | sample: whole organism,healthcare-associated environment,,,Claude
 source: dental water pipeline | sample: cell culture,healthcare-associated environment,,,Claude
 source: deonjang | sample: cell culture,fermented food/beverage,fermented soybean/legume food,,Claude
 source: deonjang | sample: single cell,fermented food/beverage,fermented soybean/legume food,,Claude
@@ -1556,6 +1654,9 @@ source: derivative of # | sample: cell culture,culture,,,Claude
 "source: derivative of hd-#, single-cell isolate | sample: cell culture",culture,,,Claude
 source: derivative of strain k | sample: cell culture,culture,,,Claude
 "source: derivative of strain mm# except the mutated alleles reca# and gyra# | broad: host, human intestinal microflora",culture,,,Claude
+source: derived from an aerobic bioreactor culture in chemically defined minimal medium (cdmm) inoculated with a suspension of a single nonsmooth colony (sample id #) grown on blood agar base + hemin plate (babh) medium. this babh colony was i | host: bos taurus | broad: bioreactor [envo:#] | local: anaerobic bioreactor [envo:#] | medium: micro:# | disease: bovine respiratory disease complex,bioreactor/engineered system,,,Claude
+source: derived from an aerobic bioreactor culture in chemically defined minimal medium (cdmm) inoculated with a suspension of a single smooth colony (sample id #) grown on blood agar base + hemin plate (babh) medium. this babh colony was isol | host: bos taurus | broad: bioreactor [envo:#] | local: anaerobic bioreactor [envo:#] | medium: micro:# | disease: bovine respiratory disease complex,bioreactor/engineered system,,,Claude
+source: derived from an anaerobic bioreactor culture in chemically defined minimal medium (cdmm) inoculated with a cdmm suspension of both smooth and nonsmooth colonies grown on blood agar base + hemin plate (babh) medium. this inoculating cdmm sus | host: bos taurus | broad: bioreactor [envo:#] | local: anaerobic bioreactor [envo:#] | medium: micro:# | disease: bovine respiratory disease complex,bioreactor/engineered system,,,Claude
 source: deteriorated sandstone historic building | sample: deteriorated sandstone,built environment,,,Claude
 source: deteriorated sandstone scraped from the surface of a historic building | sample: cell culture,built environment,,,Claude
 source: deteriorated sandstone | sample: deteriorated sandstone,geothermal/geologic environment,,,Claude
@@ -1585,6 +1686,7 @@ source: dish rag liquid | type: environmental | ifsac: environmental-water,built
 source: dish towel | type: environmental,built environment,,,Claude
 source: dish towel | type: environmental | food: kitchen | ifsac: environmental,built environment,,,Claude
 source: dish towel | type: environmental | ifsac: environmental,built environment,,,Claude
+source: disinfected tableware | sample: cell culture,food processing environment,,,Claude
 source: dispenser equipped with a commercial filtration system,healthcare-associated environment,,,Claude
 source: dispensers for liquid soap and hand sanitizer,healthcare-associated environment,,,Claude
 source: dispensing trolley_na_bu#,healthcare-associated environment,,,Claude
@@ -1630,6 +1732,7 @@ source: drain tract swab | host: canis lupus familiaris | site: drian tract swab
 source: drain water in nicu | sample: axenic culture,healthcare-associated environment,,,Claude
 source: drain | broad: meat processing facility | local: tiling room|after cleaning and disinfection | medium: drain,food processing environment,,,Claude
 source: drain | host: homo sapiens | host text: hmh:kpn:# | disease: klebsiella infections,,clinical specimen (type not stated),,Codex
+source: drain/tube | host: homo sapiens,,medical device/catheter,,Claude
 source: drainage pipe,built environment,,,Claude
 "source: drainage, surgical incision",clinical/host-associated material,,,Claude
 source: draining sinus tract from infected lvad patient | host: homo sapiens | disease: sinusitis,,wound/lesion specimen,,Claude
@@ -1686,6 +1789,7 @@ source: dsmz collection (dsm #),culture,,,Claude
 source: dsmz collection | sample: whole organism,culture,,,Claude
 "source: dual media filters at the ann arbor, michigan drinking water treatment plant | sample: metagenomic assembly | broad: drinking water (envo:#) | metagenome: activated carbon metagenome",,none,,Codex
 source: duck drinking water | type: environmental,agricultural environment,,,Claude
+source: duck habitat | type: environmental,agricultural environment,,,Claude
 source: duck incubator,agricultural environment,,,Claude
 source: duck with tremor,animal-associated material,,,Claude
 source: duckweed-associated soil | sample: whole organism,,soil,,Claude
@@ -1702,7 +1806,7 @@ source: duodenoscope | host: homo sapiens,,environmental surface/swab,,Claude
 source: during studies of lac operon gene expression | sample: lac operon gene expression,culture,,,Claude
 source: dust (gallus gallus domesticus),agricultural environment,,,Claude
 source: dust from grain storages (storehouse) | host: nematode,,,none,Claude
-source: dust | host: chicken | sample: single cell,agricultural environment,,,Claude
+source: dust | host: chicken | sample: single cell,agricultural environment,dust,,Claude
 source: duvet,built environment,,,Claude
 source: dye pond | sample: whole organism,wastewater/organic waste,,,Claude
 source: e-waste recycling site | sample: microcosm,wastewater/organic waste,,,Claude
@@ -1713,6 +1817,7 @@ source: earduct smear,clinical/host-associated material,,,Claude
 source: eastern oyster larvae from hatchery | host: crassostrea virginica | type: animal | food: shellfish [foodon:#] | ifsac: mollusks (bi-valve),animal-associated material,,,Claude
 source: ebpr metagenome enriched with capiic | sample: metagenomic assembly | broad: metagenome | metagenome: metagenome,bioreactor/engineered system,,,Claude
 source: ecg monitor_na_bu#,healthcare-associated environment,,,Claude
+source: ecg monitor_p#_bu#,healthcare-associated environment,,,Claude
 "source: eden landing ponds, san francisco, ca, usa | broad: marine metagenome | metagenome: marine metagenome",marine/coastal environment,,,Codex
 source: edible insect gryllus bimaculatus (pet feed store) | sample: cultured bacteria,animal feed,,,Claude
 source: edible mushroom,plant/produce food product,mushroom,,Claude
@@ -1754,6 +1859,7 @@ source: enrichment culture degrading toluene,bioreactor/engineered system,,,Clau
 source: enrichment culture of loctite ea# adhesive in a tryptic soy broth | sample: metagenomic assembly | broad: aerospace structure | local: aerospace structure | medium: aerospace structure | metagenome: adhesive metagenome,culture,,,Claude
 source: enrichment from estuary sediment | sample: metagenomic assembly | broad: bioreactor metagenome | metagenome: bioreactor metagenome,bioreactor/engineered system,,,Codex
 source: ensiled sorghum | host: sorghum bicolor | sample: cell culture,animal feed,,,Claude
+source: ensuite #/# | sample: whole organism,healthcare-associated environment,,,Claude
 source: enteral feeding tube,healthcare-associated environment,,,Claude
 source: enteral feeding tube isolate,healthcare-associated environment,,,Claude
 source: entryway floor | broad: human house | type: environmental | ifsac: environmental,built environment,,,Claude
@@ -1767,16 +1873,25 @@ source: environment site from wet market stall,food processing environment,,,Cla
 "source: environment site, wet market stall",food processing environment,,,Claude
 "source: environment site, wholesale fresh fish market",food processing environment,,,Claude
 source: environment sponge from processin plant,food processing environment,,,Claude
+source: environment | host: allium fistulosum | host text: cive,plant-associated material,,,Claude
 source: environment | host: beta vulgaris | host text: beet,plant-associated material,,,Claude
+source: environment | host: brassica oleracea | host text: cabbage,plant-associated material,,,Claude
+source: environment | host: brassica rapa | host text: turnip,plant-associated material,,,Claude
 source: environment | host: daucus carota | host text: carotte,plant-associated material,,,Claude
 source: environment | host: ipomoea batatas | host text: sweet potato,plant-associated material,,,Claude
 source: environment | host: lactuca sativa | host text: lettuce,plant-associated material,,,Claude
 source: environment | sample: banknote,built environment,,,Claude
 source: environment | sample: coin,built environment,,,Claude
+"source: environment, food | sample: bacterial mono-culture",food processing environment,none,,Claude
+"source: environment, food | sample: cell culture",food processing environment,none,,Claude
+"source: environment, non-food | sample: bacterial mono-culture",food processing environment,none,,Claude
+"source: environment, non-food | sample: cell culture",food processing environment,none,,Claude
 source: environmental - seafood processing environment,,environmental surface/swab,,Claude
+source: environmental chicken | host: chicken | type: environmental | ifsac: environmental| chicken,agricultural environment,,,Claude
 source: environmental dairy,agricultural environment,,,Claude
 "source: environmental dairy, floor drain",food processing environment,,,Claude
-source: environmental food | type: environmental | ifsac: environmental,food/food product,,,Claude
+source: environmental food | type: environmental | ifsac: environmental,food processing environment,none,,Claude
+source: environmental food | type: food,food processing environment,none,,Claude
 source: environmental reclaimed water | type: environmental | ifsac: environmental-water,wastewater/organic waste,,,Codex
 source: environmental sediment samples contaminated with pet debris | sample: cell culture,soil/terrestrial environment,,,Claude
 source: environmental sponge (smoke cart wheels) | type: environmental,food processing environment,,,Claude
@@ -1904,6 +2019,10 @@ source: environmental: mouse stool,animal-associated material,,,Claude
 source: environmental: river near wwtp effluent,freshwater/inland water,,,Claude
 source: environmental: water rag from cheese production facility,food processing environment,,,Claude
 source: environmental_toilet | sample: whole organism,built environment,,,Claude
+source: environnement | host: environment,environmental material,,,Claude
+source: epibiont metagenome | broad: host | local: epibiont biome | medium: host | metagenome: epibiont metagenome,clinical/host-associated material,,,Claude
+"source: epilithic community, mineral glaze, kimberley rock art shelter | broad: tropical savanna biome [envo:#] | local: rock shelter [envo:#] | medium: sandstone [envo:#] | metagenome: rock metagenome",geothermal/geologic environment,,,Claude
+"source: epilithic community, unglazed control sandstone, kimberley rock art shelter | broad: tropical savanna biome [envo:#] | local: rock shelter [envo:#] | medium: sandstone [envo:#] | metagenome: rock metagenome",geothermal/geologic environment,,,Claude
 source: epinephelus coioiaes | sample: whole organism,animal-associated material,,,Claude
 source: epsomite crystals | sample: cell culture,geothermal/geologic environment,,,Claude
 source: eqa test strain,culture,,,Claude
@@ -2020,11 +2139,13 @@ source: facility q | host: homo sapiens | site: colonization,human material (cli
 "source: facility | local: farm [envo:#] | medium: plant part above surface [foodon:#] | type: environmental | food: whole grains, milled grain products, and starches",agricultural environment,,,Claude
 "source: facility | local: farm [envo:#] | medium: soil [envo:#] | type: environmental | food: whole grains, milled grain products, and starches",agricultural environment,,,Claude
 "source: facility | local: farm [envo:#] | medium: straw [foodon:#] | type: environmental | food: whole grains, milled grain products, and starches",agricultural environment,,,Claude
-source: factory swab | type: environmental | ifsac: environmental-factory/production facility| environmental-factory,food processing environment,,,Claude
+source: factory swab | type: environmental,food processing environment,environmental surface/swab,,Claude
+source: factory swab | type: environmental | ifsac: environmental-factory/production facility| environmental-factory,food processing environment,environmental surface/swab,,Claude
 source: facultative waste stabilization pond | sample: facultative waste stabilization pond,wastewater/organic waste,,,Claude
 source: faece,clinical/host-associated material,,,Claude
 source: fairy bean | sample: fermented bean,,,none,Claude
 source: fan from pork processing chain | sample: metagenomic assembly | broad: environmental biome | local: meat processing surfurface | medium: surface | metagenome: food production metagenome | food: meat product | ifsac: meat,food processing environment,environmental surface/swab,,Claude
+source: farm b# of integrated broiler supply chain (dust-#),agricultural environment,dust,none,Claude
 source: farm dairy effluent,agricultural environment,,,Claude
 source: farm worker,human material (clinical status not stated),,,Claude
 source: farm | host: homo sapiens | sample: single cell,agricultural environment,,,Claude
@@ -2033,9 +2154,11 @@ source: farm | host: sus scrofa domesticus | sample: bacterial cell culture | si
 source: farm | host: swine | disease: no,agricultural environment,,,Claude
 source: farm#; air sacculitis | host: broiler | sample: pure culture | site: air sacculitis,animal-associated material,,,Claude
 source: farmer's market | sample: cell culture,food processing environment,,,Claude
+source: farmers' market | host: penaeus vannamei | sample: pure culture,seafood/aquatic food product,shrimp/prawn,,Claude
 source: farmland soil irrigated with seawater | broad: farmland | local: rhizosphere soil of rice | medium: farmland soil,agricultural environment,,,Claude
 source: fast food restaurant,food processing environment,,,Claude
 source: fatal case,human material (clinical status not stated),,,Claude
+source: fda carlson lab,laboratory environment,,,Claude
 source: feacal | host: homo sapiens | disease: c. difficile antibiotic-associated diarrhea,,feces/stool,,Claude
 source: fecal/pre-slaughter,animal-associated material,,,Codex
 source: fece | sample: single cell,clinical/host-associated material,,,Claude
@@ -2097,8 +2220,12 @@ source: ficus oinkenowenensis | sample: cell culture,plant-associated material,,
 source: ficus unknown tree | broad: plant-associated environment [envo:#],plant-associated material,,,Claude
 source: fiddlehead,plant/produce food product,vegetable (type not stated),,Claude
 source: field baby spinach | type: food | ifsac: vegetable row crops (leafy),plant/produce food product,,,Claude
+source: field cilantro | type: food | ifsac: herbs,plant/produce food product,herb,,Claude
 source: field crops,plant-associated material,,,Claude
+source: field lettuce | type: food | ifsac: vegetable row crops (leafy),plant/produce food product,lettuce,,Claude
+source: field organic spinach | type: food | ifsac: vegetable row crops (leafy),plant/produce food product,spinach,,Claude
 source: field red pack choi | type: food | ifsac: plant,plant-associated material,,,Claude
+source: field spinach | type: food | ifsac: vegetable row crops (leafy),plant/produce food product,spinach,,Claude
 source: field vole | broad: forest | local: forest | medium: forest,animal-associated material,,,Claude
 source: filler material of a building,built environment,,,Claude
 source: final product,food/food product,,,Claude
@@ -2113,7 +2240,8 @@ source: finished organic cashew butter | type: food | ifsac: multi-ingredient| n
 source: fire sprinkler system | sample: mixed culture,built environment,,,Claude
 source: fish (foodborne isolate),seafood/aquatic food product,fish,,Claude
 source: fish balls,seafood/aquatic food product,smoked fish/fish product,,Claude
-source: fish breeding base | type: animal,agricultural environment,,,Claude
+source: fish breeding base | sample: mixed culture,agricultural environment,none,,Claude
+source: fish breeding base | type: animal,agricultural environment,none,,Claude
 source: fish farm | host: fish | sample: cell culture,agricultural environment,,,Claude
 source: fish farm | host: fish | sample: monoclonal,agricultural environment,,,Claude
 source: fish farm | host: seriola dumerili | site: brain | broad: marine biome [envo:#] | local: fish farm [envo:#] | medium: bodily fluid material [envo:#] | disease: nocardiosis,animal clinical material,,,Claude
@@ -2130,12 +2258,17 @@ source: fish gut; co-assembled from multi-host: xenocypris fangi;spinibarbus sin
 source: fish hatchery | host: oncorhynchus mykiss | sample: cell culture | broad: fresh water,agricultural environment,,,Claude
 source: fish hatchery | host: salmo salar | sample: cell culture | broad: fresh water,agricultural environment,none,,Codex
 source: fish hatchery | host: salvelinus fontinalis | sample: cell culture | broad: fresh water,agricultural environment,,,Claude
+source: fish lake tamganyika | host: oreochromis tanganyicae,animal-associated material,none,,Claude
 source: fish larvae aquaculture | sample: cell culture,agricultural environment,,,Claude
 source: fish market | type: environmental,food processing environment,,,Claude
 source: fish mill | type: food | ifsac: fish,food processing environment,,,Claude
+source: fish nukazuke | sample: cell culture,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: fish paste | sample: draft genome,seafood/aquatic food product,smoked fish/fish product,,Claude
+source: fish | host: food,seafood/aquatic food product,fish,,Claude
 source: fish | host: homo sapiens,animal-associated material,,,Claude
 source: fish | host: homo sapiens | sample: mixed culture,animal-associated material,,,Claude
+source: fish | sample: aquatic products,seafood/aquatic food product,fish,,Claude
+source: fish | sample: food sample,seafood/aquatic food product,fish,,Claude
 source: fish-landing facility | sample: environmental swab from a fish-landing facility,agricultural environment,,,Claude
 source: fishpond | sample: cell culture,agricultural environment,,,Claude
 source: fishpond | sample: mixed culture,agricultural environment,,,Claude
@@ -2157,6 +2290,7 @@ source: floor swab at a pig slaughterhouse,food processing environment,,,Claude
 "source: floor under filling lift | type: environmental | food: bakery products, doughs, bakery mixes and icings",food processing environment,,,Claude
 "source: floor wall juncture at entry way door in disrepair | type: environmental | food: bakery products, doughs, bakery mixes and icings",food processing environment,,,Claude
 source: floor/wall junction nfc | type: environmental,food processing environment,,,Claude
+source: flower clam,,clam/mussel/scallop,,Claude
 source: flower lake sediment core labelled replicate # | sample: metagenomic assembly | broad: freshwater sediment metagenome | metagenome: freshwater sediment metagenome,,lake/pond sediment,,Claude
 source: fluid pump | type: environmental | ifsac: environmental-factory/production facility,food processing environment,,,Claude
 source: fluid | sample: metagenomic assembly | broad: deep sea biome | local: cold seep | medium: deep sea fluid | metagenome: cold seep metagenome,marine/coastal environment,,,Codex
@@ -2171,6 +2305,8 @@ source: fodder | sample: wgs,animal feed,,,Claude
 "source: fogwater from ny-ålesund, svalbard",air,,,Claude
 source: food (the mackerel and mussels in the garlic butter sauce),,ready-to-eat/mixed food,,Claude
 source: food animal | sample: pure culture,animal-associated material,,,Claude
+source: food associated environment,food processing environment,none,,Claude
+source: food associated environment | type: environmental | ifsac: environmental,food processing environment,none,,Claude
 source: food bowl,agricultural environment,,,Claude
 source: food consumed by patient with food poisoning | host: homo sapiens,food/food product,,,Claude
 "source: food for dogs, raw chicken meat",animal feed,,,Claude
@@ -2187,6 +2323,8 @@ source: food | host: cattle | broad: estuarine biome [envo:#] | local: shoreline
 source: food | host: livestock,animal feed,,,Claude
 source: food | host: salmon,animal feed,,,Claude
 "source: food, caracass swab | host: sus",pork/meat product,,,Claude
+source: food/environment,food processing environment,none,,Claude
+source: food/environmental | sample: single cell,food processing environment,none,,Claude
 source: food: blood pudding,meat product,,,Claude
 source: food: deli turkey,turkey meat/product,turkey meat,,Claude
 source: food: plant-derived foodstuff,plant/produce food product,,,Claude
@@ -2218,6 +2356,7 @@ source: french frie,plant/produce food product,,,Claude
 source: fresh bream,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: fresh chopped liver,meat product,,,Claude
 source: fresh cummingcordia | sample: isolate,fermented food/beverage,fermented vegetable/kimchi,,Claude
+source: fresh flower clams,,clam/mussel/scallop,,Claude
 source: fresh halibut fillet | type: food | ifsac: fish,seafood/aquatic food product,,,Claude
 source: fresh pigeons,animal-associated material,,,Claude
 source: fresh river snails,animal-associated material,,,Claude
@@ -2277,6 +2416,7 @@ source: frozen round lake smelt | type: food | ifsac: fish,seafood/aquatic food 
 source: frozen silver corvina fillet skinless | type: food | ifsac: fish,seafood/aquatic food product,,,Claude
 source: frozen snowcrab | type: food,seafood/aquatic food product,,,Claude
 source: frozen sole fillet | type: food | ifsac: fish,seafood/aquatic food product,,,Claude
+source: frozen surimi product from retail market | sample: whole organism,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: frozen tail meat crawfish | type: food | ifsac: crustaceans,seafood/aquatic food product,,,Claude
 source: frozen tangyuan product | sample: cell culture,food/food product,ready-to-eat/mixed food,,Claude
 source: frozen turkey neck | type: food | ifsac: veterinary clinical/research| turkey,turkey meat/product,turkey meat,,Claude
@@ -2287,12 +2427,16 @@ source: fruit of myrica rubra | host: morella rubra | sample: cell culture,plant
 source: fruit spot | host: prunus salicina | sample: cell culture | site: fruit,plant-associated material,,,Claude
 source: fruit surface swab | broad: terrestrial biome [envo:#] | local: agricultural field [envo:#] | medium: epiphyte [envo:#] | food: cucumber [foodon:#] | ifsac: plants:produce:vegetables:row vegetables,plant-associated material,,,Claude
 "source: frz roter fusilier, iqf",food/food product,,,Claude
+source: fungus products,food/food product,,,Claude
 source: gajami-sikhae | sample: single cell,fermented food/beverage,fermented vegetable/kimchi,,Claude
 source: gall bladder tissue | host: homo sapiens | disease: gall bladder cancer,,biopsy/tissue,,Codex
 source: gall blader,clinical/host-associated material,bile,,Claude
 source: gall blader | host: homo sapiens,,bile,,Claude
+source: gan-jang | sample: single cell culture,fermented food/beverage,fermented soybean/legume food,,Claude
 source: ganglion,clinical/host-associated material,,,Claude
 source: gangrenous appendicitis | sample: cell culture,clinical/host-associated material,,,Claude
+source: ganjang | sample: cell culture,fermented food/beverage,fermented soybean/legume food,,Claude
+source: ganjang | sample: whole organism,fermented food/beverage,fermented soybean/legume food,,Claude
 source: garbage dump | sample: bacterial culture,wastewater/organic waste,,,Claude
 source: garbage incineration plant soil | sample: single cell,,none,,Claude
 source: garden hose | sample: whole organism,built environment,,,Claude
@@ -2346,7 +2490,9 @@ source: goat farms,agricultural environment,,,Claude
 source: golden corvina fillet | type: food | ifsac: fish,seafood/aquatic food product,,,Claude
 source: goose meat,poultry meat/product,,,Claude
 source: gracial till | sample: cell culture,soil/terrestrial environment,,,Claude
+source: grain dust | sample: cell culture,agricultural environment,dust,,Claude
 source: grain storage dust | sample: cell culture,agricultural environment,,,Claude
+source: grainbin dust | host: corn | sample: cell culture,agricultural environment,dust,,Claude
 source: grand falls,freshwater/inland water,,,Claude
 source: granite building material | sample: cell culture,built environment,,,Claude
 source: granule | sample: whole organism,bioreactor/engineered system,,,Claude
@@ -2371,6 +2517,8 @@ source: ground at door,built environment,,,Claude
 source: ground beef mixed with produce for dog food | type: food | ifsac: animal feed,animal feed,,,Claude
 source: ground chicken cat food | type: food | ifsac: animal feed,animal feed,,,Claude
 source: ground turket | type: food | food: meat food product [foodon:#],,turkey meat,,Claude
+source: ground | host: chicken,poultry meat/product,chicken meat,,Claude
+source: ground | host: turkey,turkey meat/product,turkey meat,,Claude
 source: grounding of an experimental wall painting,built environment,,,Claude
 source: groundturkey,turkey meat/product,turkey meat,,Claude
 source: groundwater from chloroethene-contaminated soil at chemical factory | broad: chemical factory | local: chloroethene contamination | medium: groundwater,groundwater/subsurface,,,Claude
@@ -2379,7 +2527,10 @@ source: grown in culture and sent on a short-term space flight,culture,,,Claude
 source: gsk initial patent culture (higgens #) | sample: whole organism,culture,,,Claude
 source: gt- patties,turkey meat/product,meat (type not stated),,Claude
 source: gt-breasts,turkey meat/product,,,Claude
-source: gt-ground,turkey meat/product,,,Claude
+source: gt-ground,turkey meat/product,turkey meat,,Claude
+source: gt-ground | type: food,,turkey meat,,Claude
+source: gt-ground | type: human,,turkey meat,,Claude
+source: guinea pig | type: food | ifsac: other animal,,game/other meat,,Claude
 source: gulab jamun,food/food product,,,Claude
 source: gur rewri sesame brittle | type: food | ifsac: multi-ingredient| other (confectionery),,honey/confectionery/sugar,,Claude
 source: gut metagenome | broad: host-associated | local: mammals | medium: digestive system | metagenome: gut metagenome,animal-associated material,,,Codex
@@ -2421,7 +2572,7 @@ source: haematology unit | sample: culture,healthcare-associated environment,,,C
 source: haemolymph of oyster | host: magallana gigas | sample: cell culture,animal-associated material,,,Claude
 source: haikou guilin ocean economic development zone | host: papaya rhizosphere | sample: mixed culture,plant-associated material,,,Claude
 source: hair cutting kit | sample: hair cutting kit,built environment,,,Claude
-source: hair-catcher,,none,,Claude
+source: hair-catcher,built environment,none,,Claude
 source: halawa halva plain | type: food | ifsac: multi-ingredient,,honey/confectionery/sugar,,Claude
 source: half and half mix | sample: cell culture,dairy food,,,Claude
 source: hallway floor | type: environmental,built environment,,,Claude
@@ -2445,6 +2596,7 @@ source: handler's nasal swab in household environment | host: homo sapiens | typ
 source: handrail,built environment,,,Claude
 source: handrails and levers on the resuscitation bed,healthcare-associated environment,,,Claude
 source: handwashing (sanitizing) bottles | sample: pure culture,healthcare-associated environment,,,Claude
+source: handwashing sink | disease: infection,healthcare-associated environment,,,Claude
 "source: hanging towers | host: environmental | disease: severe pneumonia, septic shock",healthcare-associated environment,,,Claude
 source: hatcher debri,animal-associated material,,,Claude
 source: hatchery #; egg transfer residue | host: broiler | sample: pure culture | site: egg transfer residue,agricultural environment,,,Claude
@@ -2455,6 +2607,7 @@ source: head cheese | type: food,meat product,,,Claude
 source: headboard | sample: headboard,built environment,,,Claude
 source: health facility | host: homo sapiens | site: fna | disease: tb lymphadenitis,human clinical material,,,Codex
 source: health products | sample: health products,food/food product,,,Claude
+source: healthcare environment | sample: pure culture,healthcare-associated environment,,,Claude
 source: healthcare worker (oral rinse) | host: homo sapiens | sample: genomic dna,,oral specimen,,Codex
 source: healthy bovine colostrum | host: bos taurus | sample: bacterial isolate,,milk,,Claude
 source: healthy pacfiic oyster larvae | host: magallana gigas | sample: bacterial isolate,animal-associated material,,,Claude
@@ -2489,7 +2642,10 @@ source: hind end swab | type: environmental | ifsac: environmental-factory/produ
 source: hindgut of cryptocercus punctulatus | host: barbulanympha sp. | broad: gut | local: hindgut | medium: hindgut contents,animal-associated material,,,Claude
 source: hip replacement | host: qi#,human material (clinical status not stated),,,Claude
 source: historical manuscript | sample: pure culture,built environment,,,Claude
-source: hive in a garden | host: homotrigona canifrons | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,,,Claude
+source: hive in a garden | host: geniotrigona thoracica | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,gut sample (material not stated),,Claude
+source: hive in a garden | host: homotrigona canifrons | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,gut sample (material not stated),,Claude
+source: hive in a garden | host: lepidotrigona terminata | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,gut sample (material not stated),,Claude
+source: hive in a garden | host: tetrigona binghami | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,gut sample (material not stated),,Claude
 source: hog head cheese,pork/meat product,sausage/processed meat,,Codex
 source: hog scat | type: animal | ifsac: environmental| pig,animal-associated material,,,Claude
 source: home of pet owner | sample: cell culture,built environment,,,Claude
@@ -2498,6 +2654,7 @@ source: homemade smoked horse intestines | sample: single cell,meat product,,,Cl
 source: hominy | sample: cell culture,plant/produce food product,cereal/flour/bakery product,,Claude
 source: hommos,plant/produce food product,,,Claude
 source: homo sapiens flea | sample: cell culture,animal-associated material,,,Claude
+"source: homogenated collembola collected from the mud flat at the edge of the salt marsh on the barrier island schiermonnikoog, netherlands | sample: cell culture",animal-associated material,biopsy/tissue,,Claude
 source: homogenated zooplankton from the south pacific ocean | sample: cell culture,animal-associated material,,,Claude
 source: homogenized zooplankton | host: zooplatnkon | sample: cell culture,animal-associated material,,,Claude
 source: honey battered tender | type: food | ifsac: meat| other (sweetener),,chicken meat,,Claude
@@ -2535,6 +2692,7 @@ source: hot-spring sediments | broad: hot-spring sediments,geothermal/geologic e
 source: hotel skimmer,built environment,,,Claude
 source: house hold window | host: environment,built environment,,,Claude
 source: household swab sample,built environment,,,Claude
+source: household | sample: tef sour dough,fermented food/beverage,sourdough/dough,,Claude
 source: housing complex,built environment,,,Claude
 source: htst pasteurization | sample: whole organism,food processing environment,,,Codex
 source: huaman,human material (clinical status not stated),,,Claude
@@ -2580,6 +2738,9 @@ source: igunaq,meat product,,,Claude
 source: ikaite tufa columns,geothermal/geologic environment,,,Claude
 source: ikaite tufa columns | site: ikaite tufa columns,geothermal/geologic environment,,,Claude
 source: ileocecal valve | host: bovine | site: ileocecal valve | disease: johne's disease,,intestinal tissue,,Claude
+source: ileostomy effluent evening sample obtained from a # year-old male ileostomist plated on mitis-salivarius agar | host: homo sapiens,,gut content,,Claude
+source: ileostomy effluent evening sample obtained from a # year-old male ileostomist plated on veillonella selective agar | host: homo sapiens,,gut content,,Claude
+source: ileostomy effluent of a colorectal cancer patient | host: homo sapiens | sample: isolate,,gut content,,Claude
 source: imitation crab | host: enviroment | sample: enviroment | disease: listeriosis,seafood/aquatic food product,crab/lobster/crayfish,,Claude
 source: in a forest patch | host: xylocopa dejeanii (male) | site: gut | broad: gut microbiome | local: gut | medium: gut homogenate,animal-associated material,,,Claude
 source: in lab,laboratory environment,,,Claude
@@ -2615,6 +2776,7 @@ source: infusion pump | sample: infusion pump,healthcare-associated environment,
 source: infusion pump | sample: pure culture,healthcare-associated environment,,,Claude
 source: infusion rack hook | sample: cell culture,healthcare-associated environment,,,Claude
 source: infusion stand_na_bu#,healthcare-associated environment,,,Claude
+source: infusion stand_p#_bu#,healthcare-associated environment,,,Claude
 source: infusion syringe | sample: isolate,healthcare-associated environment,,,Claude
 source: inlet water to a freshwater flow-through fish farm | sample: metagenomic assembly | broad: freshwater biome [envo:#] | local: fish farm [envo:#] | medium: fresh water [envo:#] | metagenome: aquaculture metagenome,,aquaculture/pond water,,Codex
 source: inner surface of containers in a mollusc hatchery | sample: cell culture,agricultural environment,,,Claude
@@ -2650,7 +2812,9 @@ source: intestine of caranx,animal-associated material,,,Claude
 source: intestine | type: animal,animal-associated material,,,Codex
 source: intestine | type: animal | ifsac: veterinary clinical/research,animal-associated material,,,Codex
 source: intestines of marine benthic organisms | sample: mixed culture,animal-associated material,,,Claude
+source: intestines | host: land crag | sample: metagenomic assembly | broad: marine and tropical biomes | local: intertidal zones and tropical forest habitats | medium: intestine environment [envo:#] | metagenome: gut metagenome,animal-associated material,,,Claude
 source: intestines | host: land crag | sample: metagenomic assembly | broad: marine biome [envo_#] | local: intertidal zone [envo:#] | medium: intestine environment [envo:#] | metagenome: gut metagenome,animal-associated material,,,Claude
+source: intestines | host: land crag | sample: metagenomic assembly | broad: tropical biome [envo:#] | local: tropical broadleaf forest biome [envo: #] | medium: intestine environment [envo:#] | metagenome: gut metagenome,animal-associated material,,,Claude
 source: intra-articular fluid | host: homo sapiens | disease: disease by infectious agent,,synovial/joint fluid,,Claude
 source: intraocular | sample: whole organism,clinical/host-associated material,,,Claude
 source: intraoperative sample,clinical/host-associated material,,,Claude
@@ -2720,6 +2884,7 @@ source: kelp seedling ponds | sample: metagenomic assembly | broad: marine biome
 source: kennel,agricultural environment,,,Claude
 source: keratitis,clinical/host-associated material,,,Claude
 source: keski river anchovy (corica soborna) | type: food | ifsac: fish,seafood/aquatic food product,fish,,Claude
+"source: key west, florida, united states | broad: sea squirt metagenome | metagenome: sea squirt metagenome",animal-associated material,,,Claude
 source: kideny | sample: cell culture,clinical/host-associated material,,,Claude
 source: kimcihi | sample: single cell,fermented food/beverage,fermented vegetable/kimchi,,Claude
 source: kimmeridge clay | sample: cell culture,geothermal/geologic environment,,,Claude
@@ -2844,6 +3009,7 @@ source: lava | sample: pure culture,geothermal/geologic environment,,,Claude
 source: lavabo,built environment,,,Claude
 source: lavastone | sample: single cell,geothermal/geologic environment,,,Claude
 source: lavatory cistern scrapings | sample: cell culture,built environment,,,Claude
+source: lawn | host: environment,built environment,,,Claude
 source: lay pellets | type: food,animal feed,,,Claude
 source: layer hen (gallus gallus) | type: environmental | ifsac: chicken,animal-associated material,,,Claude
 source: layer ration | type: environmental | ifsac: environmental,animal feed,,,Claude
@@ -2873,17 +3039,19 @@ source: lignocellulosic waste products | sample: whole organism,wastewater/organ
 source: lignocellulosic wastes | sample: cell culture,wastewater/organic waste,,,Claude
 source: lilypad,plant-associated material,,,Claude
 source: limestone rock in a wall of an archaeological roman pool | broad: archaeological roman pool located in gafsa | local: archaeological roman pool located in gafsa | medium: archaeological roman pool located in gafsa,built environment,,,Claude
+source: limestone wall of ancient building | sample: cell culture | broad: limestone biome,built environment,,,Claude
 source: lindberg collection | sample: cell culture,culture,,,Claude
 source: linognathoides palaearctus | sample: cell culture,animal-associated material,,,Claude
-"source: liquid hand soap (produced in greece) | host: homo sapiens | disease: pneumonia, antibiotic-associated hemorrhagic colitis, septicemia, urinary tract- and soft tissue infections",,none,,Claude
-"source: liquid hand soap produced in greece | host: homo sapiens | disease: pneumonia, antibiotic-associated hemorrhagic colitis, septicemia, urinary tract- and soft tissue infections",,none,,Claude
+"source: liquid hand soap (produced in greece) | host: homo sapiens | disease: pneumonia, antibiotic-associated hemorrhagic colitis, septicemia, urinary tract- and soft tissue infections",healthcare-associated environment,none,,Claude
+"source: liquid hand soap produced in greece | host: homo sapiens | disease: pneumonia, antibiotic-associated hemorrhagic colitis, septicemia, urinary tract- and soft tissue infections",healthcare-associated environment,none,,Claude
 source: liquid rinse water | type: environmental | ifsac: environmental-water,food processing environment,,,Claude
 source: liquor pit mud | sample: single cell,bioreactor/engineered system,,,Claude
 source: litchi pericarp | sample: cell culture,plant-associated material,,,Claude
 source: litter swab | type: environmental | ifsac: environmental-animal housing,agricultural environment,,,Claude
 source: litter | type: environmental,,none,,Codex
-source: live bream,seafood/aquatic food product,smoked fish/fish product,,Claude
+source: live bream,seafood/aquatic food product,fish,,Claude
 source: live chicken | type: food,animal-associated material,,,Claude
+source: live flower clams,,clam/mussel/scallop,,Claude
 source: live river crucian carp,animal-associated material,,,Claude
 source: live shrimp bait | type: food,animal-associated material,,,Claude
 source: live snakehead,seafood/aquatic food product,smoked fish/fish product,,Claude
@@ -2898,6 +3066,7 @@ source: liver | host: snake head fish | disease: healthy | type: food,animal-ass
 source: liver | host: striped angelfish | type: animal,animal-associated material,,,Claude
 source: livestock manure compost | sample: cell culture,wastewater/organic waste,,,Claude
 source: livestock trailer | type: environmental | ifsac: environmental,agricultural environment,,,Claude
+source: livestock waste | sample: cell culture,agricultural environment,,,Claude
 source: living meat pigeon with severe pneumonia signs | host: columba livia (silver king pigeon) | disease: respiratory distress,,none,,Claude
 source: living room rug | type: environmental,built environment,,,Claude
 source: living room rug | type: environmental | ifsac: environmental-factory/production facility,built environment,,,Claude
@@ -2930,6 +3099,9 @@ source: lysogenized with phage ex hd-# | sample: cell culture,culture,,,Claude
 source: mac and cheese | type: food | ifsac: multi-ingredient,food/food product,,,Claude
 source: macaroni,food/food product,cereal/flour/bakery product,,Claude
 source: macaroni and cheese | type: food,food/food product,,,Claude
+source: macro-algae | sample: algae sample,alga/fungus/protist-associated material,,,Claude
+source: macroalgae | host: palisada papillosa | sample: seaweed,alga/fungus/protist-associated material,,,Claude
+source: macroalgae | sample: macroalgae,alga/fungus/protist-associated material,,,Claude
 source: mahewu | sample: mixed culture,fermented food/beverage,,,Claude
 source: mahi-mahi skin on | type: food | food: fish [foodon:#] | ifsac: veterinary clinical/research| other animal,seafood/aquatic food product,,,Claude
 source: mahweu | sample: whole organism,fermented food/beverage,,,Claude
@@ -2959,11 +3131,14 @@ source: mariculture | sample: mixed culture,agricultural environment,,,Claude
 source: marinated chicken,poultry meat/product,chicken meat,,Claude
 source: marinated quail fillet,poultry meat/product,,,Claude
 source: marinated rainbow trout | sample: whole organism,seafood/aquatic food product,fish,,Claude
+source: marine algal thalli | host: macroalgae | sample: pure colony of bacteria | site: algal thalli | broad: intertidal area,alga/fungus/protist-associated material,,,Claude
 source: marine broth agar plate | broad: bsl# laboratory | local: lab bench | medium: air | seawater medium,laboratory environment,,,Claude
 source: marine cockle,animal-associated material,,,Claude
 source: marine gastropod | sample: culture,animal-associated material,,,Claude
 source: marine invertebrate isolation date: # | site: marine invertebrate isolation date: # | broad: host; aquatic; marine,animal-associated material,,,Claude
 source: marine invertebrate | sample: whole organism,animal-associated material,,,Claude
+source: marine macroalgae | sample: cell culture,alga/fungus/protist-associated material,,,Claude
+source: marine macroalgae | sample: tissue sample,alga/fungus/protist-associated material,,,Claude
 source: marine oyster | type: environmental,animal-associated material,,,Codex
 source: marine phycosphere | host: algae | sample: cell culture,alga/fungus/protist-associated material,,,Claude
 source: marine polychaete | sample: cell culture,animal-associated material,,,Claude
@@ -2975,6 +3150,10 @@ source: marine sponge | host: homo sapiens | sample: cell culture,animal-associa
 source: marine water | host: marine algae | sample: cell culture,alga/fungus/protist-associated material,,,Claude
 source: marine | host: algae | sample: cell culture | broad: marine | local: shoreline | medium: marine,alga/fungus/protist-associated material,,,Claude
 source: marine | host: algae | sample: sea,alga/fungus/protist-associated material,,,Claude
+source: market,food processing environment,,,Claude
+source: market | sample: bacterial culture,food processing environment,,,Claude
+source: market | type: environmental,food processing environment,,,Claude
+source: market | type: food,food processing environment,,,Claude
 source: maroccan pancake with chicken,poultry meat/product,chicken meat,,Claude
 source: marrow | host: homo sapiens,,bone marrow,,Claude
 source: marrow | host: homo sapiens | sample: tissue sample,,bone marrow,,Claude
@@ -3029,6 +3208,7 @@ source: meropenem evolution al# wt # | host: homo sapiens,culture,,,Claude
 source: meropenem evolution: ab# wt# | host: homo sapiens,culture,,,Claude
 source: meropenem evolution: al# mutant # | host: homo sapiens,culture,,,Claude
 source: mesenteric linfnodes,clinical/host-associated material,,,Claude
+"source: mesotidal zone, benthic | sample: unicyanobacterial culture",marine/coastal environment,,,Claude
 source: meta-autunite | sample: whole organism,geothermal/geologic environment,,,Claude
 source: metagenome | broad: ruminant | local: rumen | medium: rumen contents | metagenome: artiodactyla,animal-associated material,,,Codex
 source: methanogenic hexadecane-degrading culture | sample: whole organism,bioreactor/engineered system,,,Claude
@@ -3049,6 +3229,7 @@ source: microbial mats | site: microbial mats,geothermal/geologic environment,,,
 source: microcosmic culture experiment | broad: peat metagenome | metagenome: peat metagenome,culture,,,Codex
 source: microinjection pump | sample: cell culture,healthcare-associated environment,,,Claude
 source: microlayer from a natural surface slick (no oil) | sample: pure culture,geothermal/geologic environment,,,Claude
+source: microtus brandtii | sample: cell culture,animal-associated material,,,Claude
 source: microwave pre-treated clinical waste | sample: cell culture,healthcare-associated environment,,,Claude
 source: milal duck pit | sample: microbe culture,agricultural environment,,,Claude
 source: milk (nunu) | sample: cell culture,dairy food,,,Claude
@@ -3088,7 +3269,8 @@ source: milking room | sample: whole organism,agricultural environment,,,Claude
 source: milking system,agricultural environment,,,Claude
 source: milking waiting area | sample: whole organism,agricultural environment,,,Claude
 source: milkshake machine | type: environmental,food processing environment,,,Claude
-source: mill for raw meat,,environmental surface/swab,,Claude
+source: mill for raw meat,food processing environment,environmental surface/swab,,Claude
+source: mill product | sample: single colony isolate,food/food product,,,Claude
 source: minced chicken (chilled) | host: gallus gallus | disease: salmonellosis,poultry meat/product,chicken meat,,Claude
 source: minced chital (spotted featherback),seafood/aquatic food product,,,Claude
 source: mincemeat,meat product,,,Claude
@@ -3161,6 +3343,7 @@ source: mud volcano fluid | sample: metagenomic assembly | broad: terrestrial bi
 source: mudfish,animal-associated material,,,Claude
 source: mudslide | sample: cell culture,soil/terrestrial environment,,,Claude
 source: mugil brasiliensis scales,animal-associated material,,,Claude
+source: muktuk,meat product,,,Claude
 source: muktuk oil,food/food product,,,Claude
 source: mullberry isolate | sample: bacterial culture,plant-associated material,,,Claude
 source: multiple food contact | type: environmental,food processing environment,,,Claude
@@ -3210,6 +3393,7 @@ source: near roots | broad: rhizosphere [envo:#],,rhizosphere soil,,Codex
 source: neb | sample: cell culture,culture,,,Claude
 source: nebuliser | sample: whole organism,healthcare-associated environment,,,Claude
 source: nebuliser_na_bu#,healthcare-associated environment,,,Claude
+source: nebuliser_p#_bu#,healthcare-associated environment,,,Claude
 source: nebulizer surface,healthcare-associated environment,,,Claude
 "source: nebulizers | host: environmental | disease: upper gastrointestinal perforation, acute peritonitis",healthcare-associated environment,,,Claude
 source: nematodes in the environment | sample: cell culture,animal-associated material,,,Claude
@@ -3234,6 +3418,7 @@ source: nizo collection | sample: whole organism,culture,,,Claude
 source: node # overhead # of international space station | sample: polyester wipe,built environment,,,Claude
 source: non persistent strain from meat rack,food processing environment,,,Claude
 source: non-food matrices | type: environmental,environmental material,,,Claude
+source: non-food plant material | type: environmental | ifsac: environmental,plant-associated material,,,Claude
 source: non-healthcare wastewater,,wastewater,,Claude
 source: non-hospital wastewater,,wastewater,,Codex
 source: non-rte aquatic products,seafood/aquatic food product,seafood (type not stated),,Claude
@@ -3243,6 +3428,7 @@ source: nonmeat,food/food product,,,Claude
 source: nonmeat-water/brine,food/food product,,,Claude
 source: nonproduct-food contact,food processing environment,,,Claude
 source: nor-mai-dong; sour bamboo | sample: bacteria,food/food product,,,Claude
+source: normal medium | sample: cell culture,culture,none,,Claude
 source: north-west university research farm | host: cattle,agricultural environment,,,Claude
 source: northern shoveler duck | host: spatula clypeata | type: food | ifsac: poultry,animal-associated material,,,Claude
 source: nosocomial environment,healthcare-associated environment,,,Claude
@@ -3261,6 +3447,8 @@ source: obstetric stethoscope | type: environmental,healthcare-associated enviro
 source: obstetric theatre-any surface | type: environmental,healthcare-associated environment,,,Claude
 source: obtained from mouse intestinal contents | host: homo | sample: tissue sample,animal-associated material,,,Claude
 source: ocean cavity beneath ross ice shelf | broad: ocean biome [envo:#] | local: ocean [envo:#] | medium: ocean water [envo:#] | metagenome: marine metagenome,,seawater,,Codex
+source: off campus restaurants,food processing environment,,,Claude
+source: office computer | host: environmental sample,built environment,,,Claude
 source: office table | sample: pure culture,built environment,,,Claude
 source: offshore sediment | sample: sediment,marine/coastal environment,,,Codex
 source: oil palm soil | sample: whole organism,soil/terrestrial environment,,,Claude
@@ -3287,6 +3475,7 @@ source: oncorynchus tshawytscha,animal-associated material,,,Claude
 source: onderstepoort | host: rhynchosia totta | broad: host; plant root; root nodule; soil,plant-associated material,,,Claude
 source: ong choy | sample: pure culture,plant/produce food product,vegetable (type not stated),,Claude
 source: onions | sample: environmental-food-other,plant/produce food product,onion/garlic,,Claude
+source: online platform | host: penaeus vannamei | sample: pure culture,seafood/aquatic food product,shrimp/prawn,,Claude
 source: opalinus clay rock porewater brc-# borehole | broad: terrestrial | local: opalinus clay rock | medium: porewater | metagenome: rock porewater metagenome,,groundwater,,Codex
 "source: open drain run-off channel of a bore in the great artesian basin | site: open drain run-off channel of a bore in the great artesian basin (gab) of australia. &##;the gab is a deep, multi-layered, subsurface, geothermal aquifer that underlies approximately #% of australia's landmass, mainly the arid and semi | broad: sediment",freshwater/inland water,,,Claude
 source: opened nursery water | type: food,agricultural environment,,,Claude
@@ -3304,15 +3493,46 @@ source: orchard | host: prunus domestica | sample: cell culture | site: leaf was
 source: orchard | host: prunus domestica | sample: cell culture | site: shoot,plant-associated material,,,Claude
 source: orchard | host: prunus persica | sample: cell culture | site: blossom,plant-associated material,,,Claude
 source: orchardgrass silage | host: dactylis glomerata | medium: silage,animal feed,,,Claude
-source: organ complex | broad: montane grasslands & shrublands | local: field | medium: altai alpine meadow and tundra | metagenome: tick metagenome,animal-associated material,,,Claude
-"source: organ complex | broad: montane grasslands & shrublands | local: pasture, bank of river | medium: tian shan montane steppe and meadows | metagenome: tick metagenome",animal-associated material,,,Claude
-source: organ complex | broad: temperate broadleaf & mixed forests | local: forest edge | medium: western siberian hemiboreal forests | metagenome: tick metagenome,animal-associated material,,,Claude
-source: organ complex | broad: temperate conifer forests | local: meadow steppe | medium: sayan montane conifer forests | metagenome: tick metagenome,animal-associated material,,,Claude
-"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: birch copses | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,,,Claude
-"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: dry caragana wormwood-grass steppe | medium: sayan intermontane steppe | metagenome: tick metagenome",animal-associated material,,,Claude
-"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: floodplain meadow | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,,,Claude
-"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: meadow-field | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,,,Claude
-"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: woodland and shrubland near the road | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,,,Claude
+source: organ complex | broad: altai montane forest and forest steppe | local: woodland and shrubland | medium: temperate conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: amur meadow steppe | local: pine-larch forest | medium: flooded grasslands & savannas | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: da hinggan-dzhagdy mountains conifer forests | local: mixed forest | medium: temperate conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: deserts & xeric shrublands | local: field | medium: caspian lowland desert | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: east siberian taiga | local: hummocky shrub swamps, near a river | medium: boreal forests/taiga | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: east siberian taiga | local: mixed forest, hummocky shrub swamps | medium: boreal forests/taiga | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: east siberian taiga | local: path in a mixed forest | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: east siberian taiga | local: paths along a mixed forest | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: east siberian taiga | local: soil road along the electric power line in a mixed forest | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: kazakh forest steppe | local: mixed forest | medium: temperate grasslands, savannas & shrublands | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: montane grasslands & shrublands | local: field | medium: altai alpine meadow and tundra | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: montane grasslands & shrublands | local: pasture, bank of river | medium: tian shan montane steppe and meadows | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: sarmatic mixed forests | local: mixed forest | medium: temperate broadleaf & mixed forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: sayan montane conifer forests | local: meadow | medium: temperate conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: sayan montane conifer forests | local: woodland and shrubland | medium: temperate conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: scandinavian and russian taiga | local: mixed forest in a river valley | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: south siberian forest steppe | local: path along a mixed forest | medium: temperate grasslands, savannas & shrublands | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: temperate broadleaf & mixed forests | local: forest edge | medium: western siberian hemiboreal forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: temperate broadleaf & mixed forests | local: grassland and shrubland on the mountain slope | medium: caucasus mixed forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: temperate conifer forests | local: field | medium: altai montane forest and forest steppe | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: temperate conifer forests | local: meadow steppe | medium: sayan montane conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: temperate conifer forests | local: mixed forest | medium: sayan montane conifer forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate conifer forests | local: salt marsh steppe with thickets of chia, near the lake | medium: sayan montane conifer forests | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: abandoned gardens | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: birch copses | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: dry caragana wormwood-grass steppe | medium: sayan intermontane steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: floodplain meadow | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: forest planting | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: maple groove | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: maple planting | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: meadow-field | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: mixed forest | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: ribbon (tape) pine forest | medium: kazakh steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: woodland and shrubland near the road | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: woodland and shrubland | medium: kazakh forest steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+"source: organ complex | broad: temperate grasslands, savannas & shrublands | local: wormwood-grass steppe, fixed dunes | medium: sayan intermontane steppe | metagenome: tick metagenome",animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: ussuri broadleaf and mixed forests | local: mixed forest | medium: temperate broadleaf & mixed forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: ussuri broadleaf and mixed forests | local: mixed forest/pine forest | medium: temperate broadleaf & mixed forests | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: west siberian taiga | local: forest paths in a mixed forest near abandoned quarry | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
+source: organ complex | broad: west siberian taiga | local: river bank in a mixed forest | medium: boreal forests/taiga | metagenome: tick metagenome,animal-associated material,biopsy/tissue,,Claude
 source: organ from animal collected from slaughterhouse | host: bovine | sample: whole organism | site: mediastinal lymph node,animal-associated material,,,Claude
 source: organic baby oatmeal - banana apple flavor | type: food,,cereal/flour/bakery product,,Claude
 source: organic drumett,poultry meat/product,chicken meat,,Claude
@@ -3342,6 +3562,8 @@ source: oxygen nozzle from reanimation room of intensive care unit | broad: oxyg
 source: oxygen pipeline valves,healthcare-associated environment,,,Claude
 source: oyster ## mucus | sample: metagenomic assembly | broad: marine biome [envo:#] | local: envo:# | medium: mucus material [envo:#] | metagenome: mollusc metagenome,animal-associated material,,,Claude
 source: oyster digestive | host: oyster,animal-associated material,,,Claude
+source: oyster farm sediment,agricultural environment,,,Claude
+source: oyster farm sediment | sample: whole organism,agricultural environment,,,Claude
 source: oyster hemolymph | host: ostrea edulis | broad: oyster hemolymph | local: ostrea edulis | medium: hemolymph,animal-associated material,,,Claude
 source: oyster larvae,animal-associated material,,,Claude
 source: oyster larvae | host: crassostrea gigas (pacific oyster) | disease: bacillary necrosis,animal clinical material,,,Claude
@@ -3366,6 +3588,7 @@ source: paperboard from a mouldy building | sample: cell culture,built environme
 source: para rubber scrap | sample: whole organism,plant-associated material,,,Claude
 source: paralithodes camtschatica collected from peter the great bay | sample: cell culture,animal-associated material,,,Claude
 source: parched beans,plant/produce food product,bean/legume,,Claude
+source: parent flocks,animal-associated material,,,Claude
 source: parent strain # obtained from the socransky collection and maintained in lab culture in okayama japan for many years | sample: whole organism,culture,,,Claude
 source: parent strain atcc # co-incubated with membrane vesicles (omvs) isolated from carbapenem-resistant klebsiella pneumoniae | host: homo sapiens | sample: cell culture,culture,,,Claude
 source: parent strain atcc #; linezolid resistance selection day # replicate # | host: homo sapiens | sample: bacterial culture,culture,,,Codex
@@ -3386,6 +3609,7 @@ source: pasteurized #% milk,dairy food,,,Claude
 "source: pasture # behind ila elementary school, ila, ga",agricultural environment,,,Claude
 "source: pasture # hwy # at mile marker #, south of ila, ga",soil/terrestrial environment,,,Claude
 "source: pasture # mill creek on hargrove lake rd, btw myers farm and dudley farm rds",freshwater/inland water,,,Claude
+source: pathology lab,laboratory environment,,,Claude
 source: patient (oral rinse) | host: homo sapiens | sample: genomic dna,,oral specimen,,Codex
 "source: patient visiting queen elizabeth central hospital, blantyre | host: homo sapiens",human clinical material,,,Codex
 source: pavement of the street | sample: pure culture,built environment,,,Claude
@@ -3453,6 +3677,11 @@ source: phylloplane | sample: cell culture,plant-associated material,,,Claude
 source: phyto | sample: cell culture,plant-associated material,,,Claude
 source: pig at slaughter | host: sus scrofa domesticus | type: animal | ifsac: environmental-abattoir| pig,animal-associated material,,,Claude
 source: pig bedding | sample: cell culture,agricultural environment,,,Claude
+source: pig carcass,pork/meat product,pork carcass,,Claude
+source: pig carcass | host: pig,pork/meat product,pork carcass,,Claude
+source: pig carcass | host: sus scrofa domesticus,pork/meat product,pork carcass,,Claude
+source: pig carcass | sample: organism,pork/meat product,pork carcass,,Claude
+source: pig carcasses,pork/meat product,pork carcass,,Claude
 source: pig environment | sample: isolate,agricultural environment,,,Claude
 source: pig farm | host: homo sapiens,agricultural environment,,,Claude
 source: pig farm | host: sus scrofa domestica,agricultural environment,,,Claude
@@ -3479,11 +3708,13 @@ source: piggery environmental water | disease: not applied,agricultural environm
 source: pike,animal-associated material,,,Claude
 "source: pilaf with poultry, sunflower oil and pearl flour",poultry meat/product,poultry meat (type not stated),,Claude
 source: pill bugs from backyard,animal-associated material,,,Claude
+source: pillows | sample: pure culture,built environment,,,Claude
 source: pimiento rhizosoil,soil/terrestrial environment,,,Claude
 source: pine root soil | sample: cell culture,,soil,,Claude
 source: pineaple | sample: cell culture,plant or plant food (not stated),,,Claude
 source: pinot noir | broad: wine | local: pinot noir,fermented food/beverage,,,Claude
 source: pipe water | sample: organism,built environment,,,Claude
+source: pipes,built environment,,,Claude
 source: pistachio cream spread | type: food,,nut/seed butter,,Claude
 source: pistachio cream | type: food,,nut/seed butter,,Claude
 source: pistachio cream | type: food | food: nuts and edible seeds | ifsac: dairy| nuts,,nut/seed butter,,Claude
@@ -3524,6 +3755,7 @@ source: plant-based meat | type: food,plant/produce food product,,,Claude
 "source: plant-derived foodstuff (onion, allium cepa) | host: onion, allium cepa | site: plant-derived foodstuff (onion, allium cepa) | broad: host; rhizosphere; rhizosphere-colonizing",plant/produce food product,onion/garlic,,Claude
 source: plant-derived foodstuff | sample: whole organism,plant/produce food product,,,Claude
 "source: plaque (cheek, right) | host: homo sapiens | site: skin | disease: cutaneous t-cell lymphoma / mycosis fungoides",,skin specimen,,Claude
+source: plaque-purified isolate from stock culture | host: mus musculus | sample: whole organism,culture,none,,Claude
 source: plasmid cured isolate of parental strain nrrl b-# | sample: bacterial clone,culture,,,Claude
 source: plasmid curing | sample: cell culture,culture,,,Claude
 source: plaster wall surface of #-year-old mural paintings inside the stone chamber | sample: cell culture,built environment,,,Claude
@@ -3601,6 +3833,7 @@ source: potato with the soft rot symptoms,plant-associated material,,,Claude
 source: potato | broad: temperate broadleaf forest | local: isolated from glasshouse environement | medium: potato,plant-associated material,,,Claude
 source: potato | host: solanum tuberosum | broad: field | local: potato field,plant-associated material,,,Claude
 source: poultry bedding,agricultural environment,,,Claude
+source: poultry bedding material,agricultural environment,,,Claude
 source: poultry cook plant a - raw_side cover drain_#a | sample: whole organism,,,none,Codex
 source: poultry cook plant a - raw_side pipe drain_#a | sample: whole organism,,,none,Codex
 source: poultry cook plant b - drain_#b | sample: whole organism,,,none,Codex
@@ -3619,6 +3852,7 @@ source: poultry polony (after processing) | broad: processing plant# | local: rt
 source: poultry processing equipment,food processing environment,,,Claude
 source: poultry production settings | sample: cell culture,,,none,Codex
 source: poultry production system | type: environmental,,,none,Codex
+source: poultry rinsate | sample: bacterial isolate,poultry meat/product,poultry carcass,,Claude
 source: poultry shed | type: environmental,,,none,Codex
 source: poultry slughterhouses | type: food,food processing environment,none,none,Codex
 source: poultry vienna (after processing) | broad: processing plant# | local: rte | medium: vienna (after processing),poultry meat/product,poultry meat (type not stated),,Claude
@@ -3640,6 +3874,7 @@ source: prawn tissue,animal-associated material,,,Claude
 source: prawn | sample: whole organism | broad: marine biome [ envo:#],animal-associated material,,,Claude
 source: pre-chill-carcass | host: anas platyrhynchos | site: pre-chill-carcass | type: animal,,none,,Claude
 source: pre-cooked lake crab lump | type: food | ifsac: multi-ingredient| crustaceans,seafood/aquatic food product,crab/lobster/crayfish,,Claude
+source: pre-dip cup,agricultural environment,none,,Claude
 source: pre-flight (to international space station) cargo bag surface sample | sample: surface swab isolate | broad: canvas bag,built environment,,,Claude
 source: pre-grilled freshwater eel | type: food | ifsac: environmental-water| fish,seafood/aquatic food product,,,Claude
 source: prebiotic,food/food product,dietary supplement/probiotic,,Claude
@@ -3659,9 +3894,11 @@ source: probiotic prodcut | host: homo sapiens | sample: whole organism,food/foo
 source: probiotic water sample | sample: cell culture,food/food product,,,Claude
 source: probiotics | host: homo sapiens | disease: bacterimia,food/food product,dietary supplement/probiotic,,Claude
 source: processing meat mincer | sample: environmental sample,food processing environment,,,Claude
+source: produce near bovine | type: environmental | ifsac: cow,,vegetable (type not stated),,Claude
 source: produce wash water | type: environmental | food: fruit and fruit products | ifsac: environmental-water,food processing environment,,,Claude
 source: product-raw-ground,food/food product,,,Claude
 "source: product-raw-ground, comminuted or otherwise nonintact",food/food product,,,Claude
+source: product-raw-intact-siluriformes,,fish,,Claude
 source: product-raw-intact-unknown species,food/food product,,,Claude
 source: production environment of the meat plant | host: meat factory | sample: cell culture,food processing environment,,,Claude
 source: propolis beehive | sample: cell culture,animal-associated material,,,Codex
@@ -3717,6 +3954,7 @@ source: qaidam basin | sample: type strain of salinicoccus halodurans,soil/terre
 source: qc strain | type: environmental,culture,,,Claude
 source: qingdao yellow sea | sample: cell culture | site: feces,animal-associated material,,,Claude
 source: quail meat | type: food,poultry meat/product,,,Claude
+source: quorn | sample: single colony isolate,food/food product,,,Claude
 source: rabbit testicles | host: homo sapiens | disease: syphilis,animal clinical material,,,Claude
 source: rabbit | host: homo sapiens | disease: syphilis,animal clinical material,,,Claude
 source: raddish | sample: single cell,plant/produce food product,vegetable (type not stated),,Claude
@@ -3794,6 +4032,7 @@ source: resistant mutant resulting from strain sh# passaged in increasing concen
 source: respiratory assistance device | sample: bacterial sample,healthcare-associated environment,,,Claude
 source: respiratory medicine | host: homo sapiens | sample: single cell,,none,,Codex
 source: respiratory support horse supplement | type: food | ifsac: animal feed,,none,,Claude
+source: restaurant,food processing environment,,,Claude
 source: restaurant chair cushion,built environment,,,Claude
 source: restaurant dish wash water,food processing environment,,,Claude
 source: restraint belt | sample: pure culture,healthcare-associated environment,,,Claude
@@ -3817,6 +4056,7 @@ source: retail fresh thyme,plant/produce food product,herb,,Claude
 source: retail leek | sample: cell culture,plant/produce food product,onion/garlic,,Claude
 source: retail market | host: pork | sample: pure culture,pork/meat product,,,Claude
 source: retail sushi | sample: dna,seafood/aquatic food product,smoked fish/fish product,,Claude
+source: retail thigh | host: gallus gallus domesticus | host text: broiler grower,poultry meat/product,chicken meat,,Claude
 source: retailed milk | host: cow | sample: isolate,dairy food,,,Claude
 source: retailer chopping board swab,food processing environment,,,Claude
 "source: retrieved from atcc #, a mixed culture of b. circulans and b. pumilis | sample: cell culture",culture,,,Claude
@@ -3826,11 +4066,19 @@ source: reusable bag | type: environmental | food: kitchen | ifsac: environmenta
 source: reverse osmosis membrane | sample: mixed culture,bioreactor/engineered system,,,Claude
 source: rhadinopsylla dives | sample: cell culture,animal-associated material,,,Claude
 source: rhadinopsylla li ventricosa,animal-associated material,,,Claude
+source: rhadinopsylla li ventricosa | sample: cell culture,animal-associated material,,,Claude
 source: rhino,animal-associated material,,,Claude
 source: rhizomes | broad: wetland | local: gunnera perpensa l. | medium: rhizomes,plant-associated material,,,Claude
 source: rhizospheare | sample: whole organism,soil/terrestrial environment,,,Claude
 source: rice fields | sample: cell culture,agricultural environment,,,Claude
 source: rice noodles,plant/produce food product,rice,,Claude
+source: rice paddy,agricultural environment,,,Claude
+"source: rice paddy | host: homo sapiens, soil | broad: host, soil | disease: bacteremia",agricultural environment,,,Claude
+source: rice paddy | sample: bacterial culture,agricultural environment,,,Claude
+source: rice paddy | sample: cell culture,agricultural environment,,,Claude
+source: rice paddy | sample: pure culture,agricultural environment,,,Claude
+source: rice paddy | sample: whole organism,agricultural environment,,,Claude
+source: rice paddy | site: rice paddy | broad: rice paddies,agricultural environment,,,Claude
 source: rice punch | sample: whole organism,plant/produce food product,rice,,Claude
 source: rice seedling | host: rice,plant-associated material,,,Claude
 source: rice straw | sample: metagenomic assembly | broad: rice field [envo:#] | local: agricultural field [envo:#] | tropical climate [envo:#] | aerobic soil [envo:#] | medium: rice straw [envo:#] | metagenome: straw metagenome,plant-associated material,plant litter,,Codex
@@ -3845,6 +4093,7 @@ source: river upstream wwtp | type: environmental,freshwater/inland water,river/
 source: river | host: fish | sample: gut,animal-associated material,,,Claude
 source: riverside | sample: whole organism,freshwater/inland water,,,Claude
 source: rizoplany potato varieties nevsky at the beginning stage of forming tubers | host: solanum tuberosum l. | sample: bacterial culture,plant-associated material,,,Claude
+source: rm # drain | host: homo sapiens,healthcare-associated environment,,,Claude
 source: roadside anthill; sandy | broad: nest of ant [envo:#],soil/terrestrial environment,,,Claude
 source: roast chicken,poultry meat/product,chicken meat,,Claude
 source: roast duckling | type: food | ifsac: game,poultry meat/product,,,Claude
@@ -3866,6 +4115,7 @@ source: rohu egg | type: food | ifsac: eggs,,fish,,Claude
 source: rohu egg | type: food | ifsac: eggs| fish,,fish,,Claude
 "source: roll ""california"" in masago",food/food product,ready-to-eat/mixed food,,Claude
 source: roman amphora | sample: cell culture,built environment,,,Claude
+source: room telephone | host: homo sapiens,healthcare-associated environment,,,Claude
 source: rootzone,plant-associated material,,,Claude
 source: rosy biofilm overgrowing a mural painting in a chapel | sample: cell culture,built environment,,,Claude
 source: rosy biofilm overgrowing a mural painting in the saint-catherine chapel | site: rosy biofilm overgrowing a mural painting in the saint-catherine chapel | broad: biofilm,built environment,,,Claude
@@ -3873,7 +4123,9 @@ source: rot potato tubers | sample: cell culture,plant-associated material,,,Cla
 source: rotifer from water | host: brachionus plicatilis,animal-associated material,,,Claude
 source: rotten potato tuber | host: solanum tuberosum | site: tuber,plant-associated material,,,Claude
 source: rotten potato tubers | sample: cell culture,plant-associated material,,,Claude
-source: rotting apple | host: caenorhabditis elegans my# | sample: whole organism,plant-associated material,,,Codex
+source: rotting apple | host: caenorhabditis elegans my# | sample: whole organism,animal-associated material,,,Codex
+source: rotting apple | host: caenorhabditis elegans | sample: cell culture,animal-associated material,,,Claude
+source: rotting apple | host: caenorhabditis elegans | sample: whole organism,animal-associated material,,,Claude
 source: rotting potato | sample: cell culture,plant-associated material,,,Claude
 source: rough type phage-resistant strain derived from klebsiella pneumoniae k# | host: homo sapiens | disease: pneumonia,culture,,,Claude
 "source: rough variant of nocardia corallina no. #, presque isle cultures, presque isle, pa. | sample: bacteria, whole organism",culture,,,Claude
@@ -3892,6 +4144,7 @@ source: s. americanum | sample: whole organism,plant-associated material,,,Claud
 source: saeujeot | sample: cell culture,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: saeujeot | sample: single cell,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: sahara | sample: cell culture,soil/terrestrial environment,,,Claude
+source: salacca tree | broad: plant-associated environment [envo:#],plant-associated material,,,Claude
 source: salad leaves,plant/produce food product,leafy greens (other),,Claude
 source: salamander from irrigation pond | type: animal | ifsac: other animal,animal-associated material,,,Claude
 source: salar de ascotan water | broad: desert [envo:#] | local: saline pan [envo:#] | medium: liquid water [envo:#] | metagenome: salt pan metagenome,freshwater/inland water,,,Codex
@@ -3929,10 +4182,13 @@ source: sandstone of the ordos basin | sample: cell culture,geothermal/geologic 
 source: sandstone seep wall | sample: metagenomic assembly | broad: rock biome | local: sandstone | medium: sandstone seep wall | metagenome: algae metagenome,geothermal/geologic environment,,,Claude
 source: sandstone | sample: cell culture,geothermal/geologic environment,,,Claude
 source: sandstorm,air,,,Claude
+source: sandy loam (dark brown); tall grass prairie remnant | broad: terrestrial biome [envo:#],soil/terrestrial environment,soil,,Claude
 source: sanwei salt field,geothermal/geologic environment,,,Claude
 source: sap | sample: cell culture,plant-associated material,,,Claude
-source: sashimi | host: flounder | sample: cell culture,seafood/aquatic food product,smoked fish/fish product,,Claude
-source: sashimi | host: salmon | sample: cell culture,seafood/aquatic food product,,,Claude
+source: sashimi | host: flounder | sample: cell culture,seafood/aquatic food product,fish,,Claude
+source: sashimi | host: prawn | sample: cell culture,seafood/aquatic food product,shrimp/prawn,,Claude
+source: sashimi | host: salmon | sample: cell culture,seafood/aquatic food product,fish,,Claude
+source: sashimi | host: yellowtail | sample: cell culture,seafood/aquatic food product,fish,,Claude
 "source: sauerkraut | broad: chinese pickles | local: basin | medium: water, vegetable",fermented food/beverage,,,Claude
 source: sauerkrout | sample: cell culture,fermented food/beverage,fermented vegetable/kimchi,,Claude
 source: sausage with tomato sauce | type: food | ifsac: multi-ingredient| meat| vegetables,meat product,,,Claude
@@ -3950,6 +4206,9 @@ source: screening_other_than_rectal | host: homo sapiens,,none,,Codex
 source: sea bream | disease: sea bream,animal clinical material,,,Claude
 source: sea slug | sample: whole organism,animal-associated material,,,Claude
 source: sea water | broad: sea | local: bay | medium: homogenate of the colonial sea squirt amaroucium translucidum,animal-associated material,,,Claude
+source: sea weed | sample: cell culture,alga/fungus/protist-associated material,,,Claude
+source: sea weed | sample: single cell,alga/fungus/protist-associated material,,,Claude
+source: sea weed | sample: whole organism,alga/fungus/protist-associated material,,,Claude
 source: sea | host: marine algae | sample: cell culture,alga/fungus/protist-associated material,,,Claude
 "source: seachest, wood | sample: single cell",built environment,,,Claude
 source: seafood environment,,environmental surface/swab,,Claude
@@ -3960,6 +4219,23 @@ source: seagrass rhizosphere sediment | sample: metagenomic assembly | broad: bi
 source: seal of a bathtub | sample: whole organism,built environment,,,Claude
 source: seam of deli case | type: environmental | ifsac: environmental,food processing environment,,,Claude
 source: seawater from mariculture cage of adult gilthead seabream (sparus aurata) | sample: metagenomic assembly | broad: marine biome | local: mariculture biome | medium: seawater | metagenome: seawater metagenome,,,none,Codex
+source: seaweed,alga/fungus/protist-associated material,,,Claude
+source: seaweed | broad: marine biome | local: hostassociatedinterface | medium: aerosol | metagenome: ascophyllum nodosum,alga/fungus/protist-associated material,,,Claude
+source: seaweed | broad: marine | local: marine station muroran | medium: seaweed,alga/fungus/protist-associated material,,,Claude
+source: seaweed | disease: healthy,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: chondrus crispus | sample: isolate,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: codium tomentosum | sample: isolate,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: porphyra umbilicalis | sample: metagenomic assembly | broad: aquaculture farm [envo:#] | local: aquaculture farm [envo:#] | medium: aquaculture farm [envo:#] | metagenome: algae metagenome,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: sargassum ilicifolium | sample: bacterial culture | site: lamina | broad: marine benthic biome [envo:#],alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: sargassum natans | broad: yellow sea of china | local: marine alga | medium: sea water,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: sargassum wightii | sample: cell culture | site: seaweed,alga/fungus/protist-associated material,,,Claude
+source: seaweed | host: ulva | sample: cell culture,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: cell culture,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: genomic dna,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: isolation from sea water,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: prokaryote,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: seaweed,alga/fungus/protist-associated material,,,Claude
+source: seaweed | sample: single cell,alga/fungus/protist-associated material,,,Claude
 source: sebaceous gland in acne affected area on nose of male with moderate acne | host: homo sapiens | broad: aarhus | local: aarhus | medium: human,,skin specimen,,Claude
 "source: sediment #-# cm, kermadec trench | broad: subsurface metagenome | metagenome: subsurface metagenome",marine/coastal environment,,,Codex
 "source: sediment #-# cm, mariana trench | broad: subsurface metagenome | metagenome: subsurface metagenome",marine/coastal environment,,,Codex
@@ -3988,7 +4264,9 @@ source: sesame oil meal (cake) exposed to air | broad: sesame oil factory | loca
 source: sesame seed paste | type: food | ifsac: multi-ingredient| seeds,,nut/seed butter,,Codex
 source: seth lab isolate,culture,,,Claude
 source: seth lab isolate | host: seth lab strain,culture,,,Claude
+source: settlement bacteria | host: room # air,built environment,air/aerosol,,Claude
 source: sewer water,wastewater/organic waste,,,Claude
+source: sewer-swab | host: gallus gallus domesticus,built environment,environmental surface/swab,,Claude
 source: sf# cell culture media | sample: cell culture,culture,,,Claude
 source: shallow ephemeral pool | sample: environmental,freshwater/inland water,,,Claude
 source: shallow geothermally heated seafloor,geothermal/geologic environment,,,Claude
@@ -4028,6 +4306,8 @@ source: shrimp larvae | sample: cell culture,animal-associated material,,,Claude
 source: shrimp muscle and gills,animal-associated material,,,Claude
 source: shrimp pool | host: penaeus vannamei | sample: single cel,agricultural environment,,,Claude
 source: shrimp zoea # larvae with bolitas disease | host: penaeus vannamei | broad: marine biome | local: shrimp culture tanks | medium: marine water | disease: bolitas disease,animal clinical material,,,Claude
+source: shrimp | type: animal,animal-associated material,none,,Claude
+source: shrimp | type: animal | ifsac: aquatic animals,animal-associated material,none,,Claude
 source: shrimp# | sample: metagenomic assembly,seafood/aquatic food product,shrimp/prawn,,Claude
 source: shrub bed,plant-associated material,,,Claude
 source: shubat | sample: cell culture,dairy food,yogurt/fermented milk,,Claude
@@ -4036,6 +4316,7 @@ source: sichuan pepper | type: food | ifsac: herbs,,spice/seasoning,,Claude
 source: sick bay coat | sample: pure culture,healthcare-associated environment,,,Claude
 source: sickbed swab | host: homo sapiens | disease: klebsiella pneumoniae,healthcare-associated environment,,,Claude
 source: sicu nursing station | sample: #el-#,healthcare-associated environment,,,Claude
+source: sicu sink | sample: whole genome of cultured isolate,healthcare-associated environment,,,Claude
 source: side of cooler by hot case # | type: environmental,food processing environment,,,Claude
 source: sidewalk floor urban downtown | type: environmental | ifsac: environmental-factory/production facility,built environment,,,Claude
 source: sidewalk | type: environmental | ifsac: environmental,built environment,,,Claude
@@ -4060,8 +4341,10 @@ source: skin | host: big head carp | disease: healthy | type: food,animal-associ
 source: skin | host: snake head fish | disease: healthy | type: food,animal-associated material,,,Claude
 source: skin | host: tilapia | disease: healthy | type: food,animal-associated material,,,Claude
 source: skink from irrigation pond | type: animal | ifsac: other animal,animal-associated material,,,Claude
+source: slaughter equipment | host: pig,food processing environment,,,Claude
 source: slaughter house | host: gallus gallus | sample: whole organism | site: ceca,animal-associated material,,,Claude
 source: slaughterhouse professional | type: human,human material (clinical status not stated),,,Claude
+source: slaughterhouse worker hand | host: homo sapiens | sample: bacterial isolate,human material (clinical status not stated),skin specimen,,Claude
 source: slaughterhouse | host: bovine | host text: bovine from a slaughterhouse | disease: tuberculosis,animal clinical material,,,Claude
 source: slaughterhouse | host: cow | site: intestine,animal-associated material,,,Claude
 source: slaughterhouse | host: sus scrofa domesticus | site: blood,animal-associated material,,,Claude
@@ -4085,7 +4368,10 @@ source: smoked pork cartlidge pet treat | type: food | ifsac: animal feed,animal
 source: smoked salmon | host: homo sapiens | disease: listeriosis,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: smokehouse room drain | type: environmental,food processing environment,,,Claude
 source: smoker,food processing environment,,,Claude
+source: snail shell cave | sample: cell culture,geothermal/geologic environment,,none,Claude
+source: soap,built environment,,,Claude
 source: soap dispenser | sample: bacterial sample,built environment,,,Claude
+source: soap | sample: cell culture,built environment,,,Claude
 source: soda solonchak (top # cm) from the kulunda steppe | sample: soda soloncha,soil/terrestrial environment,,,Claude
 source: soft rot lesion of kimchi cabbage,plant-associated material,,,Claude
 source: soft rot of carrot | sample: cell culture,plant-associated material,,,Claude
@@ -4119,6 +4405,7 @@ source: sour bean,plant/produce food product,bean/legume,,Claude
 source: sour cassava | sample: cell culture,fermented food/beverage,,,Claude
 source: sour congee,fermented food/beverage,cereal/flour/bakery product,,Claude
 source: sour greens | sample: tissue sample,plant/produce food product,,,Claude
+source: sour horse milk | sample: pure culture,dairy food,yogurt/fermented milk,,Claude
 source: sour porridge | sample: mixed cuture,fermented food/beverage,cereal/flour/bakery product,,Claude
 source: sour porridge | sample: pure culture,fermented food/beverage,cereal/flour/bakery product,,Claude
 source: sour porridge | sample: single cell,fermented food/beverage,cereal/flour/bakery product,,Claude
@@ -4155,11 +4442,15 @@ source: spoiled jelly | sample: jelly,food/food product,honey/confectionery/suga
 source: sponge (walk in cooler handle) | type: environmental,,environmental surface/swab,,Claude
 source: sponge bags #,,none,,Claude
 source: sponge cake | host: environmental,food/food product,,,Claude
+source: sponge carriers | broad: drinking water treatment plant | local: foamed plastic | medium: groundwater | metagenome: bioreactor metagenome,bioreactor/engineered system,biofilm,,Claude
 source: sponge from drain curing room,food processing environment,,,Claude
 source: sponge liquid | broad: piece of plastic foam | type: environmental | food: kitchen | ifsac: environmental-water,food processing environment,none,,Claude
 source: sponge liquid | type: environmental,,none,,Claude
 source: sponge packaging door wall | type: environmental,,none,,Claude
 source: sponge tan product basket | type: environmental,,none,,Claude
+source: sponge | type: environmental,environmental material,environmental surface/swab,none,Claude
+source: sponge | type: environmental | ifsac: environmental,environmental material,environmental surface/swab,none,Claude
+source: sponge | type: environmental | ifsac: environmental-factory/production facility,environmental material,environmental surface/swab,none,Claude
 source: sponge-nfc drain cutting room | type: environmental,food processing environment,,,Claude
 source: spontaneous mutant,culture,,,Claude
 "source: spontaneous mutant of kp# selected on meropenem/vaborbactam, both at # mg/l | host: homo sapiens | sample: cell culture",culture,,,Claude
@@ -4190,9 +4481,11 @@ source: sputun of patients with cystic fibrosis | host: homo sapiens,,sputum,,Cl
 source: spuyum | sample: spuyum,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: squeegee,built environment,,,Claude
 source: stadium seat | sample: culture,built environment,,,Claude
+source: staff & station surfaces,healthcare-associated environment,,,Claude
 source: stainless steel university entrance sign | sample: cell culture,built environment,,,Claude
 source: stairway step at antarctic concordia station | broad: surface | local: the antarctic concordia station confined environment | medium: surface sample from a stepstair inside the concordia station,built environment,,,Claude
 source: stale fish,seafood/aquatic food product,fish,,Claude
+source: stalk | host: saccharum officinarum | sample: metagenomic assembly | broad: envo:# | local: plant-associated environment [envo:#] | medium: envo:# | metagenome: plant metagenome,plant-associated material,,,Claude
 source: stallion,animal-associated material,,,Claude
 source: standing water by feed bunk,animal feed,,,Claude
 "source: standing water by strip curtains | type: environmental | food: bakery products, doughs, bakery mixes and icings",,water,,Claude
@@ -4226,6 +4519,8 @@ source: stone ruins (granite) of a fort | sample: microbe culture isolated from 
 source: stone ruins (granite) of a fort | sample: microbe culture isolated from granite rock | broad: stone ruins,built environment,,,Claude
 source: stone ruins (granite) | sample: microbial culture | broad: stone ruins,built environment,,,Claude
 source: stone wall of a tomb | sample: cell culture,built environment,,,Claude
+source: stone | host: homo sapiens | disease: bacterial infectious disease,,none,,Claude
+source: stone | host: homo sapiens | sample: isolate,,none,,Claude
 source: stool | type: animal,animal-associated material,,,Codex
 source: stool | type: animal | ifsac: veterinary clinical/research,animal-associated material,,,Codex
 source: storage tank | sample: whole organism,built environment,,,Claude
@@ -4285,9 +4580,10 @@ source: sunflower seed flour,plant/produce food product,,,Claude
 source: sunflower seed hulls | broad: agroindustrial solid residues (sunflower seed oil industry) | local: sunflower seed hulls | medium: plant matter/plant waste/ biomass/plant residues,animal feed,,,Claude
 source: sunki | sample: whole organism,fermented food/beverage,,,Claude
 source: supermarket beef surface | sample: cell culture,beef/meat product,beef,,Claude
-source: supermarket | sample: cabbage,,,none,Claude
+source: supermarket | host: chicken,poultry meat/product,chicken meat,,Claude
+source: supermarket | sample: cabbage,plant/produce food product,cabbage/kale,none,Claude
 source: supermarket | sample: cheese,food/food product,,,Claude
-source: supermarket | sample: dried red bean,,,none,Claude
+source: supermarket | sample: dried red bean,plant/produce food product,bean/legume,none,Claude
 source: supermarket | sample: green onion,,,none,Claude
 source: supermarket | sample: karse,food/food product,,,Claude
 source: supermarket | sample: raspberry,,,none,Claude
@@ -4295,7 +4591,7 @@ source: supermarket | sample: red organic lentils,food/food product,,,Claude
 source: supermarket | sample: sour carrot,food/food product,,,Claude
 source: supermarket | sample: sour green beans,food/food product,,,Claude
 source: supermarket | sample: tofu och,food/food product,,,Claude
-source: supermarket | sample: whole basmati rice,,,none,Claude
+source: supermarket | sample: whole basmati rice,plant/produce food product,rice,none,Claude
 source: supermarket/coleslaw,fermented food/beverage,fermented vegetable/kimchi,,Claude
 source: supermarket/wild rocket,plant/produce food product,,,Claude
 "source: supply water of a power plant, hungary",bioreactor/engineered system,,,Claude
@@ -4312,6 +4608,8 @@ source: surface sediment from the estuary of pearl river treated with pyrene for
 source: surface sewater,bioreactor/engineered system,,,Claude
 source: surface water from storage pool of liquid radioactive waste | sample: pure culture,wastewater/organic waste,,,Claude
 source: surface water | broad: fresh water [envo:#] | local: envo:# | medium: liquid water [envo:#],freshwater/inland water,,,Claude
+source: surface | host: homo sapiens,environmental material,,,Claude
+source: surface | host: homo sapiens | disease: staphylococcal infection,environmental material,,,Claude
 source: surface-sterilized wheat seeds,plant-associated material,,,Claude
 source: surfaces - hospitalization,healthcare-associated environment,,,Claude
 source: surgical drain,healthcare-associated environment,,,Claude
@@ -4319,6 +4617,7 @@ source: suriname mullet | type: food,seafood/aquatic food product,,,Claude
 source: sushi from retail market | sample: whole organism,seafood/aquatic food product,smoked fish/fish product,,Claude
 source: swab - cooling tower | disease: legionella pneumophila,built environment,environmental surface/swab,,Claude
 source: swab - nurses icu station | disease: legionella pneumophila,healthcare-associated environment,,,Claude
+source: swab - polishing machine that removes hair after the burning of carcasses | host: sus scrofa domesticus | type: environmental,food processing environment,environmental surface/swab,,Claude
 source: swab - tower ice dispenser | disease: legionella pneumophila,built environment,,,Claude
 source: swab - water line | disease: legionella pneumophila,bioreactor/engineered system,,,Claude
 source: swab crate-milk (plastic) | type: environmental,,environmental surface/swab,,Claude
@@ -4346,6 +4645,7 @@ source: sweet acidophilus milk | sample: pure culture,dairy food,,,Claude
 source: sweet potato dog treats | type: food | ifsac: animal feed,animal feed,,,Claude
 source: sweet potato | host: spodotera litura | sample: cell culture,animal-associated material,,,Claude
 source: sweet sorghum silage | sample: tissue sample,animal feed,,,Claude
+source: swietania mahagonia | broad: plant-associated environment [envo:#],plant-associated material,,,Claude
 source: swiffer equine colic recovery stall under mat | host: equus caballus | disease: uti | type: animal,,environmental surface/swab,,Claude
 source: swine carcass composts | sample: mixed culture,bioreactor/engineered system,,,Claude
 source: swine facility | sample: bacterial culture,,,none,Codex
@@ -4355,7 +4655,9 @@ source: swine pen | sample: environmental,agricultural environment,,,Claude
 source: swine production facility | type: environmental,,,none,Codex
 source: swine production house | sample: eating area,agricultural environment,,,Claude
 "source: swine waste primary lagoon sediment | site: sediment, swine waste primary lagoon | broad: host, soil",,lake/pond sediment,,Claude
-source: swinery waste | sample: single cell,agricultural environment,,,Claude
+source: swinery waste | sample: cell culture,wastewater/organic waste,,,Claude
+source: swinery waste | sample: single cell,wastewater/organic waste,,,Claude
+source: swinery waste | sample: whole genome assembly,wastewater/organic waste,,,Claude
 source: switch button_na_bu#,healthcare-associated environment,,,Claude
 source: switch button_p#_bu#,healthcare-associated environment,,,Claude
 source: switch buttons | sample: switch buttons,healthcare-associated environment,,,Claude
@@ -4365,6 +4667,7 @@ source: symptoms on diseased apricot | sample: single bacterial culture,plant-as
 source: synevial fluid | host: homo sapiens | type: human,,synovial/joint fluid,,Claude
 source: syringe driver | sample: bacterial sample,healthcare-associated environment,,,Claude
 source: syringe driver_na_bu#,healthcare-associated environment,,,Claude
+source: syringe driver_p#_bu#,healthcare-associated environment,,,Claude
 source: syringe pump | host: medical device,healthcare-associated environment,,,Claude
 "source: szutsao, a discarded salt field located in southern taiwan | sample: cell culture",geothermal/geologic environment,,,Claude
 source: t tra asp | host: homo sapiens,,tracheal/bronchial aspirate,,Claude
@@ -4392,6 +4695,7 @@ source: tara oceans dna samples corresponding to size fractions for protist | sa
 source: tarhana | host: bacteria | sample: single cell,fermented food/beverage,cereal/flour/bakery product,,Claude
 source: tarragon | sample: pure culture,plant/produce food product,spice/seasoning,,Claude
 source: tbbpa-degrading microbiome | sample: mixed culture,bioreactor/engineered system,,,Claude
+source: tea garden | broad: garden [envo:#],agricultural environment,,,Claude
 source: tegument | host: dog | sample: whole organism | site: tegument | broad: environment associated with an animal part or small animal [envo:#],animal-associated material,,,Claude
 source: telephone of nurse station,healthcare-associated environment,,,Claude
 source: telephone | sample: isolate assembly,built environment,,,Claude
@@ -4466,7 +4770,8 @@ source: tissue culture | sample: cell culture,culture,,,Claude
 source: tissue culture | sample: whole organism,culture,,,Claude
 source: tissue from an atlantic salmon ulcer | host: salmo salar,animal-associated material,,,Claude
 source: tissue of aremisia annua l. in yunnan providence | sample: cell culture,plant-associated material,,,Claude
-source: tissue sample from feedlot cattle | host: cattle | sample: tissue sample-heart,animal-associated material,,,Claude
+source: tissue sample from feedlot cattle | host: cattle | sample: tissue sample-heart,animal-associated material,biopsy/tissue,,Claude
+source: tissue sample from feedlot cattle | host: cattle | sample: tissue sample-heart/lung,animal-associated material,biopsy/tissue,,Claude
 source: tissue | host: homo sapiens | sample: pleuraleffusion,,pleural fluid,,Claude
 source: tissue | host: strawberry | sample: mixed culture,plant-associated material,,,Claude
 source: tofu,plant/produce food product,bean/legume,,Claude
@@ -4503,6 +4808,7 @@ source: total dna from caruncle light organ | host: ceratius sp. | sample: assem
 source: total dna from caruncle light organ | host: ceratius sp. | sample: assembled from whole genome sequencing of the host caruncle and the symbiotic bacteria within | broad: deep sea | local: water | medium: water,animal-associated material,,,Claude
 source: total dna from escal light organ | host: ceratius sp. | sample: assembled from whole genome sequencing of the host esca and the symbiotic bacteria within | broad: deep sea | local: gulf | medium: water,animal-associated material,,,Claude
 source: total mixed ration,animal feed,,,Claude
+source: total mixed ration bovine farm | type: environmental | ifsac: environmental-farm| cow,animal feed,animal feed,,Claude
 source: total mixed ration high milk group | type: food | ifsac: dairy,animal feed,,,Claude
 source: total mixed ration | medium: silage,animal feed,,,Claude
 "source: towel, laundered | sample: whole organism",built environment,,,Claude
@@ -4517,6 +4823,7 @@ source: tracheostoma | sample: cell culture,clinical/host-associated material,,,
 source: tracheostomy tube | host: homo sapiens,,medical device/catheter,,Claude
 source: trachial aspirate | host: homo sapiens,,tracheal/bronchial aspirate,,Claude
 source: trachymyrmexfungus garden | sample: bacterial culture,animal-associated material,,,Claude
+source: traditional komiss | sample: whole organism,,yogurt/fermented milk,,Claude
 source: traditional youghurt | sample: single cell,dairy food,yogurt/fermented milk,,Claude
 source: transconjugant,culture,,,Claude
 source: transconjugant | host: homo sapiens | broad: human | local: human | medium: human,culture,,,Claude
@@ -4533,6 +4840,7 @@ source: transtracheal aspirate | host: homo sapiens | sample: whole organism,,tr
 source: transtracheal aspirates from trachea | sample: pure culture,,tracheal/bronchial aspirate,,Claude
 "source: transtracheal wash | host: equus caballus | site: transtracheal wash | disease: cough, nasal discharge and fever | type: animal",,tracheal/bronchial aspirate,,Claude
 source: transtracheal wash | host: equus caballus | type: animal,,tracheal/bronchial aspirate,,Claude
+source: trash | sample: pure culture,wastewater/organic waste,,,Claude
 source: trawl swab of #-day-old poultry litter,agricultural environment,,,Claude
 source: tray table + chair,healthcare-associated environment,,,Claude
 source: treated water from shrimp hatchery | broad: marine biome [envo:#] | local: envo:# | medium: ocean water [envo:#],agricultural environment,,,Claude
@@ -4549,6 +4857,7 @@ source: tropical wet wall | sample: metagenomic assembly | broad: subaerial | lo
 source: trough water (dairy cow farm) | host: bos taurus,agricultural environment,,,Claude
 source: truck #,built environment,,,Claude
 source: truck- wood shavings | type: environmental,agricultural environment,,,Claude
+"source: tsa (difco, france) plates containing #% inactivated newborn bovine serum | sample: cell culture",culture,none,,Claude
 source: tsomoriri rock dust | sample: whole organism,air,,,Claude
 source: tufa from a burial chamber in the catacomb of domitilla | sample: cell culture,built environment,,,Claude
 source: tufa from the catacomb of domitilla | sample: cell culture,built environment,,,Claude
@@ -4560,6 +4869,9 @@ source: turbidostat,culture,,,Claude
 source: turkey apple brie wrap | type: food | ifsac: multi-ingredient| dairy| pome fruit| turkey,,ready-to-eat/mixed food,,Claude
 source: turkey chicken formula cat kitten food | type: food | ifsac: animal feed,,pet food/treat,,Claude
 source: turkey environment - boot swab,agricultural environment,,,Claude
+source: turkey environmental | host: meleagris gallopavo | type: environmental | ifsac: environmental| poultry,agricultural environment,,,Claude
+source: turkey environmental | host: meleagris gallopavo | type: environmental | ifsac: environmental| turkey,agricultural environment,,,Claude
+source: turkey environmental | type: environmental | ifsac: environmental| turkey,agricultural environment,,,Claude
 source: turkey schnitzel | host: meat,turkey meat/product,,,Claude
 source: turkey with septicemic infection,animal-associated material,,,Claude
 source: tursiops truncates | sample: cell culture,animal-associated material,,,Claude
@@ -4640,6 +4952,7 @@ source: vegtable | type: food,plant/produce food product,,,Claude
 source: venom | host: stichoplastoris elusinus | sample: whole organism | broad: forest | local: tarantula | medium: venom,animal-associated material,,,Claude
 source: vent drain | host: homo sapiens,healthcare-associated environment,,,Claude
 source: ventilation drainage | sample: cell culture,clinical/host-associated material,,,Claude
+source: ventilator condensate | host: homo sapiens | sample: pure culture,healthcare-associated environment,,,Claude
 source: ventilator condensate | sample: cell culture,healthcare-associated environment,,,Claude
 source: ventilator control panel-# | type: environmental,healthcare-associated environment,,,Claude
 source: ventilator nose piece | host: homo sapiens,healthcare-associated environment,,,Claude
@@ -4672,11 +4985,13 @@ source: vpi-# strain bearing engineered riboregulator and crispr device | host: 
 source: vulvar culture | sample: bacteria,clinical/host-associated material,,,Claude
 source: waiting room | host: environmental,healthcare-associated environment,,,Claude
 source: walk-in fridge floors | type: environmental,food processing environment,,,Claude
+source: wall,built environment,,,Claude
 source: wall next to smoker | type: environmental,food processing environment,,,Claude
 source: wall of a house with rising damp and colonized with moulds | sample: cell culture,built environment,,,Claude
 source: wall of a tomb located in the little apostle cubicle | sample: cell culture,built environment,,,Claude
 source: wall of a tomb | sample: cell culture,built environment,,,Claude
 source: wall of a tomb | site: wall of a tomb,built environment,,,Claude
+source: wall | sample: cell culture,built environment,,,Claude
 source: walls of a distilled-spirit-fermenting cellar | sample: isolate,,alcoholic beverage/ferment,,Claude
 source: walrus igunaq,meat product,,,Claude
 source: wampee planting region,plant-associated material,,,Claude
@@ -4712,6 +5027,7 @@ source: water - spa bulk | disease: legionella pneumophila,built environment,,,C
 source: water - tank | disease: legionella pneumophila,bioreactor/engineered system,,,Claude
 source: water [envo:#] | broad: agricultural facility biome [envo:#] | local: water [envo:#] | medium: plastic [envo:#] | food: drinking water for animal [foodon:#],agricultural environment,,,Claude
 source: water behind smokehouse | type: environmental,food processing environment,,,Claude
+source: water buffalo | host: bubalus bubalis,animal-associated material,none,,Claude
 source: water convolvulus field | sample: whole organism,plant-associated material,,,Claude
 source: water damaged gypsum liner in a children's day care centre | sample: pure culture,built environment,,,Claude
 source: water fern azolla commonly known as duckweed | site: water fern azolla commonly known as duckweed | broad: host,plant-associated material,,,Claude
@@ -4767,6 +5083,7 @@ source: water: adjacent shrimp farm | broad: aquatic ecosystem [envo:#] | local:
 source: waterer swab | type: environmental,,environmental surface/swab,,Codex
 source: watering wand in a greenhouse | sample: cell culture,agricultural environment,,,Claude
 source: waterline | sample: cell culture,,none,,Codex
+source: wax beehive | sample: cell culture,animal-associated material,,,Claude
 source: wbd-infected periwinkle,animal clinical material,,,Claude
 source: wc edge inside,built environment,,,Claude
 source: wc flushing,built environment,,,Claude
@@ -4775,10 +5092,14 @@ source: westalted hides | sample: whole organism,agricultural environment,,,Clau
 source: western north pacific station s# | sample: culture,marine/coastal environment,,,Claude
 source: western pacific | sample: bactria,marine/coastal environment,,,Claude
 source: wet limestone wall in the sheep creek drainage | sample: metagenomic assembly | broad: rock biome | local: limestone wall | medium: limestone wall | metagenome: algae metagenome,,,none,Claude
-source: wet market; flesh | host: black carp fish,seafood/aquatic food product,,,Claude
-source: wet market; flesh | host: tilapia,seafood/aquatic food product,,,Codex
-source: wet market; gills | host: big head fish,seafood/aquatic food product,,,Claude
-source: wet market; gills | host: black carp fish,seafood/aquatic food product,,,Claude
+source: wet market; flesh | host: big head fish,seafood/aquatic food product,fish,,Claude
+source: wet market; flesh | host: black carp fish,seafood/aquatic food product,fish,,Claude
+source: wet market; flesh | host: snakehead,seafood/aquatic food product,fish,,Claude
+source: wet market; flesh | host: tilapia,seafood/aquatic food product,fish,,Codex
+source: wet market; gills | host: big head fish,seafood/aquatic food product,fish,,Claude
+source: wet market; gills | host: black carp fish,seafood/aquatic food product,fish,,Claude
+source: wet market; gills | host: snakehead,seafood/aquatic food product,fish,,Claude
+source: wet market; gills | host: tilapia,seafood/aquatic food product,fish,,Claude
 source: wet sandstone near waterfall | sample: metagenomic assembly | broad: rock biome | local: wet rock | medium: wet sandstone rock | metagenome: algae metagenome,geothermal/geologic environment,,,Claude
 source: wet stone wall | sample: metagenomic assembly | broad: rock biome | local: wet rock | medium: wet stone wall | metagenome: algae metagenome,geothermal/geologic environment,,,Claude
 source: wetland a# | sample: metagenomic assembly | broad: wetland | local: municipal wastewater effluent impacted river | medium: open water wetland biomat | metagenome: wetland metagenome,,microbial mat,,Codex
@@ -4813,6 +5134,7 @@ source: wild hogs,animal-associated material,,,Claude
 source: wild seahorses (hippocampus guttulatus) | host: vibrio hippocampi,animal-associated material,,,Claude
 source: wild type | sample: cell culture,culture,,,Claude
 source: wild voles,animal-associated material,,,Claude
+"source: wildcat cove preserve, florida | broad: mangrove | metagenome: phacoides pectinatus",animal-associated material,,,Claude
 source: wiltshire cure | sample: single cell,meat product,,,Claude
 source: window sill | sample: cell culture,built environment,,,Claude
 source: winery environment,food processing environment,,,Claude

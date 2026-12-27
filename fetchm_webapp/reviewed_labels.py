@@ -20,7 +20,7 @@ from everyday_words import FERMENTED, HEALTHCARE, SEAFOOD, _ILL, _named_by_host,
 from host_disease import diseases_in
 from sample_material import words
 from source_category import (
-    AGRICULTURAL, ANIMAL, ANIMAL_CLINICAL, ANIMAL_OR_FOOD, CATEGORY_BY_LABEL, COMBINED, FOOD_PROCESSING, FRESH, GEOLOGIC, PLANT, PLANT_OR_FOOD, SOIL, _text, host_kind, human_status,
+    AGRICULTURAL, ANIMAL, ANIMAL_CLINICAL, ANIMAL_OR_FOOD, CATEGORY_BY_LABEL, COMBINED, FOOD_PROCESSING, FRESH, GEOLOGIC, GROUND, MARINE, OTHER_HOST, PLANT, PLANT_OR_FOOD, SOIL, _text, host_kind, human_status,
 )
 from submitted_record import is_missing
 
@@ -149,6 +149,8 @@ def _first(names: tuple[tuple[re.Pattern[str], str], ...], text: str) -> str:
     return next((label for pattern, label in names if pattern.search(text)), "")
 
 
+_SURROUNDINGS = _rx(r"\b(?:soil|sand|sediment|seawater|water|brine|air)\b")
+_SPECIMEN_AS_PLACE = {"stool": "feces/stool", "feces": "feces/stool", "faeces": "feces/stool", "urine": "urine", "blood": "blood", "sputum": "sputum", "saliva": "saliva"}
 _FARMED = _rx(r"\bagricultural (?:land|soils?|fields?)\b|\bfarmland\b|\bcropland\b|\barable\b|\bpaddy\b|\brice fields?\b")
 _UNDERGROUND = _rx(r"\bsubterranean saltwater\b|\baquifer\b")
 _STOOL_OR_RECTAL = _rx(r"^(?:stool|feces) ?(?:/|or) ?(?:rectal|perianal) swabs?$|^rectal swabs? ?(?:/|or) ?(?:stool|feces)$")
@@ -174,6 +176,15 @@ def _sample(row: Mapping[str, Any]) -> str | None:
         return "groundwater/aquifer sediment"
     if label and re.search(r"\bsoil or sediment\b", source):
         return "environmental material (type not stated)"
+    if _INOCULATED.search(source) and label:
+        return ""
+    if group in _PERSON_OR_ANIMAL and not label and not source and (named := _SPECIMEN_AS_PLACE.get(words(row.get("Environment (Broad Scale)") or ""))):
+        return named
+    if group == "Human" and label == "milk":
+        return "human milk"
+    if group == "Animal" and _SURROUNDINGS.search(label) and not _SURROUNDINGS.search(words(_text(row, "Isolation Source", "Sample Type", "Isolation Site"))):
+        # "Seawater" beside a snail or "farm soil" beside beetle eggs is where the animal lived; the medium keeps it.
+        return ""
     if group not in _PERSON_OR_ANIMAL:
         if group == "Plant" and not label and _named_by_host(row):
             return _first(_PLANT_NAMES, words(row.get("Isolation Source") or row.get("Host"))) or None
@@ -211,7 +222,7 @@ def _sample(row: Mapping[str, Any]) -> str | None:
 # --- gut, cecum and rumen: contents or only the organ ------------------------------------------------------------------
 # "Human gut metagenome" names the organ. Contents are given only when the submitter wrote contents, digesta, fluid or the like.
 _ORGAN_SAMPLE = {"gut content": "gut", "cecal content": "cecal", "rumen content": "rumen"}
-_CONTENTS = _rx(r"\bcontents?\b|\bdigesta\b|\blum(?:en|inal)\b|\bchym[eu]s?\b|\bfluids?\b|\bjuices?\b|\baspirates?\b|\blavage\b|\bmatter\b")
+_CONTENTS = _rx(r"\bcontents?\b|\bdigesta\b|\blum(?:en|inal)\b|\bchym[eu]s?\b|\bfluids?\b|\bjuices?\b|\baspirates?\b|\blavage\b|\bmatter\b|\beffluent\b")
 _RUMEN_CONTENTS = _rx(r"\bliquor\b|\bliquid\b|\bsolid\b|\bfib(?:er|re)[- ]?(?:attached|adherent)\b")
 # The ceca that inspectors take at slaughter are emptied: "Animal-Cattle-Dairy Cow (cecal)" is content.
 _SLAUGHTER_CECAL = _rx(r"^animal ?-.*\(cecal\)|^cecal (?:dairy cow|beef cow|steer|heifer|sow|market swine|market hog|lamb|goat|sheep|veal|young (?:chicken|turkey))s?$")
@@ -238,7 +249,7 @@ def organ_only(row: Mapping[str, Any], label: str) -> str:
 # --- the group ------------------------------------------------------------------------------------------------------
 _PET_FOOD = _rx(r"\b(?:pet|cat|dog) foods?\b|\braw (?:pet|cat|dog)\b.*\bfood\b|\bpet food ingredient\b|\bkibble\b|\bpet treats?\b")
 _WET_GROUND = _rx(r"^(?:[\w-]+ ){0,4}(?:wetland|lake|bulk|marsh) soils?\b|^soil samples? from\b|\bbulk soil\b")
-_FARM = _rx(r"^(?:(?:the|surfaces?|environment|floor|dust|local|commercial|large-scale|industrial|intensive|backyard)(?: of| from| in)? )*(?:\w+ )?(?:poultry|chicken|broiler|layer|pig|swine|hog|cattle|cow|dairy|beef|duck|turkey|sheep|goat|livestock|fish|shrimp)(?: \w+)? ?(?:farms?|facilit(?:y|ies)|sheds?|barns?|production (?:facility|system|settings?)|houses?|coops?|pens?)(?: environment| surfaces?| boot swabs?)?$")
+_FARM = _rx(r"^(?:(?:the|surfaces?|environment|floor|dust|local|commercial|large-scale|industrial|intensive|backyard)(?: of| from| in)? )*(?:\w+ )?(?:poultry|chicken|broiler|layer|pig|swine|hog|cattle|cow|dairy|beef|duck|turkey|sheep|goat|livestock|fish|shrimp)(?: \w+)? ?(?:farms?|facilit(?:y|ies)|sheds?|barns?|production (?:facility|system|settings?)|houses?|coops?|pens?)(?: environment| surfaces?| boot swabs?)?(?: ?\d+)?$|^cow ?(?:shed|house)\b.*$|\bshed overboots?$")
 _SLAUGHTER = _rx(r"^(?:\w+ ){0,3}(?:slaughter ?houses?|slughterhouses?|abattoirs?|processing plants?|cook plant \w+)(?: environment| surfaces?)?$|\bcook plant\b.*\bdrain\b")
 _HOT_SPRING = _rx(r"\bhot[- ]?springs?\b|\bgeothermal spring\b")
 _COLD_WATER = _rx(r"\bcold\b|\blake\b|\briver\b|\bsaline spring\b")
@@ -246,6 +257,29 @@ _FACILITY_SITE = _rx(r"^facility \w+$")
 _FACILITY_NAME = _rx(r"\b(?:hospitals?|clinics?|medical cent(?:er|re)s?|health ?care|facilit(?:y|ies)|infirmary)\b")
 _ROTTEN = _rx(r"^(?:rot|rotten|rotting) (?!.*\b(?:market|retail|store)\b)")
 _OF_THE_LIVING = _rx(r"\b(?:fa?eces|fa?ecal|stools?|rectal|cloacal?|anal|cecal|ceca|cecum|intestin\w*|urine|liver|lungs?|spleen|blood|nasal|tissues?|organs?|carcass\w*)\b")
+
+
+_CARE_PLACE = _rx(r"\bhospitals?\b|\bs?icu\b|\bblood bank\b|\bveterinary practice\b|\bpatients?\b")
+_MEAT_SOLD = _rx(r"\bmeat\b(?! (?:chicken|duck|type))|\bretail\b|\bcooked\b|\bshucked\b")
+_INOCULATED = _rx(r"\benrichment culture inoculated with (?:super|meal)worm\b")
+_WORKER = _rx(r"\bworkers?\b|\bemployees?\b|\bmilkers?\b|\bfarmers?\b")
+_STALL = _rx(r"^swab (?:- )?(?:pig|calf|cow) (?:feeder|toy|pen|drinker|waterer)\b|^sponge\b(?! (?:tissue|feces))|^stall\b|^swiffer\b|\bshed\b|\bcoup\b|\bhabitat\b|\bbedding\b|\blitter\b|^self breeding pig farm$")
+
+
+def _food_of(row: Mapping[str, Any]) -> str:
+    """The food group of the animal that the meat comes from."""
+    host, genus = str(row.get("Host_SD") or ""), str(row.get("Host_Genus") or "")
+    if genus in {"Bos"}:
+        return "beef/meat product"
+    if genus == "Sus":
+        return "pork/meat product"
+    if genus == "Meleagris":
+        return "turkey meat/product"
+    if host == "Aves" or genus in {"Gallus", "Anas", "Anser", "Cairina"}:
+        return "poultry meat/product"
+    if host in {"Actinopterygii", "Decapoda", "Ostreidae", "Bivalvia"} or row.get("Host_Class") in {"Actinopteri", "Actinopterygii", "Malacostraca", "Bivalvia"}:
+        return SEAFOOD
+    return "meat product"
 
 
 def _living_animal(row: Mapping[str, Any]) -> str:
@@ -261,13 +295,40 @@ def _source(row: Mapping[str, Any]) -> str:
     given = words(row.get("Submitted Source Type") or "")
     if label == "built environment" and re.search(r"\bvet(?:erinary)? hos(?:pital)?\b", words(_text(row, "Environment (Broad Scale)", "Environment (Local Scale)"))):
         return HEALTHCARE
+    if label == AGRICULTURAL and not source and kind in {"animal", "plant"} and not words(_text(row, "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium")):
+        # Only the form for farm samples was chosen; the host says what it is.
+        return _living_animal(row) if kind == "animal" else PLANT
+    if label == "built environment" and _CARE_PLACE.search(_places(row)):
+        return HEALTHCARE
+    if kind == "animal" and label in {"", ANIMAL} and not source and (meat := _MEAT_SOLD.search(words(_text(row, "Host", "Sample Type")))):
+        return _food_of(row) if meat else ""
+    if label == COMBINED and str(row.get("Sample_Type_SD") or "") == "milk":
+        return "dairy food"
+    if label == COMBINED and str(row.get("Sample_Type_SD") or "") in {"rumen content", "rumen sample (material not stated)", "cloacal swab", "cloacal specimen"}:
+        return _living_animal(row)
+    if label == COMBINED and str(row.get("Sample_Type_SD") or "") in {"hydrothermal fluid", "produced water/fracturing fluid"}:
+        return GROUND
+    if label == OTHER_HOST and str(row.get("Sample_Type_SD") or "") == "seawater" and re.search(r"\bkelp forest\b", words(_text(row, "Environment (Local Scale)"))) and is_missing(row.get("Host")):
+        return MARINE
     if not source or not label:
         return ""
+    if _INOCULATED.search(source):
+        return "culture"
+    if group == "Food" and str(row.get("Sample_Type_SD") or "") == "animal feed" and label != "animal feed":
+        return "animal feed"
+    if label == "meat product" and kind == "animal":
+        return _food_of(row)
+    if label == "wastewater/organic waste" and re.search(r"^water from a groundwater well\b", source):
+        return GROUND
+    if label in {AGRICULTURAL, FOOD_PROCESSING} and kind == "human" and (given == "human" or _WORKER.search(source)):
+        return human_status(row)
+    if label in {ANIMAL, ANIMAL_OR_FOOD} and given == "environmental" and _STALL.search(source) and not _OF_THE_LIVING.search(source):
+        return AGRICULTURAL
     if group == "Food" and _PET_FOOD.search(source):
         return "animal feed"
     if given == "animal" and label == ANIMAL_OR_FOOD and not _FARM.search(source) and not _SLAUGHTER.search(source):
         return _living_animal(row)
-    if given == "animal" and label == COMBINED and (kind == "animal" or _OF_THE_LIVING.search(source)):
+    if given == "animal" and label == COMBINED:
         return _living_animal(row)
     if given == "human" and label == COMBINED and _OF_THE_LIVING.search(source):
         return human_status(row)

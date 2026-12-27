@@ -115,6 +115,14 @@ class Groups(unittest.TestCase):
         self.assertEqual(("Gallus gallus", "9031"), r.animal_of_meat({"Isolation Source": "chicken carcass", "Sample_Type_SD": "chicken carcass", **food}))
         self.assertEqual(("", ""), r.animal_of_meat({"Isolation Source": "ground beef and pork", "Sample_Type_SD": "beef", **food}))
 
+    def test_meat_sold_and_surroundings(self):
+        hen = {"host": "Gallus gallus", "Host_SD": "Gallus gallus", "Host_TaxID": "9031", "Host_Genus": "Gallus", "Host_Phylum": "Chordata", "Host_Superkingdom": "Eukaryota"}
+        self.assertEqual("poultry meat/product", read(source="meat", Isolation_Source_SD="meat product", **hen)["Isolation_Source_SD"])
+        self.assertEqual("agricultural environment", read(source="swab - pig feeder", kind="environmental", Isolation_Source_SD="animal-associated material")["Isolation_Source_SD"])
+        self.assertEqual("animal-associated material", read(source="rumen fluid", Sample_Type_SD="rumen content", Isolation_Source_SD="clinical/host-associated material")["Isolation_Source_SD"])
+        self.assertEqual("", read(host="Gallus gallus", Sample_Type_SD="seawater", Isolation_Source_SD="animal-associated material", **{key: value for key, value in hen.items() if key != "host"}, **{"Environment Medium": "seawater"})["Sample_Type_SD"])
+        self.assertEqual("human milk", read(source="milk", Sample_Type_SD="milk", **HUMAN)["Sample_Type_SD"])
+
     def test_a_farm_is_no_host(self):
         self.assertTrue(r.no_host_in_words({"Isolation Source": "Poultry farm"})("context_dictionary"))
         self.assertFalse(r.no_host_in_words({"Isolation Source": "poultry feces"})("context_dictionary"))

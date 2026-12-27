@@ -19,3 +19,10 @@ Both readers are AI models. No microbiologist has checked the result.
 - Suggestions that were a matter of taste (for example "raw milk" as dairy food or as animal material) were left as they were.
 
 `Isolation_Source_SD_Method` and `Sample_Type_SD_Method` are `reviewed_description` where the file gave the label.
+
+## Second pass (labels 7.3)
+
+The 429 descriptions used by more than 1,000 genomes were read on 27 December 2026. On 28 December a local model (Gemma 4) named the source group of the other
+123,907 without seeing the label. It agreed for 102,840 and clearly disagreed for 14,770; the rest were near-synonyms. Claude read the disagreements used by three or
+more genomes, except classes where the text plainly supports the label, and a random 230 of the 9,569 rarer ones. About 9 of these 230 looked wrong and were not corrected one by one.
+A label that both models get wrong stays undetected.

@@ -133,3 +133,6 @@ Viridiplantae,\bprocessin plant\b|\bmeat plant\b|\bgas plant\b,,,a factory
 ,^breeding sow$,Sus scrofa,9823,
 ,^dung beetles?$,Scarabaeidae,7055,
 ,^dove \(unknown\)$,Columbidae,8930,
+Homo sapiens,^non[- ]?human primates?$,Primates,9443,
+Homo sapiens,^non[- ]?human$,,,not a person
+Viridiplantae,\bsea ?weeds?\b|\bmacro-?algae?\b,,,a seaweed may be brown or red and is then no plant
