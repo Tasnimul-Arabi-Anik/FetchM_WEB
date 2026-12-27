@@ -6,12 +6,16 @@ Dates are Bangladesh time. The labels are made by rules and an automated (AI) re
 
 ## 2026-12-27, evening: `2026.12-gut-samples-v7.3`
 
-Rule version `sha256:94fbad5d12b899ac`. The sample type of 131,581 of 3,832,506 genomes changes, and the environment medium of 44,584, by the same rule. Host, isolation source, source group, disease, country and date stay as they were. No submitted text changes.
+Rule version `sha256:e601bf05c769f0b5`. A main label changes for 279,588 of 3,832,506 genomes. Country, date and genome type stay as they were. No submitted text changes. The 429 most used descriptions, which cover 63% of all genomes, were read for this version by an AI model, not by an independent person.
 
-- **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (material not stated)` (116,008 genomes), `cecal sample (material not stated)` (13,353) or `rumen sample (material not stated)` (1,213).
-- `gut content`, `cecal content` and `rumen content` stay where the submitter wrote contents, digesta, fluid or the like, and for the cecal samples of the US slaughter programme.
-- The broad group "Host excretion or gut content" is now called "Host excretion or gut sample". It holds the same kinds of samples as before; only the name changes, in `Sample_Type_SD_Broad` and `Environment_Medium_SD_Broad`.
-- Tissue, mucosa and biopsies of the gut are tissue (309). Enrichment cultures grown from a gut have no sample type (698).
+- **A gut is not its contents.** "Human gut metagenome" names the organ, not the material. These samples were called "gut content" and are now `gut sample (material not stated)`, `cecal sample (material not stated)` or `rumen sample (material not stated)`. `gut content` and the like stay where the submitter wrote contents, digesta or fluid, and for the cecal samples of the US slaughter programme.
+- The broad group "Host excretion or gut content" is now called "Host excretion or gut sample". Only the name changes.
+- **Host of meat** (57,865 genomes). "Chicken breast" had the host *Gallus gallus*, but "chicken carcass", "comminuted beef" and "pork" had none. Now chicken, turkey, beef and pork all name their animal (method `animal_of_the_food`). Mixed meat names none.
+- **A person in a hospital is not a building** (22,612). "Hospital" with a human host is human material, clinical only when an illness or a patient is named.
+- **Water alone** (16,543) is no longer grouped as a natural environment: it may come from a tap.
+- **Sample types.** Saliva and dental plaque named as the environment count (5,969). Soil of farmland is agricultural soil (9,939). A swab of nose, throat and perineum is `swab (several body sites)`; a "stool/rectal swab" is a gut sample.
+- **Hydrothermal vents** (21,341) are named in the local scale; their source stays marine.
+- **Disease.** "Ankylosing spondylitis patient" and the like, written as the environment, name the disease (2,802).
 
 ## 2026-12-27: `2026.12-rare-words-v7.2`
 

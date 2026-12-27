@@ -16,10 +16,10 @@ Code: `source_category.py`. Tests: `tests/test_source_category.py`.
 | Plant or plant food (not stated) | the same words; for "lettuce" or "tomato" alone |
 | Farm and food production | agricultural environment; food processing environment; food/animal-production swab; animal feed |
 | Healthcare environment | healthcare-associated environment; healthcare facility, when no human host is given |
-| Natural environment | marine/coastal; freshwater/inland water; groundwater/subsurface; soil/terrestrial; geothermal/geologic; sediment (setting not stated); water (type not stated); air |
+| Natural environment | marine/coastal; freshwater/inland water; groundwater/subsurface; soil/terrestrial; geothermal/geologic; sediment (setting not stated); air; water (type not stated) only when the words name natural water |
 | Wastewater and engineered | wastewater/organic waste; bioreactor/engineered system; built environment |
 | Laboratory | culture; laboratory environment |
-| Environment type not stated | environmental material |
+| Environment type not stated | environmental material; water (type not stated) |
 
 ## Rules
 

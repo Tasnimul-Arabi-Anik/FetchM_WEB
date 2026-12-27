@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from everyday_words import FERMENTED, HEALTHCARE, SEAFOOD, _ILL, _named_by_host, _rx
+from host_disease import diseases_in
 from sample_material import words
 from source_category import (
     AGRICULTURAL, ANIMAL, ANIMAL_CLINICAL, ANIMAL_OR_FOOD, CATEGORY_BY_LABEL, COMBINED, FOOD_PROCESSING, FRESH, GEOLOGIC, PLANT, PLANT_OR_FOOD, SOIL, _text, host_kind, human_status,
@@ -62,6 +63,27 @@ def no_host_in_words(row: Mapping[str, Any]) -> Callable[[str], bool]:
     source = words(_text(row, "Isolation Source"))
     place = is_missing(row.get("Host")) and is_missing(row.get("Isolation Site")) and bool(_FARM.search(source) or _SLAUGHTER.search(source))
     return lambda method: listed or (place and method.startswith("context_"))
+
+
+# --- the animal a food comes from ------------------------------------------------------------------------------------
+_ANIMAL_OF_MEAT = {
+    "beef": ("Bos taurus", "9913"), "pork": ("Sus scrofa", "9823"), "chicken meat": ("Gallus gallus", "9031"), "chicken carcass": ("Gallus gallus", "9031"),
+    "turkey meat": ("Meleagris gallopavo", "9103"), "turkey carcass": ("Meleagris gallopavo", "9103"),
+}
+_ANIMAL_WORDS = {
+    "Bos taurus": r"\bbeef\b|\bveal\b|\bcows?\b|\bcattle\b|\bbovine\b", "Sus scrofa": r"\bpork\b|\bpigs?\b|\bswine\b|\bhogs?\b|\bbacon\b|\bham\b", "Gallus gallus": r"\bchickens?\b|\bbroilers?\b", "Meleagris gallopavo": r"\bturkeys?\b",
+    "": r"\bducks?\b|\bgoose\b|\bgeese\b|\blambs?\b|\bmutton\b|\bsheep\b|\bgoats?\b|\bbuffalo\b|\bbison\b|\byak\b|\bcamels?\b|\bfish\b|\bvenison\b|\bdeer\b|\bpoultry\b",
+}
+
+
+def animal_of_meat(row: Mapping[str, Any]) -> tuple[str, str]:
+    """"Comminuted beef" comes from cattle as surely as "comminuted chicken" from a chicken. Mixed meat names nobody."""
+    name, number = _ANIMAL_OF_MEAT.get(str(row.get("Sample_Type_SD") or ""), ("", ""))
+    if not name or row.get("Source_Category_SD") != "Food" or str(row.get("Host_TaxID") or "") or reviewed(row).get("host") == "none":
+        return "", ""
+    text = words(_text(row, "Isolation Source", "Host", "Submitted Food Product"))
+    said = {animal for animal, pattern in _ANIMAL_WORDS.items() if re.search(pattern, text)}
+    return (name, number) if said == {name} else ("", "")
 
 
 # --- the sample -----------------------------------------------------------------------------------------------------
@@ -127,16 +149,43 @@ def _first(names: tuple[tuple[re.Pattern[str], str], ...], text: str) -> str:
     return next((label for pattern, label in names if pattern.search(text)), "")
 
 
+_FARMED = _rx(r"\bagricultural (?:land|soils?|fields?)\b|\bfarmland\b|\bcropland\b|\barable\b|\bpaddy\b|\brice fields?\b")
+_UNDERGROUND = _rx(r"\bsubterranean saltwater\b|\baquifer\b")
+_STOOL_OR_RECTAL = _rx(r"^(?:stool|feces) ?(?:/|or) ?(?:rectal|perianal) swabs?$|^rectal swabs? ?(?:/|or) ?(?:stool|feces)$")
+_HEAD = _rx(r"\bnose\b|\bnares\b|\bnasal\b|\bthroat\b|\bpharynx\b")
+_LOWER = _rx(r"\bperineum\b|\bperianal\b|\bgroin\b|\baxillae?\b|\brect(?:um|al)\b|\bskin\b|\bumbilic\w*")
+
+
+def _places(row: Mapping[str, Any]) -> str:
+    return " ; ".join(words(row.get(column) or "") for column in ("Isolation Source", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium"))
+
+
 def _sample(row: Mapping[str, Any]) -> str | None:
     """The sample the words name, or None when the present one stands."""
     label, group = str(row.get("Sample_Type_SD") or ""), str(row.get("Source_Category_SD") or "")
     source = words(_text(row, "Isolation Source"))
     if _WHOLE_CARCASS_RINSE.search(source) and "carcass" not in label and group in {"Food", "Animal", "Animal or animal food (not stated)"}:
         return "chicken carcass" if "chicken" in source else "turkey carcass" if "turkey" in source else "poultry carcass"
+    if label == "soil" and _FARMED.search(_places(row)):
+        return "agricultural soil"
+    if label == "seawater" and re.search(r"\bbrackish\b", _places(row)):
+        return "estuarine/brackish water"
+    if label == "sediment" and _UNDERGROUND.search(_places(row)):
+        return "groundwater/aquifer sediment"
+    if label and re.search(r"\bsoil or sediment\b", source):
+        return "environmental material (type not stated)"
     if group not in _PERSON_OR_ANIMAL:
         if group == "Plant" and not label and _named_by_host(row):
             return _first(_PLANT_NAMES, words(row.get("Isolation Source") or row.get("Host"))) or None
         return None
+    if label == "oral specimen" and (medium := str(row.get("Environment_Medium_SD") or "")) in {"saliva", "dental plaque", "dental calculus"}:
+        return medium
+    if label and _STOOL_OR_RECTAL.search(source):
+        return "gut sample (material not stated)"
+    if label and re.search(r"swab|specimen", label) and re.search(r"\bswabs?\b|\bscreen\w*|/", source) and _HEAD.search(source) and _LOWER.search(source):
+        return "swab (site not stated)" if re.search(r"\bor\b", source) else "swab (several body sites)"
+    if not label and group == "Human" and re.search(r"^drainage$", source):
+        return "ear specimen" if "otitis" in words(row.get("Host Disease") or "") else "body fluid/aspirate (not specified)"
     if label == "wound exudate/discharge" and not _WOUND.search(source):
         return _first(_DISCHARGE, source) or ("body fluid/aspirate (not specified)" if _DRAINED.search(source) else None)
     if label == "environmental surface/swab" and _DRAINED.search(source) and not re.search(r"\b(?:room|rm|sink|floor|shower|kitchen|ward)\b", source):
@@ -194,6 +243,8 @@ _SLAUGHTER = _rx(r"^(?:\w+ ){0,3}(?:slaughter ?houses?|slughterhouses?|abattoirs
 _HOT_SPRING = _rx(r"\bhot[- ]?springs?\b|\bgeothermal spring\b")
 _COLD_WATER = _rx(r"\bcold\b|\blake\b|\briver\b|\bsaline spring\b")
 _FACILITY_SITE = _rx(r"^facility \w+$")
+_FACILITY_NAME = _rx(r"\b(?:hospitals?|clinics?|medical cent(?:er|re)s?|health ?care|facilit(?:y|ies)|infirmary)\b")
+_ROTTEN = _rx(r"^(?:rot|rotten|rotting) (?!.*\b(?:market|retail|store)\b)")
 _OF_THE_LIVING = _rx(r"\b(?:fa?eces|fa?ecal|stools?|rectal|cloacal?|anal|cecal|ceca|cecum|intestin\w*|urine|liver|lungs?|spleen|blood|nasal|tissues?|organs?|carcass\w*)\b")
 
 
@@ -208,6 +259,8 @@ def _source(row: Mapping[str, Any]) -> str:
     label = str(row.get("Isolation_Source_SD") or "")
     group, kind, source = CATEGORY_BY_LABEL.get(label, ""), host_kind(row), words(_text(row, "Isolation Source"))
     given = words(row.get("Submitted Source Type") or "")
+    if label == "built environment" and re.search(r"\bvet(?:erinary)? hos(?:pital)?\b", words(_text(row, "Environment (Broad Scale)", "Environment (Local Scale)"))):
+        return HEALTHCARE
     if not source or not label:
         return ""
     if group == "Food" and _PET_FOOD.search(source):
@@ -227,6 +280,9 @@ def _source(row: Mapping[str, Any]) -> str:
         return SOIL
     if label == FRESH and _HOT_SPRING.search(" ; ".join(words(row.get(column) or "") for column in ("Isolation Source", "Submitted Metagenome Source", "Environment (Broad Scale)", "Environment (Local Scale)"))) and not _COLD_WATER.search(source):
         return GEOLOGIC
+    if label == "healthcare facility" and kind == "human":
+        # "Hospital" with a human host: the genome is from a person there, not from the building.
+        return human_status({**row, "Isolation Source": _FACILITY_NAME.sub(" ", source)})
     if label in {HEALTHCARE, "healthcare facility"} and _FACILITY_SITE.search(source) and not is_missing(row.get("Isolation Site")) and kind == "human":
         return human_status(row)
     if label in {ANIMAL} and kind == "animal":
@@ -235,6 +291,8 @@ def _source(row: Mapping[str, Any]) -> str:
     if label == "human material (clinical status not stated)":
         status = human_status(row)
         return status if status != label and not re.fullmatch(r"(?:un|not )?available|urea|other|tba", words(row.get("Host Disease") or "")) else ""
+    if label == "plant/produce food product" and kind == "plant" and _ROTTEN.search(source):
+        return PLANT
     if label in {PLANT_OR_FOOD} and given == "environmental" and kind == "plant":
         return PLANT
     return ""
@@ -275,9 +333,39 @@ def _health(row: Mapping[str, Any]) -> str:
     return ""
 
 
+_VENT = _rx(r"\bhydrothermal (?:vents?|deposits?|chimneys?|seeps?|plumes?|vent\w*)\b|\bblack smokers?\b|\bhydrothermally active\b")
+_PATIENTS = re.compile(r"([a-z][a-z' -]{5,60}?) patients?\b")
+
+
+def _medium(row: Mapping[str, Any], label: str) -> str:
+    if row.get("Source_Category_SD") == "Human" and label.startswith("plant "):
+        return ""  # "grass" beside a human gut metagenome
+    if label in {"soil", "sediment", "seawater"}:
+        if label == "soil" and _FARMED.search(_places(row)):
+            return "agricultural soil"
+        if label == "seawater" and re.search(r"\bbrackish\b", _places(row)):
+            return "estuarine/brackish water"
+        if _UNDERGROUND.search(_places(row)):
+            return "groundwater/aquifer sediment" if label == "sediment" else "saline water" if label == "seawater" else label
+    if label and re.search(r"\bsoil or sediment\b", words(_text(row, "Isolation Source"))):
+        return "environmental material (type not stated)"
+    return label
+
+
+def _disease_of_patients(row: Mapping[str, Any]) -> str:
+    """"Ankylosing spondylitis patient" was written as the environment."""
+    if re.search(r"healthy|asymptomatic|control", _text(row, "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium", "Host Health State", "Isolation Source")):
+        return ""
+    named = {name for text in (row.get("Environment (Broad Scale)"), row.get("Environment (Local Scale)")) for match in _PATIENTS.findall(str(text or "").lower()) for name in diseases_in(match)}
+    return named.pop() if len(named) == 1 else ""
+
+
 def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
     """Last reading of one record. `put` writes a label together with its method."""
     known = reviewed(row)
+    if row.get("Source_Category_SD") == "Human" and not str(row.get("Host_Disease_SD") or "") and (disease := _disease_of_patients(row)):
+        put(row, "Host_Disease_SD", disease, "patient_in_environment")
+        row["Host_Disease_SD_Broad"] = broad(disease)
     if health := _health(row):
         put(row, "Host_Health_State_SD", health, "named_illness")
         row["Host_Health_State_SD_Broad"] = broad(health)
@@ -300,9 +388,23 @@ def review(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any) -> None:
         if (label := organ_only(row, present)) != present:
             put(row, column, label, "missing" if not label else "sample_material" if column == "Sample_Type_SD" else str(row.get(f"{column}_Method") or ""))
             row[f"{column}_Broad"] = group_of(label)
+    medium = str(row.get("Environment_Medium_SD") or "")
+    for label in [_medium(row, medium)]:
+        if label != medium:
+            put(row, "Environment_Medium_SD", label, "sampled_material" if label else "missing")
+            row["Environment_Medium_SD_Broad"] = group_of(label)
+    if row.get("Source_Category_SD") == "Natural environment" and not str(row.get("Environment_Local_Scale_SD") or "") and _VENT.search(_places(row)):
+        # A vent at sea keeps the source "marine/coastal environment"; this field tells it from open water.
+        put(row, "Environment_Local_Scale_SD", "hydrothermal vent", "context_dictionary")
+    if str(row.get("Sample_Type_SD") or "") == "swab (several body sites)" or (_HEAD.search(words(_text(row, "Isolation Source"))) and _LOWER.search(words(_text(row, "Isolation Source"))) and row.get("Sample_Type_SD") == "swab (site not stated)"):
+        put(row, "Isolation_Site_SD", "", "missing")
+        row["Isolation_Site_SD_Broad"] = ""
     if row.get("Source_Category_SD") in _PERSON_OR_ANIMAL and not str(row.get("Isolation_Site_SD") or ""):
         sample = str(row.get("Sample_Type_SD") or "")
         # Pus may come from a wound, an ear or an abscess, so only the word abscess names the place.
         if site := "abscess" if sample == "pus/abscess material" and _IN_AN_ABSCESS.search(words(_text(row, "Isolation Source", "Sample Type"))) else SITE_OF_SAMPLE.get(sample, ""):
             put(row, "Isolation_Site_SD", site, "sample_type")
             row["Isolation_Site_SD_Broad"] = broad(site)
+    if row.get("Isolation_Source_SD") == "water (type not stated)" and row.get("Source_Category_SD") == "Natural environment" and not re.search(r"\bcanals?\b|\bcreek\b|\bnatural\b|\boutdoor\b", _places(row)):
+        # Water alone may come from a tap as well as from a lake.
+        row["Source_Category_SD"] = "Environment type not stated"

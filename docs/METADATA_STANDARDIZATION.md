@@ -102,6 +102,10 @@ Policy:
 - Anatomical terms go to isolation site or host anatomical context.
 - `gut content`, `cecal content` and `rumen content` are given only when the submitter mentions contents, digesta, fluid or the like (or the cecal samples of the US slaughter programme). "Human gut metagenome" names only the organ: `gut sample (material not stated)`. Tissue, biopsies and mucosa are `intestinal tissue`.
 - When no site is named, the sample gives it: stool is from the gastrointestinal tract, urine from the urogenital tract (method `sample_type`). Blood, pus and swabs without a place stay empty.
+- "Hospital" with a human host is a person, not a building. The person is clinical only when an illness is named.
+- "Water" alone is `water (type not stated)` in the group "Environment type not stated": it may be from a tap or a lake.
+- Hydrothermal vents at sea have the source `marine/coastal environment` and the local scale `hydrothermal vent`. Farm soil has the source `soil/terrestrial environment` and the sample `agricultural soil`.
+- A meat names its animal: beef `Bos taurus`, pork `Sus scrofa`, a chicken carcass `Gallus gallus` (host method `animal_of_the_food`). Mixed meat names none.
 - Disease terms go to disease/health-state fields, not sample/source fields.
 - Broad fields are constrained to approved broad vocabulary values.
 

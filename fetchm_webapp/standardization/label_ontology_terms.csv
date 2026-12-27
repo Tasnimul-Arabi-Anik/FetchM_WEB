@@ -38,6 +38,7 @@ Environment_Local_Scale_SD,glacier,ENVO:00000133,glacier,exact
 Environment_Local_Scale_SD,groundwater,ENVO:00012408,aquifer,close
 Environment_Local_Scale_SD,healthcare facility,ENVO:03501134,healthcare facility,exact
 Environment_Local_Scale_SD,hot spring,ENVO:00000051,hot spring,exact
+Environment_Local_Scale_SD,hydrothermal vent,ENVO:00000215,hydrothermal vent,exact
 Environment_Local_Scale_SD,hypolithic environment,ENVO:01000254,environmental system,broader
 Environment_Local_Scale_SD,intensive care unit,ENVO:03600008,intensive care unit,exact
 Environment_Local_Scale_SD,irrigation canal,ENVO:00000036,irrigation canal,exact
@@ -77,6 +78,7 @@ Host_Disease_SD,adenocarcinoma,MONDO:0004970,adenocarcinoma,exact
 Host_Disease_SD,aeromoniasis,MONDO:0005113,bacterial infectious disease,broader
 Host_Disease_SD,alcohol-related disorder,MONDO:0021698,alcohol-related disorders,exact
 Host_Disease_SD,alcoholic liver disease,MONDO:0043693,alcoholic liver disease,exact
+Host_Disease_SD,ankylosing spondylitis,MONDO:0005306,ankylosing spondylitis,exact
 Host_Disease_SD,anthrax,MONDO:0005119,anthrax infection,exact
 Host_Disease_SD,aortic aneurysm,MONDO:0005160,aortic aneurysm,exact
 Host_Disease_SD,appendicitis,MONDO:0005649,appendicitis,exact
@@ -563,6 +565,7 @@ material,stone fruit,FOODON:00002095,peach food product,close
 material,subsurface rock/core,ENVO:00001995,rock,broader
 material,surface water,ENVO:00002042,surface water,exact
 material,swab (site not stated),OBI:0002599,swab specimen,exact
+material,swab (several body sites),OBI:0002599,swab specimen,exact
 material,synovial/joint fluid,UBERON:0001090,synovial fluid,exact
 material,tea/coffee,FOODON:03315081,tea food product,close
 material,throat/oropharyngeal specimen,UBERON:0001729,oropharynx,close

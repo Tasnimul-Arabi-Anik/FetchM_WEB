@@ -234,5 +234,5 @@ ALL_MATERIALS = sorted(
     {label for label, *_ in _RULES}
     | {f"{site} {form}" for site, _ in _SITES for form in ("swab", "specimen")}
     | {"gut sample (material not stated)", "cecal sample (material not stated)", "rumen sample (material not stated)"}
-    | {"swab (site not stated)", "sterile site specimen", "body fluid/aspirate (not specified)", "carcass swab/rinse"}
+    | {"swab (site not stated)", "swab (several body sites)", "sterile site specimen", "body fluid/aspirate (not specified)", "carcass swab/rinse"}
 )

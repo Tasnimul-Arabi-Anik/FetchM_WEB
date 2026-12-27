@@ -289,6 +289,7 @@ _RULES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"^(?:arterial |essential )?hypertension$", "hypertension"),
     (r"\b(?:type (?:1|2|i|ii) )?diabetes(?: mellitus)?\b(?:,? type (?:1|2|i|ii))?", "diabetes mellitus"),
     (r"\bchronic kidney disease\b", "chronic kidney disease"),
+    (r"\bankylosing spondylitis\b", "ankylosing spondylitis"),
     (r"\brheumatoid arthritis\b|\barthritis,? rheumatoid\b", "rheumatoid arthritis"),
     (r"\barthritis\b|\bpolyarthritis\b", "arthritis"),
     (r"\balcoholism\b", "alcohol-related disorder"),

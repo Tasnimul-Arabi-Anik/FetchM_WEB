@@ -80,7 +80,7 @@ class SourceTests(unittest.TestCase):
         self.check({"env_broad_scale": "sediments", "env_local_scale": "mangrove sediments", "env_medium": "soil"}, "Natural environment", "marine/coastal environment", "coastal/tidal sediment")
         self.check({"isolation_source": "Tibetan lacustrine sediment"}, "Natural environment", "freshwater/inland water")
         self.check({"isolation_source": "Environment (Trash Bin)"}, "Wastewater and engineered", "built environment")
-        self.check({"isolation_source": "ballast tank"}, "Natural environment", "water (type not stated)")
+        self.check({"isolation_source": "ballast tank"}, "Environment type not stated", "water (type not stated)")
         self.check({"isolation_source": "soil", "env_local_scale": "Forest"}, "Natural environment", sample="forest soil")
 
     def test_specimen_in_other_fields(self):

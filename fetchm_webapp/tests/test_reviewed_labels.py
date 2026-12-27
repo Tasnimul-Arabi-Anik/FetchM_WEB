@@ -56,6 +56,12 @@ class Samples(unittest.TestCase):
         self.assertEqual("", self.sample("Polyethylene 37C enrichment culture inoculated with mealworm gut", "gut content"))
         self.assertEqual("gastrointestinal tract", read(source="human gut", Sample_Type_SD="gut content", **HUMAN)["Isolation_Site_SD"])
 
+    def test_several_places_or_materials(self):
+        self.assertEqual("swab (several body sites)", self.sample("Swab nose/throat/perineum", "throat/oropharyngeal swab"))
+        self.assertEqual("gut sample (material not stated)", self.sample("stool/rectal swab", "rectal/perianal swab"))
+        self.assertEqual("saliva", self.sample("oral metagenome", "oral specimen", Environment_Medium_SD="saliva"))
+        self.assertEqual("agricultural soil", self.sample("soil", "soil", **{"Isolation_Source_SD": "soil/terrestrial environment", "Environment (Local Scale)": "Agricultural Land"}))
+
     def test_a_room_drain_is_no_wound_drain(self):
         self.assertEqual("body fluid/aspirate (not specified)", self.sample("JP drain", "environmental surface/swab"))
         self.assertEqual("environmental surface/swab", self.sample("Room 8 Drain", "environmental surface/swab"))
@@ -86,6 +92,28 @@ class Groups(unittest.TestCase):
 
     def test_a_sick_animal_stays_clinical(self):
         self.assertEqual("animal clinical material", read(source="Dog,ear", **{**DOG, "host": "Canis lupus familiaris", "Host_Health_State_SD": "diseased"})["Isolation_Source_SD"])
+
+    def test_a_person_in_a_hospital_is_no_building(self):
+        fields = {**HUMAN, "Isolation_Source_SD": "healthcare facility"}
+        self.assertEqual("human material (clinical status not stated)", read(source="hospital", **fields)["Isolation_Source_SD"])
+        self.assertEqual("human clinical material", read(source="hospital", Host_Disease_SD="pneumonia", disease="pneumonia", **fields)["Isolation_Source_SD"])
+
+    def test_water_alone_is_not_called_natural(self):
+        self.assertEqual("Environment type not stated", read(source="water", Isolation_Source_SD="water (type not stated)")["Source_Category_SD"])
+
+    def test_a_vent_is_named_beside_the_sea(self):
+        row = read(source="marine hydrothermal vent", Isolation_Source_SD="marine/coastal environment")
+        self.assertEqual(("marine/coastal environment", "hydrothermal vent"), (row["Isolation_Source_SD"], row["Environment_Local_Scale_SD"]))
+
+    def test_the_environment_may_name_the_patient(self):
+        self.assertEqual("ankylosing spondylitis", read(source="human gut metagenome", **{"Environment (Broad Scale)": "ankylosing spondylitis patient"}, **HUMAN)["Host_Disease_SD"])
+        self.assertNotIn("Host_Disease_SD", read(source="human gut", **{"Environment (Broad Scale)": "ankylosing spondylitis patient", "Environment Medium": "healthy_person"}, **HUMAN))
+
+    def test_the_animal_of_a_meat(self):
+        food = {"Source_Category_SD": "Food"}
+        self.assertEqual(("Bos taurus", "9913"), r.animal_of_meat({"Isolation Source": "comminuted beef", "Sample_Type_SD": "beef", **food}))
+        self.assertEqual(("Gallus gallus", "9031"), r.animal_of_meat({"Isolation Source": "chicken carcass", "Sample_Type_SD": "chicken carcass", **food}))
+        self.assertEqual(("", ""), r.animal_of_meat({"Isolation Source": "ground beef and pork", "Sample_Type_SD": "beef", **food}))
 
     def test_a_farm_is_no_host(self):
         self.assertTrue(r.no_host_in_words({"Isolation Source": "Poultry farm"})("context_dictionary"))

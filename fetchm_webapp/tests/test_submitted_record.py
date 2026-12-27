@@ -153,7 +153,7 @@ class Evidence(unittest.TestCase):
     def test_metagenome_source(self):
         self.check(("", "marine/coastal environment", "Natural environment", "submitted_metagenome_source"), metagenome_source="marine metagenome")
         self.check(("Mus musculus", "animal-associated material", "Animal", "submitted_metagenome_source"), metagenome_source="mouse gut metagenome")
-        self.check(("", "water (type not stated)", "Natural environment", "submitted_metagenome_source"), metagenome_source="aquatic metagenome")
+        self.check(("", "water (type not stated)", "Environment type not stated", "submitted_metagenome_source"), metagenome_source="aquatic metagenome")
         self.check(("", "", "", "missing"), metagenome_source="metagenome")
 
     def test_person_in_a_terrestrial_biome_is_not_soil(self):

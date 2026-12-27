@@ -64,7 +64,7 @@ from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
 from place_from_coordinates import place_from_coordinates
-from reviewed_labels import no_host_in_words
+from reviewed_labels import animal_of_meat, no_host_in_words
 from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
@@ -2334,6 +2334,13 @@ def normalize_managed_metadata_row(
     normalized = apply_managed_semantic_completion(normalized)
     restore_submitted_text(normalized, held)
     finish_labels(normalized, broad=broad_standardization_category)
+    meat_of, taxid = animal_of_meat(normalized)
+    if taxid:
+        host_standardization = enrich_host_standardization(submitted_host if not metadata_value_is_missing(submitted_host) else normalized.get("Isolation Source") or normalized.get("Submitted Food Product"), {
+            **host_standardization, "Host_SD": meat_of, "Host_TaxID": taxid, "Host_SD_Method": "animal_of_the_food", "Host_SD_Confidence": "medium", "Host_Review_Status": "accepted",
+        })
+        for column in HOST_STANDARDIZATION_COLUMNS:
+            normalized[column] = host_standardization[column] or normalized.get(column) or ""
     normalized[METADATA_STANDARDIZATION_INPUT_FINGERPRINT_COLUMN] = fingerprint
     normalized[METADATA_STANDARDIZATION_UPDATED_AT_COLUMN] = utc_now()
     return normalized, True
