@@ -1,0 +1,123 @@
+label,pattern,name,taxid,note
+Homo sapiens,\bdolphins?(?![a-z]),Delphinidae,9726,"""5 year old male Dolphin_J"" is a dolphin"
+Homo sapiens,\bfemale elephant\b,Elephantidae,9780,
+Homo sapiens,\blong-?horned beetle\b.*\bgrammoptera\b,Grammoptera,347354,
+Homo sapiens,\bhu[- ]?sheep\b,Ovis aries,9940,Hu is a Chinese sheep breed
+Homo sapiens,\b(?:adjacent|next) to (?:a )?human\b,,,soil beside a body is soil
+Homo sapiens,\bhuman-?impacted\b|\bman-?made\b|\bmother doughs?\b,,,
+Homo sapiens,^aphis$,Aphis,80764,
+Canis lupus familiaris,\bgunnison'?s prairie dogs?\b,Cynomys gunnisoni,45479,
+Canis lupus familiaris,\bprai?rie dogs?\b,Cynomys,45478,a rodent
+Canis lupus familiaris,\brac+oon dogs?\b,Nyctereutes procyonoides,34880,
+Canis lupus familiaris,\bdog conchs?\b,Laevistrombus canarium,2781991,a sea snail
+Canis lupus familiaris,\b(?:hot|corn|chili|chilli|brat)[ -]?dogs?\b,,,a sausage
+Felis catus,\bgeoffroy'?s cats?\b,Leopardus geoffroyi,46844,
+Felis catus,\bpallas'?s? cats?\b,Otocolobus manul,61408,
+Felis catus,\bmountain lions?\b,Puma concolor,9696,
+Felis catus,\bwild ?cats?\b,Felis silvestris,9683,
+Bos taurus,\bcow ?-?birds?\b,Molothrus ater,84834,
+Bos taurus,\bbovine (?:serum|gelatine?|kidney)\b|\bcalf creek\b,,,culture medium or a place
+Panthera leo,\bsea lions?\b,Otariidae,9702,
+Panthera leo,\blion-?tailed macaques?\b,Macaca silenus,54601,
+Panthera leo,\bmountain lions?\b,Puma concolor,9696,
+Panthera leo,\bblack lion tamarins?\b,Leontopithecus chrysopygus,58710,
+Panthera tigris,\btiger (?:shrimps?|prawns?)\b,Penaeus monodon,6687,
+Rattus norvegicus,\bkangaroo rats?\b,Dipodomys,10016,
+Rattus norvegicus,\bcotton rats?\b,Sigmodon,42414,
+Rattus norvegicus,\bdesert wood ?rats?\b,Neotoma lepida,56216,
+Rattus norvegicus,\brat poison\b,,,
+Mus musculus,\bdeer mouse or kangaroo rat\b,Rodentia,9989,
+Mus musculus,\bwood mouse\b,Apodemus sylvaticus,10129,
+Rhinocerotidae,\brhinoceros beetles?\b,Trypoxylus dichotomus,273928,
+Elephantidae,\belephant seals?\b,Mirounga,9714,
+Elephantidae,\belephant ginger\b,Zingiber officinale,94328,
+Testudines,\bturtle ?-?doves?\b,Streptopelia,36242,
+Columba livia,\bpigeon hawks?\b,Falco columbarius,8953,
+Columba livia,\bcrown(?:ed)? pigeons?\b,Goura,115653,
+Columba livia,\bwood ?pigeons?\b,Columba palumbus,8934,
+Sus scrofa,\bguinea ?-?(?:pigs?|swine)\b,Cavia porcellus,10141,
+Sus scrofa,\bfl(?:y|ies) on (?:a )?pig farms?\b,Diptera,7147,
+Sus scrofa,^(?:pig|porcine|swine) feeds?$,,,
+Gallus gallus,\bfl(?:y|ies) on (?:a )?chicken farms?\b,Diptera,7147,
+Gallus gallus,^laying hen feeds?$,,,
+Gallus gallus,\bchicken peas?\b,Cicer arietinum,3827,
+Aves,\bpoultry fl(?:y|ies)\b,Diptera,7147,
+Metazoa,^animal feeds?$|\bnon-?animal\b,,,
+Anura,\bfrog skin melons?\b,Cucumis melo,3656,
+Lilium,\bwater lil(?:y|ies)\b,Nymphaeaceae,4410,
+Pinus,\bpine beetles?\b,Dendroctonus ponderosae,77166,
+Pinus,\bcigarettes?\b,,,
+Venerida,\bark clams?\b,Arcidae,6553,
+Venerida,\bplastic clam ?shells?\b,,,a box
+Anguilliformes,\b(?:swamp|finless) eels?\b,Monopterus albus,43700,
+Anguilliformes,\bspiny eels?\b,Mastacembelidae,94233,
+Cyprinus carpio,\bsilver carps?\b,Hypophthalmichthys molitrix,13095,
+Cyprinus carpio,\bbig ?-?head carps?\b,Hypophthalmichthys nobilis,7965,
+Tilapia,"\bred (?:hybrid )?tilapias?\b|\btilapia,? \(?oreochromis\b",Oreochromis,8139,
+Capra hircus,^wild goats?$,Capra aegagrus,9923,
+Nelumbo nucifera,\blotus (?:corniculatus|japonicus|pedunculatus)\b,Lotus,3867,
+Equus caballus,\bloligo forbesii\b,Loligo forbesii,6618,
+Equus caballus,\bhorse ?-?chestnuts?\b,Aesculus,43363,
+Oryza sativa,\brice leaf ?-?hoppers?\b,Cicadellidae,30102,
+Oryza sativa,^rice field soil$,,,
+Zea mays,\bcorn snakes?\b,Pantherophis guttatus,94885,
+Culicidae,\bnon-? ?mosquito diptera\b,Diptera,7147,
+Laridae,\bgull lake\b,,,a lake
+Phoenix,"\bphoenix,? arizona\b|\bphoenix spacecraft\b",,,a city and a space probe
+Turdidae,\bnoranda\b,,,a mine
+Bacillus,\bbacillus thuringiensis\b,,,"the bacterium, not the stick insect"
+Rosa,\brose pool\b|\bpurple pool\b|\bmine drainage\b,,,a pool in a mine
+Rosa,\blol+[ao] ros+a\b,Lactuca sativa,4236,
+Quercus,\boak (?:leaf )?lettuce\b,Lactuca sativa,4236,
+Citrus x limon,\blemon balm\b,Melissa officinalis,39338,
+Citrus x limon,\blemon myrtle\b,Backhousia citriodora,39976,
+Solanum lycopersicum,\bhusk tomato\w*\b|\btomatillos?\b,Physalis,24663,
+Capsicum,\bsichuan pepper\b,Zanthoxylum,67937,
+Lathyrus oleraceus,\bbutterfly peas?\b,Clitoria ternatea,43366,
+Lathyrus oleraceus,\beyed peas?\b,Vigna unguiculata,3917,
+Perca,\bwooden perch\b,,,
+Juglans regia,\bwalnut creek\b,,,a town
+Coffea,\bcoffee (?:machines?|cups?|makers?)\b,,,
+Gossypium,\bcotton (?:tampons?|string|booties?|containers?|mills?)\b,,,
+Castanea,\bwater chestnuts?\b,Trapa natans,22666,
+Brachyura,\bking crabs?\b,Lithodidae,6739,
+Panda,\bpandas?\b,Ailuropoda melanoleuca,9646,"the animal, not the African tree"
+Camellia sinensis,\bchamomile\b|\bmanzanilla\b,Matricaria chamomilla,98504,
+Camellia sinensis,\bpeppermint\b,Mentha x piperita,34256,
+Camellia sinensis,\bturmeric\b,Curcuma longa,136217,
+Camellia sinensis,\bartichoke\b,Cynara cardunculus,4265,
+Camellia sinensis,\bsenna\b,Senna,53922,
+Camellia sinensis,\bcerr?ass?ee?\b,Momordica charantia,3673,
+Camellia sinensis,\bsoursop\b,Annona muricata,13337,
+Camellia sinensis,\btila tea\b,Tilia,64580,
+Camellia sinensis,\bcuachalalate\b,Amphipterygium adstringens,124857,
+Camellia sinensis,\bcompost tea\b|\btea sausages?\b|\bgingermint\b|\bbarley tea\b,,,
+Viridiplantae,"\b(?:beef|pork|gas) plants?\b|\bconcrete, tree\b",,,a factory
+Viridiplantae,\bavocados?\b,Persea americana,3435,
+Viridiplantae,\b(?:cantaloupe|honeydew|hami) melons?\b,Cucumis melo,3656,
+Herbal medicine,.,,,no plant is named
+Cardinal,.,Cardinalis cardinalis,98964,"the bird, not the butterfly Argynnis pandora"
+Yarrow,.,Achillea millefolium,13329,"the plant, not the fish Hoplerythrinus"
+Peacock,.,Pavo,9048,"the bird, not the butterfly Nymphalis io"
+Solitary wasp,.,Hymenoptera,7399,
+Flamingo,.,Phoenicopteridae,9215,
+Cormorant,.,Phalacrocoracidae,9206,
+Pomfret,.,Actinopterygii,7898,
+Pipefish,.,Syngnathidae,72045,
+Snakehead,.,Channa,33789,
+Black bass,.,Micropterus,27705,
+,^giant freshwater prawns?\b|\bfreshwater prawns? \(macrobrachium rosenbergii\),Macrobrachium rosenbergii,79674,
+,^field voles?$,Microtus agrestis,29092,
+,^microtus arvalis field vole$,Microtus arvalis,47230,
+,^anastrepha ludens\b,Anastrepha ludens,28586,
+,^(?:marine )?red algae$,Rhodophyta,2763,
+,^(?:marine )?brown algae$,Phaeophyceae,2870,
+Colocasia,.,Colocasia,4459,"taro, not the moth of the same name"
+Nemesia,.,Nemesia,90650,"the garden plant, not the spider"
+Digitaria,.,Digitaria,66017,"crabgrass, not the bivalve"
+Olea,.,Olea,4145,"olive, not the snail"
+Dracaena,.,Dracaena,39502,"the plant, not the lizard"
+Diplotaxis,.,Diplotaxis,3731,"wall rocket, not the beetle"
+Kali,.,Salsola,151233,"saltwort, not the fish"
+Rhizophagus sp.,.,Rhizophagus,1129544,"the root fungus, not the beetle"
+Viridiplantae,\bprocessin plant\b|\bmeat plant\b|\bgas plant\b,,,a factory

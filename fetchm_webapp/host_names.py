@@ -69,12 +69,23 @@ def _names() -> dict[str, Name]:
 @functools.lru_cache(maxsize=1)
 def _labels() -> dict[tuple[str, str], tuple[str, str]]:
     with (_FOLDER / "host_label_names.csv").open(encoding="utf-8", newline="") as handle:
-        return {(row["label"], row["label_taxid"]): (row["name"], row["taxid"]) for row in csv.DictReader(handle)}
+        return {(row["label"].lower(), row["label_taxid"]): (row["name"], row["taxid"]) for row in csv.DictReader(handle)}
+
+
+@functools.lru_cache(maxsize=1)
+def _word_corrections() -> dict[str, tuple[tuple[re.Pattern[str], str, str], ...]]:
+    """"Prairie dog" is no dog and "sea lion" no lion. For each label, the words that mean another creature or none at all."""
+    found: dict[str, list[tuple[re.Pattern[str], str, str]]] = {}
+    with (_FOLDER / "host_word_corrections.csv").open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            found.setdefault(row["label"].lower(), []).append((re.compile(row["pattern"], re.I), row["name"], row["taxid"]))
+    return {label: tuple(rules) for label, rules in found.items()}
 
 
 def host_name_taxids() -> list[str]:
     """Taxonomy numbers whose lineage is read once, together with the dictionary's own."""
-    return sorted({name.taxid for name in _names().values()} | {taxid for _, taxid in _labels().values()})
+    corrected = {taxid for rules in _word_corrections().values() for _, _, taxid in rules if taxid}
+    return sorted({name.taxid for name in _names().values()} | {taxid for _, taxid in _labels().values()} | corrected)
 
 
 @functools.lru_cache(maxsize=50_000)
@@ -151,10 +162,50 @@ def exact_host(row: Mapping[str, Any], host: Mapping[str, Any], source: Any) -> 
     return host, source
 
 
+# Food for infants and the rooms of a patient are not the infant and not the patient.
+_INFANT_FOOD = re.compile(r"\b(?:infants?|bab(?:y|ies))\b.*\b(?:cereals?|oatmeal|foods?|formulas?)\b|\b(?:cereals?|oatmeal|multi-?grain|milk-based)\b.*\b(?:infants?|bab(?:y|ies))\b", re.I)
+PATIENT_PLACE = re.compile(
+    r"\bpatients?(?:'s|s')? (?:bed(?: ?(?:side|rails?|zone|dings?|room))?|areas?|spaces?|environments?|toilets?|bath ?rooms?|rooms?|cages?|lockers?|zones?|unit|files?|tables?|sinks?)\b|\b(?:sinks?|surfaces?|toilets?|floors?) (?:in|of|from|near) (?:the |a )?patients?\b", re.I)
+_FROM_THE_BODY = re.compile(
+    r"\b(?:f(?:a)?eces|f(?:a)?ecal|stools?|sputum|blood|urine|pus|wounds?|skin|rectal|nasal|oral|throat|saliva|swabs? of (?:the )?patients?|isolated from (?:a |the )?patients?|aspirat\w*|tissues?|vagin\w*|gut|infect\w*|diarrh\w*|colonized)\b", re.I)
+
+
+# The submitter chose the form for human samples, and then described farm soil, a kitchen or a food.
+_FORM_FOR_PEOPLE_USED_FOR_A_PLACE = re.compile(r"^(?:environment|food|food source) \||\| (?:environment|staff living area) - |\bhospital wastewater\b", re.I)
+
+
+def corrected_host(row: Mapping[str, Any], host: Mapping[str, Any], source: Any) -> dict[str, Any]:
+    """The creature the whole phrase names, where one word of it had been taken for another creature."""
+    host, text = dict(host), str(source or row.get("Host") or "").replace("_", " ").strip()
+    label, method = str(host.get("Host_SD") or ""), str(host.get("Host_SD_Method") or "")
+    nobody = {**host, "Host_SD": "", "Host_TaxID": "", "Host_SD_Method": "missing", "Host_SD_Confidence": "none", "Host_Review_Status": "missing"}
+    if label == "Homo sapiens" and method == "submitted_package" and _FORM_FOR_PEOPLE_USED_FOR_A_PLACE.search(f"{row.get('Environment (Broad Scale)') or ''} | {row.get('Environment (Local Scale)') or ''} | {row.get('Environment Medium') or ''}"):
+        return nobody
+    if not text:
+        return host
+    if label == "Homo sapiens" and method.startswith("context_") and not _FROM_THE_BODY.search(text) and (_INFANT_FOOD.search(text) or PATIENT_PLACE.search(text)):
+        return nobody
+    known = bool(host.get("Host_TaxID"))
+    if not known and not str(row.get("Host") or "").strip():
+        return host
+    for pattern, name, taxid in _word_corrections().get(label.lower() if known else "", ()):
+        if pattern.search(text if known else str(row.get("Host")).replace("_", " ").strip()):
+            if not taxid:
+                return nobody
+            if (name, taxid) == (label, str(host.get("Host_TaxID"))):
+                return host
+            confidence = "medium" if method.startswith("context_") else "high"
+            return {**host, "Host_SD": name, "Host_TaxID": taxid, "Host_SD_Method": "context_word_in_context" if method.startswith("context_") else "word_in_context", "Host_SD_Confidence": confidence, "Host_Review_Status": "accepted"}
+    if label == "Nelumbo nucifera" and text.lower() == "lotus" and re.match(r"(?:Meso|Brady)?rhizobium\b", str(row.get("Organism Name") or ""), re.I):
+        # Root nodule bacteria live on the bird's-foot trefoils (Lotus), not on the water plant.
+        return {**host, "Host_SD": "Lotus", "Host_TaxID": "3867", "Host_SD_Method": "word_in_context"}
+    return host
+
+
 def scientific_label(host: Mapping[str, Any]) -> dict[str, Any]:
     """"Giant panda" and "Ailuropoda melanoleuca" are one host, so they get one label."""
     host = dict(host)
-    if name := _labels().get((str(host.get("Host_SD") or ""), str(host.get("Host_TaxID") or ""))):
+    if name := _labels().get((str(host.get("Host_SD") or "").lower(), str(host.get("Host_TaxID") or ""))):
         host["Host_SD"], host["Host_TaxID"] = name
     if not host.get("Host_TaxID"):
         # "Hospital surface" or "Tool" stays readable in Host; a label always has a taxonomy number.

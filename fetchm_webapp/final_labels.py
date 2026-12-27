@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
-from everyday_words import METHOD as IN_CONTEXT, corrected_label
+from everyday_words import FEED_MEAL, METHOD as IN_CONTEXT, MIXED_DISH, SEAFOOD_NAME, corrected_label
 from food_material import FOOD_LABELS, MEAT_LABELS, food_material
 from sample_material import ALL_MATERIALS, ENVIRONMENT, FOOD, GENERIC, HOST, MATERIAL_KIND, first_material, material, words
 from source_category import BROAD_BY_LABEL, CATEGORY_BY_LABEL
@@ -92,9 +92,94 @@ def _refine(label: str, row: Mapping[str, Any]) -> str:
 _SPECIMEN_LIST = re.compile(r"\b(?:sputum|bile|blood|urine|pus|csf|stool|wound|lavage|swab)\b")
 
 
+_CSF = r"(?:csf|cerebrospinal fluid)"
+_BLOOD_AND_CSF = re.compile(rf"(?:human )?(?:blood(?: culture)?\W*(?:(?:or|and) )?{_CSF}|{_CSF}\W*(?:(?:or|and) )?blood(?: culture)?)")
+_AIRWAY = re.compile(r"\b(?:sputum|oropharynx|throat swabs?|deep throat|bronchoalveolar lavage|bal|balf|endotracheal|tracheal)\b")
+
+
+def _one_of_several(source: str) -> str:
+    """"Blood or CSF" does not say which of the two this genome came from."""
+    if _BLOOD_AND_CSF.fullmatch(source):
+        return "sterile site specimen"
+    airway = len(set(_AIRWAY.findall(source)))
+    if (airway >= 2 and " or " in f" {source} " or airway >= 3) and not re.search(r"\b(?:blood|bile|urine|stool|wound)\b", source):
+        return "respiratory specimen"
+    if re.search(r"\bf(?:a)?eces\b.*\bor\b.*\b(?:gingival|tissue|blood)\b", source):
+        return "clinical specimen (type not stated)"
+    return ""
+
+
+_NOT_A_PLANT_PART = re.compile(
+    r"\bthorax\b|\btarsal\b|^annelid\b|^nematode community$|\broot knot nematode\b|\bo?esophageal bulbs?\b|\bbark beetle\b|\bgrass grub\b|\bstem borer\b|\b(?:oyster|geoduck|clam) seed\b|^kernels$|\bseedling collecting plate\b|\bcanker of apostichopus\b")
+_SPICE = re.compile(r"\bmasala\b|\bspice (?:mix|mixture|rub)\b|\bspice mix for\b")
+_MEAT_WITH_SPICE = re.compile(r"\b(?:sausage|steak|cooked|processed|ground|packaged|pickle)\b")
+
+
+def _part_of_a_person(row: Mapping[str, Any], source: str) -> str:
+    """"Gall", "trunk" and "stem explant" of a patient are no parts of a plant."""
+    if re.fullmatch(r"gall(?: puncture)?", source):
+        return "bile"
+    if re.search(r"\bwound\b|\bburn", source):
+        return "wound/lesion specimen"
+    if "aorta" in source:
+        return "biopsy/tissue"
+    if not source and _value(row, "Isolation Site") == "trunk":
+        return "skin specimen"
+    return "gut content" if not source and "gut" in _value(row, "Submitted Metagenome Source") else ""
+
+
 def sample_type(row: Mapping[str, Any]) -> tuple[str, str]:
     label, method = _sample_type(row)
     source = _value(row, "Isolation Source")
+    category = row.get("Source_Category_SD")
+    if label.startswith("plant ") and category == "Human":
+        part = _part_of_a_person(row, source)
+        return part, "sample_material" if part else "missing"
+    if label.startswith("plant ") and category == "Animal" and _NOT_A_PLANT_PART.search(source):
+        return "", "missing"
+    if label == "microbial mat" and re.search(r"\bfloor mat\b|^swab/mat$|\bdrain under\b", source):
+        return "environmental surface/swab", "sample_material"
+    if label == "pus/abscess material" and "stromatolite" in source:
+        return "microbial mat", "sample_material"
+    if label == "blood" and "bioreactor" in source:
+        return "bioreactor content", "sample_material"
+    if label == "sponge tissue" and (row.get("Host_Phylum") == "Chordata" or re.search(r"\bsponge (?:walk ?in cooler|location not available)\b", source)):
+        return "environmental surface/swab", "sample_material"  # A sampling sponge.
+    if label in {"eye specimen", "saliva"} and re.search(r"\beye ?shadow\b|\beye drops?\b|\bchlorhexidine\b", source):
+        return "", "missing"
+    if label == "gut content" and category not in HOST_GROUPS and re.search(r"\bcrops?\b", source) and not re.search(r"\bguts?\b|\bintestin", source):
+        return ("animal feed", "food_commodity") if "feed" in source.split() else ("", "missing")
+    if label == "poultry litter/bedding" and category == "Natural environment" and re.search(r"\bdark earths? litter\b|^soil, litter$", source):
+        return "plant litter", "sample_material"
+    if label == "plant stem" and re.search(r"\bbranch of\b.*\briver\b", source):
+        return "river/stream water", "sample_material"
+    if category == "Food" and _SPICE.search(source) and not _MEAT_WITH_SPICE.search(source):
+        return "spice/seasoning", "food_commodity"
+    if row.get("Source_Category_SD") in HOST_GROUPS:
+        if several := _one_of_several(source):
+            return several, "sample_material"
+        if re.search(r"\bfloor of (?:the )?mouth\b", source):
+            return "oral specimen", "sample_material"
+        if label == "environmental surface/swab" and "pelvic floor" in source:
+            return "", "missing"
+    if label == "coral tissue" and row.get("Isolation_Source_SD") == "marine/coastal environment":
+        if re.search(r"\bmarine shallow water sand\b|\bsandy sediment\b", source):
+            return "marine sediment", "sample_material"
+        if "aquarium" in source:
+            return ("plastic/microplastic" if "microplastic" in source else "aquaculture/pond water" if source.startswith("non filtered water") or "water from the water column" in source else ""), "sample_material"
+    if row.get("Isolation_Source_SD") == "animal feed" and FEED_MEAL.search(source):
+        return "pet food/treat" if re.search(r"\b(?:dogs?|cats?|pets?) food\b|\bkibble\b", source) else "animal feed", "food_commodity"
+    if row.get("Source_Category_SD") == "Food":
+        if MIXED_DISH.search(source) or (label == "leafy greens (other)" and re.search(r"\bsalad\b", source) and ("chicken" in source or SEAFOOD_NAME.search(source))):
+            return "ready-to-eat/mixed food", "food_commodity"
+        if label == "fermented vegetable/kimchi" and SEAFOOD_NAME.search(source) and "kimchi" not in source:
+            return "smoked fish/fish product", "food_commodity"
+    if label == "plant tissue" and source.startswith("olavius"):
+        return "", "missing"
+    if label in {"seawater", "water"} and re.fullmatch(r"(?:coastal|marine) sediments?", source):
+        return "marine sediment", "sample_material"
+    if label == "milk" and "plastic" in source.split():
+        return "plastic/microplastic" if "microplastic" in source else "environmental surface/swab", "sample_material"
     if row.get("Source_Category_SD") in HOST_GROUPS and source.count(",") >= 2 and len(set(_SPECIMEN_LIST.findall(source))) >= 3:
         # A list of everything a study collected does not say which one this was.
         return "clinical specimen (type not stated)", "sample_material"

@@ -64,7 +64,7 @@ from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
 from place_from_coordinates import place_from_coordinates
-from host_names import exact_host, host_name_taxids, scientific_label
+from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
 from submitted_evidence import evidence_method, host_from_evidence, scientific_host, use_informative_text
@@ -87,7 +87,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-country-from-coordinates-v7"
+APP_VERSION = "2026.12-words-reread-v7.1"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -2308,7 +2308,7 @@ def normalize_managed_metadata_row(
             }
             host_source_value = evidence
     host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
-    host_standardization = scientific_label(host_standardization)
+    host_standardization = scientific_label(corrected_host(normalized, host_standardization, host_source_value))
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
         normalized[column] = host_standardization[column]
@@ -6729,23 +6729,32 @@ def extract_year_from_collection_text(value: Any, require_context: bool = True) 
     return None
 
 
+def impossible_collection_year(row: Mapping[str, Any], year: Any) -> bool:
+    """A sample taken after its genome was published, or "1900-01-01", which stands for an empty date."""
+    submitted = str(row.get("Submitted Collection Date") or "").strip()
+    released = str(row.get("Assembly Release Date") or "")[:4]
+    year = str(year)[:4]
+    return submitted in {"1900-01-01", "1900-01-01T00:00:00Z", "01/01/1900"} and year == "1900" or (released.isdigit() and year.isdigit() and int(year) > int(released))
+
+
 def recover_collection_date(row: Mapping[str, Any]) -> tuple[str, str, str, str] | None:
     existing_status = str(row.get("Collection_Date_Recovery_Status") or "").strip()
     existing_year = standardize_collection_year_value(row.get("Collection Date"))
-    if existing_status in {"reviewed_secondary", "rule_secondary"} and existing_year:
+    if existing_status in {"reviewed_secondary", "rule_secondary"} and existing_year and not impossible_collection_year(row, existing_year):
         source = str(row.get("Collection_Date_Source") or "Collection Date").strip()
         evidence = str(row.get("Collection_Date_Evidence") or row.get("Collection Date") or "").strip()
         return existing_year, source, evidence[:180], existing_status
     for column in COLLECTION_DATE_PRIMARY_COLUMNS:
         parsed = standardize_collection_year_value(row.get(column))
-        if parsed:
+        if parsed and not impossible_collection_year(row, parsed):
             value = "" if row.get(column) is None else str(row.get(column)).strip()
             return parsed, column, value[:180], "trusted_primary"
     for column in COLLECTION_DATE_SECONDARY_TEXT_COLUMNS:
         recovered = extract_year_from_collection_text(row.get(column), require_context=True)
         if recovered:
             year, evidence, status = recovered
-            return year, column, evidence, status
+            if not impossible_collection_year(row, year):
+                return year, column, evidence, status
     return None
 
 
@@ -6761,7 +6770,8 @@ def harmonize_collection_date_metadata(row: dict[str, Any]) -> dict[str, Any]:
         return normalized
 
     current = normalized.get("Collection Date")
-    normalized["Collection Date"] = "absent" if metadata_value_is_missing(current) else "unknown"
+    refused = standardize_collection_year_value(normalized.get("Submitted Collection Date"))
+    normalized["Collection Date"] = "absent" if metadata_value_is_missing(current) and not refused else "unknown"
     normalized["Collection_Date_Source"] = ""
     normalized["Collection_Date_Evidence"] = ""
     normalized["Collection_Date_Recovery_Status"] = normalized["Collection Date"]
@@ -6878,6 +6888,11 @@ def secondary_geo_country_context_blocked(country: str, text: str, match: re.Mat
         return True
     if country == "Guinea" and re.search(r"\bguinea[-\s]?(?:pig|fowl)\b", phrase):
         return True
+    if country == "Turkey" and re.search(r"\bfood\s*:|\b(?:deli|minced|raw|dead|sick|diseased)\s+(?:\w+\s+)?turkeys?\b|\bturkeys?,?\s+(?:ham|cheese|with)\b", phrase, re.I):
+        return True
+    if country == "Georgia":
+        # In a description, Georgia is as often the American state.
+        return True
     if country == "Norway" and re.search(r"\bnorway\s+rat\b", phrase):
         return True
     if country == "Niger" and re.search(r"\b(?:a\.|aspergillus|cordylus)\s+niger\b|\bniger\s+(?:mycelia|strain|isolate|culture|spore|hyphae)\b", phrase):
@@ -6891,6 +6906,12 @@ def secondary_geo_country_context_blocked(country: str, text: str, match: re.Mat
     return False
 
 
+SEAS_NAMED_AFTER_A_COUNTRY = (
+    (re.compile(r"\b(?:south|east) china sea\b|\bsea of japan\b|\bphilippine sea\b", re.I), "Pacific Ocean"),
+    (re.compile(r"\bgulf of mexico\b", re.I), "Atlantic Ocean"),
+)
+
+
 def recover_country_from_secondary_text(text: Any) -> tuple[str, str, str] | None:
     value = "" if text is None else str(text).strip()
     if metadata_value_is_missing(value) or secondary_geo_text_blocked(value):
@@ -6899,6 +6920,11 @@ def recover_country_from_secondary_text(text: Any) -> tuple[str, str, str] | Non
     reviewed_country = reviewed_secondary_geo_country(value)
     if reviewed_country:
         return reviewed_country, value, "reviewed_secondary"
+
+    for pattern, ocean in SEAS_NAMED_AFTER_A_COUNTRY:
+        # "South China Sea" is not China and "Gulf of Mexico" not Mexico.
+        if pattern.search(value):
+            return ocean, value, "rule_secondary"
 
     direct = normalize_country_candidate(value)
     if direct:

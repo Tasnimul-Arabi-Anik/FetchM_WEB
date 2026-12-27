@@ -48,7 +48,7 @@ class WordsInContext(unittest.TestCase):
 
     def test_nothing_else_moves(self):
         for text, label, host in (
-            ("ground turkey", "turkey meat/product", ""), ("ground beef", "beef/meat product", ""), ("mud carp fish fillet", "meat product", ""), ("ice cream", "dairy food", ""), ("potato tuber", PRODUCE, "Solanum tuberosum"),
+            ("ground turkey", "turkey meat/product", ""), ("ground beef", "beef/meat product", ""), ("mud carp fish fillet", "seafood/aquatic food product", ""), ("ice cream", "dairy food", ""), ("potato tuber", PRODUCE, "Solanum tuberosum"),
             ("lettuce leaf", PRODUCE, ""), ("frozen banana leaves", PRODUCE, ""), ("raw diseased fish fillet", "seafood/aquatic food product", ""), ("root and rhizosphere soil", SOIL, ""), ("leaf litter", SOIL, ""), ("near roots", SOIL, ""),
             ("polymetallic nodule province sediments", MARINE, ""), ("synovial fluid", COMBINED, ""), ("wound fluid", "human clinical material", "Homo sapiens"), ("feces from toilet floor", "human material (clinical status not stated)", "Homo sapiens"),
             ("palm", "human non-clinical material", "Homo sapiens"), ("human feces in bioreactor", "human material (clinical status not stated)", "Homo sapiens"), ("lung nodule", "animal-associated material", "Bos taurus"),

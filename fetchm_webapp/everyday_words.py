@@ -13,8 +13,9 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping
 
+from host_names import PATIENT_PLACE
 from source_category import (
-    AGRICULTURAL, AIR, ANIMAL, ANIMAL_CLINICAL, ANIMAL_OR_FOOD, BUILT, CATEGORY_BY_LABEL, COMBINED, ENGINEERED, ENVIRONMENT, FOOD_PROCESSING, FRESH, GEOLOGIC, MARINE, OTHER_HOST, PLANT, PLANT_OR_FOOD, SOIL,
+    AGRICULTURAL, AIR, ANIMAL, ANIMAL_CLINICAL, ANIMAL_OR_FOOD, BUILT, CATEGORY_BY_LABEL, COMBINED, ENGINEERED, ENVIRONMENT, FOOD_PROCESSING, FRESH, GEOLOGIC, LABORATORY, MARINE, OTHER_HOST, PLANT, PLANT_OR_FOOD, SOIL,
     WASTE, WATER, _MARINE_TEXT, _MINERAL_NODULE, _SOLD_AS_FOOD, _text, host_kind, human_status,
 )
 from submitted_record import is_missing
@@ -92,6 +93,183 @@ _ANIMAL_WORD = _rx(r"\b(?:clams?|fish|geoduck|insects?|thrips|larvae|fl(?:y|ies)
 _NEVER_MEAT = {"Annelida", "Porifera", "Nematoda", "Platyhelminthes", "Tardigrada"}
 
 
+# Found by reading every submitted source against its label (December 2026, version 7.1).
+SEAFOOD = "seafood/aquatic food product"
+PRODUCE = "plant/produce food product"
+FOOD = "food/food product"
+_ROOM_OF_PATIENT = _rx(
+    r"^(?:bed controls?|chair|transport chair|sock aid|bed)(?: ?, facility \d+)?$|^(?:vital sign monitor|infusion pump)\b|\bstethoscopes?\b|^hcw-(?:before|after|mid)[\w-]*-(?:gown|clothes|sleeves|paper memo|cisco phone|left glove|right glove|left ring)\b|"
+    r"^bed ?side (?:left|right) button$|^(?:wash glove|glove holder|bed sheets|dressing trolley)$|^bed linen(?:-\d+)?$|^\d+ bed (?:bar|(?:left|right) side rail)$|^bed end handrail$|^patient, bed lateral barrier$|"
+    r"^(?:over ?bed|bed ?side|treatment|patient) tables?\b|^ventilator knobs?$|^keyboards?(?:/mouse)?$|\b(?:cell|mobile) phones?\b|\bpatients?(?:'s|s')? (?:bed zone|areas?|spaces?|environments?|locker)\b|"
+    r"^high-touch surfaces?\b|^environment(?:al)? surfaces?$|\bmedicine ward surface\b")
+_HOUSEHOLD = _rx(r"^household surfaces?$")
+_NOT_A_ROOM = _rx(r"\b(?:swabs? of (?:the )?(?:skin|nose|throat)|sputum|blood|urine|f(?:a)?eces|stools?|aspirates?)\b")
+_FOOD_PLACE = _rx(
+    r"\bfood (?:industry|producing) environment\b|\bfood[- ]transport container\b|\bprocessing environment\b|\bfood est\w*shment\b|\bconveyor\b|\bslicing machine\b|\bcontact surfaces?\b|\bproofer\b|\bstorage racks?\b|"
+    r"\b(?:floors?|floor drains?|drains?|floor mat|door (?:frame|gasket))\b.*\b(?:kitchen|prep\w*|cooler|freezer|zone|room|area|chain|curtains?|meat|deli|bakery|produce|dairy)\b|"
+    r"\b(?:kitchen|prep\w*|cooler|freezer|processing chain|produce department|deli|bakery)\b.*\b(?:floors?|drains?|door|tables?|rack|walls?)\b|\bequipment filters\b|^(?:table, meat shop|equipment; .*|table for .*cutting|brewery facility table)$|^salad case\b")
+_FOOD_TOOL = _rx(r"\bgloves? from\b|\b(?:meat|cheese) slicers?\b|\bgrinder hand guard\b|\bsanitation box\b|\bcrates?\b|\b(?:butter|cream) machines?\b|\bfreezer machine\b|\bcutting board\b|\bcart wheel\b|\bemployee'?s?'? shoes\b|\bpackaging plastic\b")
+_FOOD_ITSELF = _rx(r"\btable (?:olives?|eggs?|shrimps?|grapes?|sauce|salt|beets?)\b|\bsweepings\b")
+_CROP_SOIL = _rx(r"\b(?:vegetables?|tomato(?:es)?|potato(?:es)?|lettuce|cabbage|onion|cucumber|pepper|corn|maize|rice|wheat|carrot|spinach|strawberry)(?: [\w-]+){0,2} soils?$")
+_TOILET_WATER = _rx(r"\btoilet(?:/hopper)? (?:bowl )?water\b")
+_FERMENTED_NAME = _rx(
+    r"\b(?:kombucha|kambusha|tempeh|dadih|growol|gatot|makgeolli|traditional sour milk|fermented (?:soy ?bean (?:paste|milk|food)|cassava|buffalo milk|rice drink|rice beverage))\b|\bfermented food from\b")
+_WATER_FISH = _rx(r"\bfreshwater products? of animal origin\b|\b(?:frozen|raw|whole|fresh)\b.*\b(?:fresh ?water|freshwater) (?:\w+ )?(?:\w*fish|goby)\b|\bfrozen raw (?:whole )?freshwater\b")
+_FRESHWATER_ANIMAL = _rx(r"\bfreshwater (?:dolphins?|sponges?|snails?|mussels?|crabs?|turtles?)\b")
+_SEWAGE_PLANT = _rx(r"\b(?:sewage|waste ?-?water)(?: \w+)? plants?\b|\bactivated sludge\b")
+_PLANT_NOT_FOOD = _rx(
+    r"\b(?:walnut|almond|peach|pear|apple|cherry|citrus|mango|olive|oak|pecan) trees?\b|\bcrazy roots?\b|\bbacterial canker\b|\bsoft-?rot symptoms?\b|\bnon-food plant material\b|\broots of (?:healthy )?\w+|\bbase of oak\b|\bapple cultivar\b|\bjack in the pulpit\b")
+_FRUIT_FLY = _rx(r"\bfruit fl(?:y|ies)\b")
+_WASTE_NOT_FOOD = _rx(r"\b(?:methanogenic|dairy|anaerobic|activated) sludge\b|\bwaste ?-?waters? of\b|\bfruit and vegetable compost\b|\bvegetable compost\b")
+
+
+_PRODUCT = _rx(r"\bchlorhexidine\b.*\brinse\b|\beye ?shadow\b|\beye drops?\b")
+FEED_MEAL = _rx(
+    r"\b(?:meat|bone|blood|feather|fish|menhaden|salmon|catfish|squid|chicken|poultry|poultry product|lamb|ovine|entrail|viscera|animal|by[- ]?product|cotton ?seed|soy(?:a?bean)?|peanut|canola|rapeseed) meal\b|\bmeal for (?:animal|dogs?|swine)\b")
+_MEAL_NOT_FEED = _rx(r"\b(?:prepared|rte|ready|cooked|hot dog|moth|mosquito|gut|fermented|processing plant|baby|sauce)\b")
+MIXED_DISH = _rx(r"(?<!cream )\bsandwich(?:es)?\b(?! (?:blend|prep|bread|meat|steaks?|slices?|cookies?|cream|spread|pickles?|thins?))|\bburritos?\b|\begg rolls?\b(?! wrappers?)|\b(?:cheese|egg|ranch) wrap\b")
+SEAFOOD_NAME = _rx(
+    r"\b(?:fish|salmon|tuna|carp|cod|trout|tilapia|shrimps?|prawns?|crab|squid|mackerel|catfish|pangasius|barramundi|herring|scallops?|octopus|mahi|snapper|swai|grouper|haddock|clams?|mussels?|oysters?|lobster|caviar|(?:pollock|pollack|capelin|smelt|herring|cod) roe)\b")
+_WITH_FISH_WORD = _rx(
+    r"\b(?:pet|dogs?|cat|feed|masala|spices?|seasoning|sauces?|gravy|roe deer|veal|chicken|pie|salami|human|potato|spinach|gimbap|kimchi|oyster mushrooms?|crab ?apples?|tofu|meal|chives|fermentation|cake|macaroni|taco|soup|pasta|noodles?|rice|vegetables?)\b")
+
+
+# The submitter named a human host, and these words say nothing about another place.
+_STILL_THE_PERSON = _rx(
+    r"^(?:(?:macconkey|selective)[ _]agar(?:[ _]medium)?|agar plate|coastal area|mucus material\b.*|digestive system|feeding tube biofilm|biofilm on the tongue\b.*|aorta root tissue|biological product\b.*|child living\b.*|food handler|(?:ca?ecal|drainage) effluent|"
+    r"infected worker\b.*|breast milk)$")
+
+
+def _read_again(row: Mapping[str, Any], raw: str, label: str, category: str, kind: str) -> str:
+    """Whole phrases that a single word had put in the wrong group."""
+    food, natural = category == "Food", category == _NATURAL
+    if kind == "human" and category != "Human" and _named_by_host(row) and _STILL_THE_PERSON.search(raw):
+        return human_status(row)
+    if category == "Plant" and kind == "animal" and (_named_by_host(row) or re.fullmatch(r"leaf ?hoppers?", raw)) and not re.search(r"\bplant material\b|\bseed lot\b|\bmoss\b", raw):
+        return ANIMAL_CLINICAL if _ILL.search(raw) else ANIMAL  # An insect caught on a flower.
+    if label == WASTE and kind == "animal" and _named_by_host(row) and raw in {"stool", "feces", "faeces"}:
+        return ANIMAL
+    if category == "Human" and re.search(r"^(?!participant (?!cell\b)|hcw hand).* ?, facility \d+$", raw) and not _PATIENT_MATERIAL.search(raw):
+        return HEALTHCARE  # Walkers, belts and mats of a care home.
+    if label in {ENVIRONMENT, ""} and re.search(r"^(?:smooth|colloform|pustular) stromatolite [a-d]$", raw):
+        return MARINE  # Hamelin Pool, Shark Bay.
+    if label == BUILT and re.fullmatch(r"(?:north|south) (?:pacific|atlantic)(?: ocean)?", raw):
+        return MARINE
+    if label == BUILT and raw == "freshwater stream":
+        return FRESH
+    if category == "Plant" and re.search(r"\bwaste management plant\b", raw):
+        return WASTE
+    if category == "Host type not stated" and re.search(r"\bsponge (?:walk ?in cooler|location not available)\b", raw):
+        return FOOD_PROCESSING if "cooler" in raw else ENVIRONMENT
+    if category == "Host type not stated" and _PRODUCT.search(raw):
+        return ENVIRONMENT  # A contaminated product, not the person who used it.
+    if food and re.search(r"\b(?:shellfish growing|shrimp farming) water\b", raw):
+        return AGRICULTURAL
+    if label == AGRICULTURAL and raw == "sweet whey":
+        return "dairy food"
+    if food and re.search(r"\bpaneer\b.*\bspice mixture\b|\bspice mixture\b.*\bcheese\b", raw):
+        return FOOD
+    if food and re.search(r"\bmoringa\b", raw) and label != PRODUCE:
+        return PRODUCE
+    if food and re.search(r"\bmeat (?:spice|flavou?r)\b|\bmeat spice\b|\bmasala (?:meat )?spice mixture\b|\bsnack seasoning\b", raw):
+        return FOOD
+    if food and FEED_MEAL.search(raw) and not _MEAL_NOT_FEED.search(raw):
+        return "animal feed"
+    if label == "animal feed" and re.search(r"\bafter a blood meal\b", raw):
+        return ANIMAL
+    if food and MIXED_DISH.search(raw) and not _FOOD_PLACE.search(raw) and not _FOOD_TOOL.search(raw):
+        return FOOD  # Bread, meat, cheese and egg together.
+    if food and label not in {SEAFOOD, FOOD_PROCESSING, FERMENTED} and SEAFOOD_NAME.search(raw) and not _WITH_FISH_WORD.search(raw):
+        return FOOD if re.search(r"\bsalads?\b", raw) else SEAFOOD
+    if food and re.search(r"^[\w .]*\bculture collection$", raw):
+        return LABORATORY
+    if food and kind == "animal" and _named_by_host(row) and re.search(r"\b(?:mastitis|pneumonia|lesions?|diseased)\b", raw) and not re.search(r"\bmilk\b", raw):
+        return ANIMAL_CLINICAL
+    if label == FOOD_PROCESSING and kind == "animal" and raw == "house sparrow":
+        return ANIMAL
+    if label == FOOD_PROCESSING and re.search(r"\bsurgical floor\b", raw):
+        return HEALTHCARE
+    if label == FOOD_PROCESSING and raw == "kitchen" and str(row.get("Host_SD") or "").startswith("Canis"):
+        return BUILT  # At home with the dog.
+    if label == FOOD_PROCESSING and re.search(r"\bkitchen waste\b", raw):
+        return WASTE
+    if label in {ENVIRONMENT, COMBINED, ""} and re.search(r"\bmanure\b", raw) and not re.search(r"\bdigest|\bbio ?reactor|\beffluent|\bbiogas|\bferment|\bslag\b|\bwaste ?water", raw):
+        return AGRICULTURAL
+    if food and re.search(r"\b(?:in|out)let water\b.*\bhatchery\b", raw):
+        return AGRICULTURAL
+    if natural and re.search(r"\bblack liquor\b", raw):
+        return WASTE
+    if natural and re.search(r"\bsediment fermented\b", raw):
+        return FERMENTED
+    if category in {"Human", "Host type not stated"} and _ROOM_OF_PATIENT.search(raw) and not _PATIENT_MATERIAL.search(raw) and not _NOT_A_ROOM.search(raw):
+        return HEALTHCARE
+    if category != "Human" and not food and kind in {"", "human"} and PATIENT_PLACE.search(raw) and not _PATIENT_MATERIAL.search(raw) and not _NOT_A_ROOM.search(raw):
+        return HEALTHCARE  # Also without the patient as host.
+    if category == "Human" and _HOUSEHOLD.search(raw):
+        return BUILT
+    if food and _CROP_SOIL.search(raw):
+        return SOIL
+    if food and _WASTE_NOT_FOOD.search(raw):
+        return WASTE
+    if food and re.search(r"\beffluent from .*\breactor\b", raw):
+        return ENGINEERED
+    if food and _FRUIT_FLY.search(raw):
+        return ANIMAL
+    if food and re.search(r"\bcoral reef sediment", raw):
+        return MARINE
+    if food and re.search(r"\bdiscarded beer can\b", raw):
+        return SOIL
+    if food and (_FOOD_PLACE.search(raw) or _FOOD_TOOL.search(raw)) and not _FOOD_ITSELF.search(raw):
+        return FOOD_PROCESSING
+    if (food or label == MARINE) and _PLANT_NOT_FOOD.search(raw) and kind in {"", "plant"} and not _SOLD_AS_FOOD.search(raw):
+        return PLANT
+    if natural and _TOILET_WATER.search(raw):
+        return BUILT
+    if (natural or category == "Plant") and _FERMENTED_NAME.search(raw):
+        return FERMENTED
+    if natural and _WATER_FISH.search(raw):
+        return SEAFOOD
+    if natural and re.search(r"\bwater chestnuts?\b", raw):
+        return PRODUCE
+    if natural and re.search(r"\bham water added\b", raw):
+        return "pork/meat product"
+    if natural and re.search(r"\b(?:dog|pet) (?:chews?|treats?)\b", raw):
+        return "food/food product"
+    if natural and _FRESHWATER_ANIMAL.search(raw) and kind == "animal":
+        return ANIMAL_CLINICAL if _ILL.search(raw) or "abscess" in raw else ANIMAL
+    if natural and raw in {"oyster", "shrimp"}:
+        return ANIMAL_OR_FOOD
+    if label == FOOD_PROCESSING and raw == "dam":
+        return FRESH  # A reservoir, as in "dam water".
+    if label == FOOD_PROCESSING and raw == "water":
+        return WATER
+    if label == FOOD_PROCESSING and _SEWAGE_PLANT.search(raw):
+        return WASTE
+    if label == HEALTHCARE and raw == "bedding" and kind == "animal":
+        return AGRICULTURAL
+    if label in {ANIMAL, ANIMAL_CLINICAL} and re.search(r"\bclean ?room surface\b", raw):
+        return BUILT
+    if label == ANIMAL and re.search(r"^mud from terrestrial\b", raw):
+        return GEOLOGIC
+    if category == "Plant" and re.search(r"\bcorn snakes?\b|\bstool swab\b", raw) and kind == "animal":
+        return ANIMAL
+    if category == "Plant" and re.search(r"\bbeef plant\b", raw):
+        return FOOD_PROCESSING
+    if category == "Plant" and re.search(r"\bbaking flour\b|\bpeanut butter\b", raw):
+        return PRODUCE
+    if label in {FOOD, ANIMAL, COMBINED, ""} and re.fullmatch(r"(?:pig|porcine|swine|cattle|hen|laying hen|animal) feeds?", raw):
+        return "animal feed"
+    if label in {"", ENVIRONMENT, COMBINED} and re.fullmatch(r"(?:infant (?:powder(?:ed)? )?formula|powder(?:ed)? infant formula(?: milk)?|infant powder formula)", raw):
+        return FOOD
+    if label == ENVIRONMENT and raw == "rape" and kind == "plant":
+        return PLANT  # The crop, also called rapeseed.
+    if label in {"", ENVIRONMENT, COMBINED} and re.fullmatch(r"brat dogs?", raw):
+        return "meat product"
+    if label in {PLANT_OR_FOOD, "", ENVIRONMENT} and re.search(r"\baircraft hangar\b|\bspacecraft\b", raw):
+        return BUILT
+    return ""
+
+
 def _named_by_host(row: Mapping[str, Any]) -> bool:
     return not is_missing(row.get("Host"))
 
@@ -148,6 +326,8 @@ def corrected_label(row: Mapping[str, Any]) -> str:
     engineered = category == "Wastewater and engineered"
     guessed_human = category == "Human" and not _named_by_host(row)
 
+    if again := _read_again(row, raw, label, category, kind):
+        return again
     if _INDUSTRIAL_FLUID.search(raw) and not engineered and kind != "human":
         return ENGINEERED
     if label == COMBINED and _OIL_FLUID.search(raw):

@@ -4,6 +4,18 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-27: `2026.12-words-reread-v7.1`
+
+Rule version `sha256:27c3778c2dc8d5c6`. The main labels of 8,819 of 3,832,506 genomes change; 763 of them only get one scientific name in place of an everyday one. No submitted text changes. Found by an AI reading of the submitted texts against their labels, not by an independent person.
+
+- **Hosts.** A sea lion is no lion, a prairie dog no dog, a "male Dolphin_J" no man. Soil beside a body, a patient's room or sink and infant cereal have no human host. The new list is `standardization/host_word_corrections.csv`.
+- **One name for one host.** "Carrot" and *Daucus carota* are one label.
+- **Sample types.** "Sputum or BAL" and "blood or CSF" no longer count as one of the two. A person has no plant tissue: human gut samples with "grass" as the environment are gut content. A pustular stromatolite is no pus, a sampling sponge no sea sponge, a food crop no crop of a bird.
+- **Places.** "Food industry environment" is a place, not food. Water, beds and tools of patients belong to the healthcare environment.
+- **Food.** Fish and crab are seafood, not meat or vegetables; a sandwich is mixed food, not cheese; fish meal and bone meal are animal feed.
+- **Countries and seas.** The South China Sea is not China, the Gulf of Mexico not Mexico, turkey meat not Turkey.
+- **Dates.** 109 dates are taken out: `1900-01-01`, which stands for an empty date, and dates later than the release of the genome.
+
 ## 2026-12-26, night: `2026.12-country-from-coordinates-v7`
 
 Rule version `sha256:de6ba902030853ce`. 71,276 of 3,832,506 genomes get a country or a sea. No other label changes.
