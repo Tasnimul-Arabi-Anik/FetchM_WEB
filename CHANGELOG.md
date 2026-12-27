@@ -4,6 +4,17 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-27: `2026.12-rare-words-v7.2`
+
+Rule version `sha256:4f20cf6cc0b02f08`. A label for the host, source group, isolation source or sample type changes for 56,301 of 3,832,506 genomes. Another 756,000 only get an empty field filled: the body site or the health of the host. No submitted text changes. Every rarely used description (123,907 of 124,336) was read against its labels by AI models, not by an independent person: `docs/RARE_WORDING_REVIEW.md` in the web app.
+
+- **Isolation source** (34,979 genomes) and **source group** (22,924). A farm, a slaughterhouse or a kitchen is a place, not an animal or food. Pet food is animal feed. Wetland soil is soil. Mutants and passaged strains are cultures. "Facility 3" with the site "nares" is a person. Many foods, plants, objects and places had no label.
+- **Sample type** (22,418). An ear, vaginal or nasal discharge is no wound discharge; an abscess swab is abscess material; a urinary catheter is a device; a "beef cow" is no beef. Misspelled, shortened and foreign names of specimens are read ("Bloed", "sptum", "trach asp").
+- **Host** (4,632). A "chicken farm" without a submitted host gives no host (3,242 emptied). Hosts written as "fish", "shrimp", "spinach" and a few more now have a name (1,390).
+- **Health state.** 92,202 genomes with a named illness and no word of carriage, screening or health count as "diseased". The method is `named_illness`.
+- **Body site.** 690,352 genomes without a submitted site get the one their sample comes from, for example feces: gastrointestinal tract, urine: urogenital tract. The method is `sample_type`, so these can be left out.
+- Single phrases that fit no rule are in `standardization/reviewed_descriptions.csv`, with the method `reviewed_description`.
+
 ## 2026-12-27: `2026.12-words-reread-v7.1`
 
 Rule version `sha256:27c3778c2dc8d5c6`. The main labels of 8,819 of 3,832,506 genomes change; 763 of them only get one scientific name in place of an everyday one. No submitted text changes. Found by an AI reading of the submitted texts against their labels, not by an independent person.

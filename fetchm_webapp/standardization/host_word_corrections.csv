@@ -121,3 +121,15 @@ Diplotaxis,.,Diplotaxis,3731,"wall rocket, not the beetle"
 Kali,.,Salsola,151233,"saltwort, not the fish"
 Rhizophagus sp.,.,Rhizophagus,1129544,"the root fungus, not the beetle"
 Viridiplantae,\bprocessin plant\b|\bmeat plant\b|\bgas plant\b,,,a factory
+,^(?:freshwater |marine |unknown )?fish(?:es)?(?: \(undetermined species\))?$,Actinopterygii,7898,as when "fish" is the isolation source
+,^(?:freshwater )?shrimps?$,Decapoda,6683,
+,^freshwater crabs?$,Brachyura,6752,
+,^spinach$,Spinacia oleracea,3562,
+,^papaya$,Carica papaya,3649,
+,^(?:fresh )?cantaloupe(?: delicious variety)?$,Cucumis melo,3656,
+,^strawberry$,Fragaria x ananassa,3747,
+,^(?:raw )?almonds?$,Prunus dulcis,3755,
+,^beef cattel$,Bos taurus,9913,misspelled
+,^breeding sow$,Sus scrofa,9823,
+,^dung beetles?$,Scarabaeidae,7055,
+,^dove \(unknown\)$,Columbidae,8930,

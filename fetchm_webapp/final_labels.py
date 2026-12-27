@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping
 
+import reviewed_labels
 from everyday_words import FEED_MEAL, METHOD as IN_CONTEXT, MIXED_DISH, SEAFOOD_NAME, corrected_label
 from food_material import FOOD_LABELS, MEAT_LABELS, food_material
 from sample_material import ALL_MATERIALS, ENVIRONMENT, FOOD, GENERIC, HOST, MATERIAL_KIND, first_material, material, words
@@ -473,6 +474,7 @@ def finish_labels(row: dict[str, Any], *, broad: Any) -> None:
         filled = fill_category(row, broad=broad)
         if not reread_in_context(row, broad=broad) and not filled:
             break
+    reviewed_labels.review(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group)
     if earlier_places and not str(row.get("Environment_Local_Scale_SD") or ""):
         _put(row, "Environment_Local_Scale_SD", earlier_places[0], "place_named_as_sample")
     for column, names in MERGED.items():

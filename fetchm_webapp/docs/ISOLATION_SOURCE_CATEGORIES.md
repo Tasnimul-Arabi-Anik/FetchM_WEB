@@ -28,7 +28,8 @@ Code: `source_category.py`. Tests: `tests/test_source_category.py`.
    because someone is ill (blood, urine, sputum, wound). The last one is not used for metagenomes. "Clinical" describes the sampled person or specimen. It does not
    prove that the genome's organism caused the illness.
 3. **Non-clinical needs evidence too:** healthy, asymptomatic, carriage, colonization, screening. Stool, rectal or nasopharyngeal samples without either are "not stated".
-4. **`pathogen.cl`** with a human host is clinical. It is the name of NCBI's "clinical or host-associated pathogen" package.
+4. **`pathogen.cl` written as the isolation source** with a human host is clinical. It is the name of NCBI's "clinical or host-associated pathogen" package.
+   The package itself, when it is only the form a submitter used, is no evidence: screening and food samples are submitted with it too.
 5. **When the source is blank, the submitted host gives the category**, and `Source_Category_SD_Method` is `host_only`. If the only text is "chicken" or
    "cucumber" and no host was submitted, it is "Animal or animal food (not stated)" or the plant version, because it may be food.
    A source text that only names the host, such as "human", gets the general label of that host group.

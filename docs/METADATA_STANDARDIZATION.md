@@ -100,6 +100,7 @@ Policy:
 - Soil, water, sediment, wastewater, seawater, air, biofilm, and related media go to environment medium.
 - Healthcare, food, agricultural, built-environment, and host-associated context go to isolation source.
 - Anatomical terms go to isolation site or host anatomical context.
+- When no site is named, the sample gives it: stool is from the gastrointestinal tract, urine from the urogenital tract (method `sample_type`). Blood, pus and swabs without a place stay empty.
 - Disease terms go to disease/health-state fields, not sample/source fields.
 - Broad fields are constrained to approved broad vocabulary values.
 
@@ -114,6 +115,7 @@ Policy:
 
 - Disease labels are standardized conservatively.
 - Healthy/asymptomatic/control labels become health-state values.
+- A named illness of a person, animal or plant gives `diseased` (method `named_illness`), unless the record speaks of carriage, screening or health.
 - Sample material is not inferred from disease names unless a true specimen is explicitly present.
 
 ## Rule Files

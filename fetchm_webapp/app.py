@@ -64,6 +64,7 @@ from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
 from place_from_coordinates import place_from_coordinates
+from reviewed_labels import no_host_in_words
 from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
@@ -87,7 +88,7 @@ from global_insights import (
     run_standardization_simulator,
 )
 
-APP_VERSION = "2026.12-words-reread-v7.1"
+APP_VERSION = "2026.12-rare-words-v7.2"
 APP_COMMIT = (os.environ.get("FETCHM_WEBAPP_GIT_COMMIT") or "unknown").strip() or "unknown"
 BASE_DIR = Path(__file__).resolve().parent
 PLOTLY_PACKAGE_DATA_DIR = Path(pio.__file__).resolve().parents[1] / "package_data"
@@ -2280,6 +2281,7 @@ def normalize_managed_metadata_row(
     normalized["Collection_Date_SD"], normalized["Collection_Date_Precision"] = full_date(
         normalized.get("Submitted Collection Date"), normalized.get("Collection Date")
     )
+    without_host = no_host_in_words(normalized)
     held = use_informative_text(normalized)
     submitted_host = host_source_value = normalized.get("Host")
     host_standardization = standardize_host_metadata(normalized.get("Host"))
@@ -2309,6 +2311,8 @@ def normalize_managed_metadata_row(
             host_source_value = evidence
     host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
     host_standardization = scientific_label(corrected_host(normalized, host_standardization, host_source_value))
+    if without_host(str(host_standardization.get("Host_SD_Method") or "")):
+        host_standardization = {**host_standardization, "Host_SD": "", "Host_TaxID": "", "Host_SD_Method": "missing", "Host_SD_Confidence": "none", "Host_Review_Status": "missing"}
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
         normalized[column] = host_standardization[column]
