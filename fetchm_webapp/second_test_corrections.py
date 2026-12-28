@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Mapping
 
-from source_category import FOOD_PROCESSING, GEOLOGIC, HUMAN_NOT_STATED, _text
+from source_category import ANIMAL, ANIMAL_CLINICAL, FOOD_PROCESSING, GEOLOGIC, HUMAN_NOT_STATED, MARINE, _text
 from submitted_record import is_missing
 
 _rx = lambda pattern: re.compile(pattern, re.I)
@@ -161,3 +161,41 @@ def correct(row: dict[str, Any], write: Callable[..., None], group_of: Callable[
         write("Isolation_Site_SD", "wound", METHOD)
     if (health := health_of(row)) is not None:
         write("Host_Health_State_SD", health, "negated_disease_corrected" if health else "missing")
+
+
+# --- choices made by the owner of FetchM on 28 December 2026 ----------------------------------------------------------------
+CHOICE = "agreed_definition"
+_SALT = _rx(r"\bsalterns?\b|\bbrines?\b|\bsalt ?pans?\b|\bsalt ponds?\b")
+_SEA = _rx(r"\b(?:marine|ocean\w*|seas?|seawater)\b")
+_NO_SEA = _rx(r"\b(?:permafrost|cryopegs?|boreholes?|mines?|oil|lakes?|terrestrial|subsurface)\b")
+_GUT_ILLNESS = {"gastroenteritis", "enteritis", "infectious disease"}
+_NO_SIGN_SAMPLES = {
+    "", "urine", "feces/stool", "gut sample (material not stated)", "cecal sample (material not stated)", "rectal/perianal swab", "rectal/perianal specimen", "cloacal swab", "nasal swab", "nasal specimen", "nasopharyngeal swab",
+    "throat/oropharyngeal swab", "throat/oropharyngeal specimen", "saliva", "milk", "skin specimen", "skin swab", "swab (site not stated)", "body fluid/aspirate (not specified)",
+}
+_SIGN = _rx(
+    r"\b(?:clinic\w*|veterin\w*|vet|diagnos\w*|necrops\w*|autops\w*|lesions?|ulcers?|wounds?|abscess\w*|pus|dead|death|died|mortality|patients?|cases?|abort\w*|ill|illness|sick\w*|diseas\w*|infect\w*|outbreaks?|symptom\w*|surgical|surgery|"
+    r"catheter\w*|cathet\w*|cysto\w*|puncture|drain\w*|discharge|biops\w*|hospital\w*|treat\w*|fetus|fetal|stillb\w*|mastiti\w*|diarrh\w*|scours?|pathogenic|inflam\w*|\w+itis|\w+emia|swollen|tumou?rs?)\b"
+)
+
+
+def agreed_choices(row: dict[str, Any], write: Callable[..., None]) -> None:
+    label = str(row.get("Isolation_Source_SD") or "")
+    disease = str(row.get("Host_Disease_SD") or "")
+    stated = _text(row, "Host Disease")
+    # "Salmonella gastroenteritis" is salmonellosis.
+    if disease in _GUT_ILLNESS and re.search(r"\bsalmonell\w*\b", stated) and not re.search(r"\bnon\b|\bnot\b|\be\.? ?coli\b|\bcolisep\w*|\bcarrier", stated) and str(row.get("Organism Name") or "").startswith("Salmonella"):
+        write("Host_Disease_SD", "salmonellosis", CHOICE)
+    # Salt ponds and brine pools are marine only where the sea is named.
+    places = _text(row, "Isolation Source", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium", "Submitted Metagenome Source", "Submitted Geographic Location")
+    if label == GEOLOGIC and _SALT.search(places) and _SEA.search(places) and not _NO_SEA.search(places):
+        write("Isolation_Source_SD", MARINE, CHOICE)
+    # The urine of an animal is clinical only where an illness, a clinic or a diagnosis is named.
+    if label == ANIMAL_CLINICAL and str(row.get("Source_Category_SD") or "") == "Animal" and disease in {"", "healthy/no disease reported"} and str(row.get("Host_Health_State_SD") or "") not in {"diseased", "symptomatic"}:
+        said = _text(
+            row, "Isolation Source", "Isolation Site", "Host", "Host Disease", "Host Health State", "Submitted Host Description", "Sample Type", "Submitted Animal Environment", "Submitted IFSAC Category", "Submitted Source Type",
+            "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium", "Submitted Ontology Term",
+        )
+        title = re.sub(r"pathogen: clinical or host-associated sample from|clinical or host-associated", " ", _text(row, "BioSample Title", "BioSample Description"))
+        if str(row.get("Sample_Type_SD") or "") in _NO_SIGN_SAMPLES and not _SIGN.search(re.sub(r"clinical or host-associated", " ", said)) and not _SIGN.search(title):
+            write("Isolation_Source_SD", ANIMAL, CHOICE)

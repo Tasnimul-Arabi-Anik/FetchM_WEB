@@ -308,3 +308,4 @@ def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, catego
         write("Host_Health_State_SD", health, TITLE if health != "diseased" else "named_illness")
     if status := _status(row):
         write("Isolation_Source_SD", status, TITLE)
+    second_test_corrections.agreed_choices(row, write)

@@ -4,6 +4,15 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Not released: `2026.12-agreed-choices-v7.5`
+
+Rule version `sha256:62f14ca064053f2f`. One label changes for 11,390 of 3,832,506 genomes. No submitted text changes. These are choices of definition, made by the owner of FetchM on 28 December 2026 before the human review (method `agreed_definition`).
+
+- **Host disease** (about 7,900 genomes). "Salmonella gastroenteritis" is `salmonellosis`, no longer `gastroenteritis`.
+- **Isolation source of animals** (3,246). Urine, feces, swabs and the like of an animal are `animal-associated material`. They stay `animal clinical material` where an illness, a wound, a clinic, a veterinary laboratory or a necropsy is named. Sample type, body site and host stay as they were.
+- **Isolation source of brine pools and salt ponds** (230). `marine/coastal environment` where the sea is named; elsewhere they stay `geothermal/geologic environment`.
+- An empty isolation source stays empty when the submitter gave none; the website counts it as "not given".
+
 ## 2026-12-28: `2026.12-two-readers-v7.4`
 
 Rule version `sha256:c32993fc922b4db2`. A label changes for 255,118 of 3,832,506 genomes. No submitted text changes, except that 5,622 collection dates were read again from NCBI's records. Found by two blind tests in which AI models labelled 14,500 genomes without seeing FetchM's labels, not by an independent person: `docs/BLIND_TEST_10000.md`, `docs/BLIND_TEST_4500.md`.
