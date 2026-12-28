@@ -4,7 +4,7 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Not released: `2026.12-two-readers-v7.4`
+## 2026-12-28: `2026.12-two-readers-v7.4`
 
 Rule version `sha256:c32993fc922b4db2`. A label changes for 255,118 of 3,832,506 genomes. No submitted text changes, except that 5,622 collection dates were read again from NCBI's records. Found by two blind tests in which AI models labelled 14,500 genomes without seeing FetchM's labels, not by an independent person: `docs/BLIND_TEST_10000.md`, `docs/BLIND_TEST_4500.md`.
 
