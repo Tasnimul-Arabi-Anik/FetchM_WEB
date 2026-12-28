@@ -14,6 +14,7 @@ import re
 from functools import lru_cache
 from typing import Any, Mapping
 
+from second_test_corrections import NEW_ILLNESSES
 from source_review import _set
 
 # "Invasive disease" says how ill the person was; the genome says of what.
@@ -363,6 +364,8 @@ def diseases_in(value: Any) -> list[str]:
                 if rules is _CLASSES:
                     break
     found = list(dict.fromkeys(found)) or [label for pattern, label in _OTHER_SPELLINGS if pattern.search(text)][:1]
+    if not found:
+        found = list(dict.fromkeys(label for pattern, label in NEW_ILLNESSES if pattern.search(text)))
     # "Salmonella infection" or "lung infection" beside a named disease adds nothing to it.
     # The infection comes before a long-term illness of the same patient, since the genome is of a bacterium.
     named = [name for name in found if name not in _WEAK]
@@ -419,6 +422,8 @@ def finalize_host_disease(row: dict[str, Any], *, broad: Any, ontology_ids: Mapp
     if len(named) != 1 or named[0] == label or (label and named[0] in GENERIC):
         return
     name = named[0]
+    if label and name in {"injury", "burn", "respiratory failure"}:
+        return  # An infection of an injury stays an infection.
     if name == "cholera" and str(row.get("Host_Class") or "") == "Aves":
         name = "fowl cholera"
     _set(row, "Host_Disease_SD", name, "named_disease_review", broad, ontology_ids)

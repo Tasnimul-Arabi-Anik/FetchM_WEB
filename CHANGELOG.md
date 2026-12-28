@@ -4,6 +4,17 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## Not released: `2026.12-two-readers-v7.4`
+
+Rule version `sha256:c32993fc922b4db2`. A label changes for 255,118 of 3,832,506 genomes. No submitted text changes, except that 5,622 collection dates were read again from NCBI's records. Found by two blind tests in which AI models labelled 14,500 genomes without seeing FetchM's labels, not by an independent person: `docs/BLIND_TEST_10000.md`, `docs/BLIND_TEST_4500.md`.
+
+- **Empty labels whose answer stood elsewhere.** The title, the description, the sample and NCBI's sample form now fill gaps; they never replace a submitted value. Sputum comes from the lower respiratory tract, tissue from a tissue site, cerebrospinal fluid from a sterile site.
+- **Genome type.** A cultured organism without any sign of a metagenome is an isolate genome (method `no_sign_of_metagenome`).
+- **The species behind a food** (about 7,000 genomes). "Spinach", "raw almond", "kratom powder" and "beef carcass" name their plant or animal as chicken meat already did (method `animal_or_plant_of_the_food`). Mixed foods name none.
+- **Illnesses.** Injury, burn, respiratory failure, kidney disease, Guillain-Barre syndrome and others have a label. "Non healthy" is ill; "non-cystic fibrosis" names no illness.
+- **Country.** Samples from the open Pacific near small islands are "Pacific Ocean", fjords of Greenland "Greenland".
+- **Words taken for something else.** "Rock lobster" is a spiny lobster, an "apple snail" no apple, a "nut cracker" no bird, "OT" beside a patient no room, hospital waste water is wastewater, thermal streams are geothermal.
+
 ## 2026-12-28: `2026.12-gut-samples-v7.3`
 
 Rule version `sha256:65b0d9f4d3ed9b09`. A standardized label changes for 296,161 of 3,832,506 genomes, not counting renamed broad groups. Country, date and genome type stay as they were. No submitted text changes. The 429 most used descriptions, which cover 63% of all genomes, were read for this version by an AI model, not by an independent person.

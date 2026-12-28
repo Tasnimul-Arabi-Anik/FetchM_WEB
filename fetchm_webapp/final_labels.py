@@ -479,7 +479,7 @@ def finish_labels(row: dict[str, Any], *, broad: Any) -> None:
         if not reread_in_context(row, broad=broad) and not filled:
             break
     reviewed_labels.review(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group)
-    stated_elsewhere.complete(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group, category_of=CATEGORY_BY_LABEL)
+    stated_elsewhere.complete(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group, category_of=CATEGORY_BY_LABEL, known=KNOWN_SAMPLES)
     if earlier_places and not str(row.get("Environment_Local_Scale_SD") or ""):
         _put(row, "Environment_Local_Scale_SD", earlier_places[0], "place_named_as_sample")
     for column, names in MERGED.items():

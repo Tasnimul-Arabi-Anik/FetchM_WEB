@@ -15,6 +15,7 @@ from host_disease import GENERIC, diseases_in
 from sample_material import words
 from source_category import HUMAN_CLINICAL, HUMAN_NON_CLINICAL, HUMAN_NOT_STATED, _text, human_status
 from submitted_record import is_missing
+import second_test_corrections
 
 TITLE = "biosample_title"
 _rx = lambda pattern: re.compile(pattern, re.I)
@@ -160,7 +161,8 @@ _INVASIVE_WORDS = _rx(r"\bi-?gas(?:_|\b)|\bipd\b|\binvasive (?:\w+ ){0,3}(?:infe
 _ABSCESS = _rx(r"\babs[cs]?es+\w*|\babces\w*")
 _NAMED_ILLNESS = _rx(
     r"(?:itis|osis|a?emia|oma|omas|pathy|plegia|rrhagia)\b|\b(?:syndrome|disease|failure|infarct\w*|injur(?:y|ies)|cancers?|tumou?rs?|h(?:a)?emorrhage|fractures?|trauma|burns?|shock|stroke|contusions?|stenosis|perforation|obstruction|necrosis|infections?|contracture|lithiasis|stones?|"
-    r"dehiscence|abortion|cholerae|furuncles?|boils?|dysentery|fever|nosocomial|foulbrood)\b"
+    r"dehiscence|abortion|cholerae|furuncles?|boils?|dysentery|fever|nosocomial|foulbrood)\b|"
+    + second_test_corrections.MORE_ILL_WORDS
 )
 _NOT_ILL = _rx(
     r"\b(?:no|non|not|without|negative|healthy|health|control|controls|asymptomatic|carri\w+|coloni[sz]\w*|screen\w*|surveillance|commensal|unknown|unspecified|vaccin\w*|suspect\w*|possible|recovered|previous|history|resistan\w*|producing|or|contact|exposed|bacteri(?:a|al|um)|gravidity|monitoring|general|pregnan\w*|transplant\w*)\b|^(?:disease|diseases|infection|infections)$"
@@ -262,7 +264,7 @@ def _status(row: Mapping[str, Any]) -> str:
     return HUMAN_CLINICAL if _CLINICAL.search(text) and not _NOT_CLINICAL.search(text) else ""
 
 
-def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, category_of: Mapping[str, str]) -> None:
+def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, category_of: Mapping[str, str], known: Any = ()) -> None:
     """The last look at one record; `put` writes a label together with its method."""
     def write(column: str, label: str, method: str, broader: Any = broad) -> None:
         put(row, column, label, method if label else "missing")
@@ -301,6 +303,7 @@ def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, catego
         write("Host_Disease_SD", disease, TITLE if from_text else "named_disease_review")
         if not str(row.get("Host_Health_State_SD") or ""):
             write("Host_Health_State_SD", "diseased", "named_illness")
+    second_test_corrections.correct(row, write, group_of, category_of, known)
     if health := _health(row):
         write("Host_Health_State_SD", health, TITLE if health != "diseased" else "named_illness")
     if status := _status(row):
