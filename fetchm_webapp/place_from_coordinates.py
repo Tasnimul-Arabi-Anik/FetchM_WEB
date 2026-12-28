@@ -20,6 +20,11 @@ _KM_PER_DEGREE = 111.2
 # The map gives Crimea to one side. The site names no country there.
 _NO_COUNTRY = ((44.3, 46.25, 32.4, 36.7),)
 
+_UNNAMED = (
+    (-19.3, -18.8, -170.1, -169.7, "Pacific Ocean"), (10.2, 10.4, -109.35, -109.1, "Pacific Ocean"), (-25.2, -23.8, -131.0, -124.5, "Pacific Ocean"),  # Niue, Clipperton, Pitcairn
+    (69.0, 71.6, -54.5, -50.0, "Greenland"),
+)
+
 _NUMBER = r"([-+]?\d{1,3}(?:\.\d+)?)"
 _UNIT = r"\s*(?:°|º|\ufffd|deg(?:rees)?\.?|dd)?\s*"
 _FORMS = (
@@ -104,8 +109,9 @@ def place_at(north: float, east: float) -> str:
         odd[owner] = odd.get(owner, False) != _crosses(shapes.rings[index], east, north)
     found = [owner for owner, is_in in odd.items() if is_in]
     land = [owner for owner in found if not shapes.sea[owner]]
+    unnamed = next((name for south, top, west, right, name in _UNNAMED if south <= north <= top and west <= east <= right), "")
     if land:
-        return str(shapes.names[land[0]])
+        return str(shapes.names[land[0]]) or unnamed
     margin_y = COAST_KM / _KM_PER_DEGREE
     margin_x = margin_y / max(float(np.cos(np.radians(north))), 0.01)
     near = np.flatnonzero(
@@ -114,8 +120,9 @@ def place_at(north: float, east: float) -> str:
     )
     nearest = min(((_distance_km(shapes.rings[index], east, north), int(shapes.owners[index])) for index in near), default=(COAST_KM + 1, -1))
     if nearest[0] <= COAST_KM:
-        return str(shapes.names[nearest[1]])
-    return next((str(shapes.names[owner]) for owner in found), "")
+        return str(shapes.names[nearest[1]]) or unnamed
+    # Small islands that are nobody's country on this site, and two fjords that the map leaves without a name.
+    return next((str(shapes.names[owner]) for owner in found), "") or unnamed
 
 
 def place_from_coordinates(value: Any) -> str:

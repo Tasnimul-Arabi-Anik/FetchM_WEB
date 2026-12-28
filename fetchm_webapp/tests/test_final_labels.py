@@ -69,7 +69,7 @@ class LastStep(unittest.TestCase):
 
     def test_genome_type(self):
         for attributes, expected in (
-            ({"sample_type": "metagenomic assembly"}, "metagenome-assembled genome"), ({"sample_type": "pure culture"}, "isolate genome"), ({"sample_type": "enrichment culture"}, "enrichment or mixed culture"), ({}, ""),
+            ({"sample_type": "metagenomic assembly"}, "metagenome-assembled genome"), ({"sample_type": "pure culture"}, "isolate genome"), ({"sample_type": "enrichment culture"}, "enrichment or mixed culture"), ({}, "isolate genome"),
         ):
             row = {**submitted_details({"attributes": [{"name": k, "value": v} for k, v in attributes.items()]}), "Organism Name": "Escherichia coli"}
             row.setdefault("Sample Type", attributes.get("sample_type"))

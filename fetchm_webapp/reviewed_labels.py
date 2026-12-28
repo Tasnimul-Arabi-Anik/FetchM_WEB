@@ -79,6 +79,10 @@ _ANIMAL_WORDS = {
 def animal_of_meat(row: Mapping[str, Any]) -> tuple[str, str]:
     """"Comminuted beef" comes from cattle as surely as "comminuted chicken" from a chicken. Mixed meat names nobody."""
     name, number = _ANIMAL_OF_MEAT.get(str(row.get("Sample_Type_SD") or ""), ("", ""))
+    if row.get("Sample_Type_SD") == "carcass swab/rinse":
+        # The rinse of a whole chicken comes from a chicken.
+        named = [pair for pair in dict.fromkeys(_ANIMAL_OF_MEAT.values()) if re.search(_ANIMAL_WORDS[pair[0]], words(_text(row, "Isolation Source", "Host", "Submitted Food Product")))]
+        name, number = named[0] if len(named) == 1 else ("", "")
     if not name or row.get("Source_Category_SD") != "Food" or str(row.get("Host_TaxID") or "") or reviewed(row).get("host") == "none":
         return "", ""
     text = words(_text(row, "Isolation Source", "Host", "Submitted Food Product"))
@@ -255,7 +259,7 @@ def organ_only(row: Mapping[str, Any], label: str) -> str:
 _PET_FOOD = _rx(r"\b(?:pet|cat|dog) foods?\b|\braw (?:pet|cat|dog)\b.*\bfood\b|\bpet food ingredient\b|\bkibble\b|\bpet treats?\b")
 _WET_GROUND = _rx(r"^(?:[\w-]+ ){0,4}(?:wetland|lake|bulk|marsh) soils?\b|^soil samples? from\b|\bbulk soil\b")
 _FARM = _rx(r"^(?:(?:the|surfaces?|environment|floor|dust|local|commercial|large-scale|industrial|intensive|backyard)(?: of| from| in)? )*(?:\w+ )?(?:poultry|chicken|broiler|layer|pig|swine|hog|cattle|cow|dairy|beef|duck|turkey|sheep|goat|livestock|fish|shrimp)(?: \w+)? ?(?:farms?|facilit(?:y|ies)|sheds?|barns?|production (?:facility|system|settings?)|houses?|coops?|pens?)(?: environment| surfaces?| boot swabs?)?(?: ?\d+)?$|^cow ?(?:shed|house)\b.*$|\bshed overboots?$")
-_SLAUGHTER = _rx(r"^(?:\w+ ){0,3}(?:slaughter ?houses?|slughterhouses?|abattoirs?|processing plants?|cook plant \w+)(?: environment| surfaces?)?$|\bcook plant\b.*\bdrain\b")
+_SLAUGHTER = _rx(r"^(?:\w+ ){0,3}(?:slaughter ?houses?|slughterhouses?|abattoirs?|processing plants?|cook plant \w+)(?: environment| surfaces?| (?:\w+ ){0,2}(?:tables?|walls?|floors?|doors?|kni(?:fe|ves)|belts?|drains?))?$|\bcook plant\b.*\bdrain\b")
 _HOT_SPRING = _rx(r"\bhot[- ]?springs?\b|\bgeothermal spring\b")
 _COLD_WATER = _rx(r"\bcold\b|\blake\b|\briver\b|\bsaline spring\b")
 _FACILITY_SITE = _rx(r"^facility \w+$")

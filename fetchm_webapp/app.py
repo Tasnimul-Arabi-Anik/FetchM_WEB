@@ -65,6 +65,7 @@ from host_disease import finalize_host_disease
 from final_labels import finish_labels
 from place_from_coordinates import place_from_coordinates
 from reviewed_labels import animal_of_meat, no_host_in_words
+from stated_elsewhere import person_in_text, poultry
 from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
 from source_review import finalize_isolation_source
@@ -2309,6 +2310,13 @@ def normalize_managed_metadata_row(
                 **evidence_host, "Host_SD_Method": evidence_method(named_in), "Host_SD_Confidence": "medium",
             }
             host_source_value = evidence
+    if not host_standardization.get("Host_TaxID") and metadata_value_is_missing(submitted_host):
+        if evidence := person_in_text(normalized):
+            host_standardization = {**standardize_host_metadata("Homo sapiens"), "Host_SD_Method": "biosample_title", "Host_SD_Confidence": "medium"}
+            host_source_value = evidence
+        elif poultry(normalized):
+            host_standardization = {**standardize_host_metadata("Aves"), "Host_SD_Method": "context_poultry", "Host_SD_Confidence": "medium"}
+            host_source_value = normalized.get("Isolation Source")
     host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
     host_standardization = scientific_label(corrected_host(normalized, host_standardization, host_source_value))
     if without_host(str(host_standardization.get("Host_SD_Method") or "")):

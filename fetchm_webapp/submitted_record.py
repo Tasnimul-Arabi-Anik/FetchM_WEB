@@ -36,7 +36,7 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     ),
     "Collection Date": (
         "collection_date", "collection_timestamp", "colection_date", "sampling_event_date_time_start", "specimen_collection_date", "date_host_collection",
-        "isolation_date", "isolatdate", "year_of_isolation", "harvest_date",
+        "isolation_date", "isolatdate", "year_of_isolation", "harvest_date", "year",
     ),
     "Host Disease": ("host_disease", "disease", "diseases", "study_disease", "diagnosis", "clinical_diagnosis", "patient_disease", "final_diagnosis", "clinical_manifestation"),
     "Host Health State": ("host_health_state", "health_state", "host_health_status", "host_status", "host_disease_status", "host_health"),
@@ -72,7 +72,7 @@ EARLIER_HOST = "Host Earlier Name"
 EARLIER_FIELDS = "Fields From Earlier Record"
 # Fields that name the specimen in some records and something else in others, so only a specimen or a food counts.
 SPECIMEN_FIELDS = ("specimen", "source", "source_site", "type_of_sample", "host_sample", "samp_source_mat_cat", "samp_mat_type", "bio_material", "isolation_source_category")
-_SPECIMEN = re.compile(r"\bclinical (?:material|sample|specimen)\b|\bcentral nervous system\b|\binternal organs\b|\b(?:meat|milk|soil|sediment|sewage|sludge|drain water|wound|pus|swabs?|csf|urine|farm|slaughterhouse)\b")
+_SPECIMEN = re.compile(r"\bclinical (?:material|sample|specimen)\b|\bcentral nervous system\b|\binternal organs\b|\b(?:meat|milk|soil|sediment|sewage|sludge|drain water|wound|pus|swabs?|csf|urine|blood|stool|fa?eces|sputum|farm|slaughterhouse)\b")
 # How a study describes the person: screened for carriage, or ill.
 _SAMPLE_ORIGIN = {"colonization": "colonization", "colonisation": "colonization", "screening": "screening", "infection": "infection"}
 KEPT_IN_FULL = {"Submitted Geographic Location": "Geographic Location", "Submitted Collection Date": "Collection Date"}

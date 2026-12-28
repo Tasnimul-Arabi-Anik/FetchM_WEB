@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import reviewed_labels
+import stated_elsewhere
 from everyday_words import FEED_MEAL, METHOD as IN_CONTEXT, MIXED_DISH, SEAFOOD_NAME, corrected_label
 from food_material import FOOD_LABELS, MEAT_LABELS, food_material
 from sample_material import ALL_MATERIALS, ENVIRONMENT, FOOD, GENERIC, HOST, MATERIAL_KIND, first_material, material, words
@@ -422,6 +423,9 @@ def genome_type(row: Mapping[str, Any]) -> tuple[str, str]:
     # In 800 random genomes with nothing but a strain name, one was from a metagenome and one from a single cell.
     if cultured and _value(row, "Organism Infraspecific Names Strain") and not re.search(r"\bSCGC\b|^\w+ bacterium\b", organism):
         return "isolate genome", "strain_name"
+    # NCBI marks assemblies from metagenomes in their records. In the blind test of 10,000 genomes, all 128 cultured organisms without any such sign were isolates.
+    if cultured and not _value(row, "Submitted Metagenome Source") and not re.search(r"\bSCGC\b|\bCAG[:-]|\bJGI 0|^(?:\w+ )?(?:\w+ )?bacterium\b|\bsymbiont\b|\bUBA\d|\bMAG\b", organism) and not re.search(r"\bmetagenom\w*|\bsymbiont\b|\bbins?\b|\benrich\w*|\bun-?cultured\b", f"{about} {source} {sample}"):
+        return "isolate genome", "no_sign_of_metagenome"
     return "", "missing"
 
 
@@ -475,6 +479,7 @@ def finish_labels(row: dict[str, Any], *, broad: Any) -> None:
         if not reread_in_context(row, broad=broad) and not filled:
             break
     reviewed_labels.review(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group)
+    stated_elsewhere.complete(row, _put, broad=lambda label: BROAD_BY_LABEL.get(label) or broad(label), group_of=material_group, category_of=CATEGORY_BY_LABEL)
     if earlier_places and not str(row.get("Environment_Local_Scale_SD") or ""):
         _put(row, "Environment_Local_Scale_SD", earlier_places[0], "place_named_as_sample")
     for column, names in MERGED.items():

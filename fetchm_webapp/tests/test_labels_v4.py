@@ -138,7 +138,7 @@ class GenomeTypeTests(unittest.TestCase):
     def test_uncultured_stay_open(self):
         for name in ("Candidatus Portiera aleyrodidarum", "uncultured bacterium", "Wolbachia endosymbiont of Culex", "Microgenomates bacterium SCGC AAA011-L6"):
             self.assertEqual(genome_type({"Organism Name": name, "Organism Infraspecific Names Strain": "x1"})[0], "", name)
-        self.assertEqual(genome_type({"Organism Name": "Escherichia coli"})[0], "")
+        self.assertEqual(genome_type({"Organism Name": "Escherichia coli"}), ("isolate genome", "no_sign_of_metagenome"))
 
 
 if __name__ == "__main__":
