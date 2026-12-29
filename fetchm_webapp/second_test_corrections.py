@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Mapping
 
+from rare_wordings import ILLNESSES, WORDS_IN_NAMES
 from source_category import ANIMAL, ANIMAL_CLINICAL, FOOD_PROCESSING, GEOLOGIC, HUMAN_NOT_STATED, MARINE, _text
 from submitted_record import is_missing
 
@@ -64,7 +65,8 @@ def names_no_host(row: Mapping[str, Any]) -> bool:
     return is_missing(row.get("Host")) and bool(_NO_HOST.search(_text(row, "Isolation Source")))
 
 
-_BETTER_HOST = {"Nephropidae": (_rx(r"\b(?:rock|spiny) lobsters?\b"), "Palinuridae"), "Turdidae": (_rx(r"\bred[- ]winged blackbirds?\b"), "Agelaius phoeniceus")}
+_BETTER_HOST = {"Nephropidae": (_rx(r"\b(?:rock|spiny) lobsters?\b"), "Palinuridae"), "Turdidae": (_rx(r"\bred[- ]winged blackbirds?\b"), "Agelaius phoeniceus"),
+    "Bos taurus": (_rx(r"^(?!.*\bbos\b).*\bbuffalo (?:calf|calves)\b"), "Bubalus bubalis"), "Aves": (_rx(r"\bbird'?s? eye chill?i\b"), "Capsicum")}
 
 
 def better_host(row: Mapping[str, Any], present: str) -> str:
@@ -95,6 +97,7 @@ NEW_ILLNESSES = tuple((re.compile(pattern), label) for pattern, label in (
     (r"\bprostatic hyperplasia\b", "prostatic hyperplasia"), (r"\bpanbronchiolitis\b", "panbronchiolitis"), (r"\b(?:acute |chronic )?liver failure\b", "liver failure"), (r"\b(?:severe |chronic |acute )hepatitis\b", "hepatitis"),
     (r"\bbacterial blotch\b", "bacterial blotch"), (r"\bacute oak decline\b", "acute oak decline"), (r"\bsalpingitis\b|\bpyosalpinx\b", "salpingitis"), (r"\bneuro ?infections?\b", "infectious disease"),
 ))
+NEW_ILLNESSES += ILLNESSES
 MORE_ILL_WORDS = r"\binsufficiency\b|\blesions?\b|\bhyperplasia\b|\bhydroceph\w+|\bhypoxia\b|\bepilep\w+|\bmalnutrition\b|\bfistula\b|\bjaundice\b|\bembolism\b|\bhypertension\b|\bhigh blood pressure\b|\bcalculus\b|\bpleural effusion\b|\borgan dysfunction\b|\bpyosalpinx\b|\blupus\b|\bstrictures?\b"
 _UNWELL = _rx(r"\b(?:non|not|un)[- ]?healthy\b")
 
@@ -120,6 +123,7 @@ _SAMPLES = tuple((_rx(pattern), wrong, right) for pattern, wrong, right in (
     (r"^lung (?:aspirate|fluid)s?$", {"lung tissue"}, "respiratory specimen"), (r"\bdrainage from .*\bwound\b", {"biopsy/tissue"}, "wound exudate/discharge"),
     (r"\bhands? surface of\b.*\bworkers?\b", {"environmental surface/swab"}, "skin specimen"), (r"\bfood production facility\b|\bmixer for raw meat\b", {"meat (type not stated)"}, ""),
 ))
+_SAMPLES = WORDS_IN_NAMES + _SAMPLES
 _HOT = _rx(r"\b(?:hot|thermal|geothermal|sulph?ur|sulfur) (?:water )?(?:springs?|streams?)\b")
 _PERSON_LABELS = {"healthcare-associated environment", "healthcare facility"}
 

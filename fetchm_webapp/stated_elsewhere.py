@@ -15,6 +15,8 @@ from host_disease import GENERIC, diseases_in
 from sample_material import words
 from source_category import HUMAN_CLINICAL, HUMAN_NON_CLINICAL, HUMAN_NOT_STATED, _text, human_status
 from submitted_record import is_missing
+import rare_wordings
+import screen_corrections
 import second_test_corrections
 
 TITLE = "biosample_title"
@@ -275,6 +277,7 @@ def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, catego
         write("Sample_Type_SD", sample, TITLE, group_of)
         if not group:
             row["Source_Category_SD"], row["Source_Category_SD_Method"] = "Host type not stated", TITLE
+    rare_wordings.fill(row, write, group_of)
     sample = str(row.get("Sample_Type_SD") or "")
     if sample == "cerebrospinal fluid" and re.search(r"\brumen\b|\brumin\w*", _text(row, "Isolation Source", "Environment (Broad Scale)", "Environment (Local Scale)", "Environment Medium")):
         sample = "rumen content"  # rumen liquor
@@ -308,4 +311,5 @@ def complete(row: dict[str, Any], put: Any, *, broad: Any, group_of: Any, catego
         write("Host_Health_State_SD", health, TITLE if health != "diseased" else "named_illness")
     if status := _status(row):
         write("Isolation_Source_SD", status, TITLE)
+    screen_corrections.correct(row, write, group_of, category_of)
     second_test_corrections.agreed_choices(row, write)

@@ -66,6 +66,7 @@ from final_labels import finish_labels
 from place_from_coordinates import place_from_coordinates
 from reviewed_labels import animal_of_meat, no_host_in_words
 from stated_elsewhere import person_in_text, poultry
+from screen_corrections import HOST_TAXIDS, screened_host, screened_no_host
 from second_test_corrections import better_host, food_host, names_no_host
 from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
 from source_category import categorize_source, finalize_environment_medium
@@ -2284,7 +2285,7 @@ def normalize_managed_metadata_row(
         normalized.get("Submitted Collection Date"), normalized.get("Collection Date")
     )
     without_host = no_host_in_words(normalized)
-    no_host_named = names_no_host(normalized)
+    no_host_named = names_no_host(normalized) or screened_no_host(normalized)
     held = use_informative_text(normalized)
     submitted_host = host_source_value = normalized.get("Host")
     host_standardization = standardize_host_metadata(normalized.get("Host"))
@@ -2324,6 +2325,11 @@ def normalize_managed_metadata_row(
             host_source_value = normalized.get("Isolation Source")
     if other_host := better_host(normalized, str(host_standardization.get("Host_SD") or "")):
         host_standardization = {**standardize_host_metadata(other_host), "Host_SD_Method": "context_word_in_context", "Host_SD_Confidence": "medium"}
+    if other_host := screened_host(normalized, str(host_standardization.get("Host_SD") or "")):
+        host_standardization = {**standardize_host_metadata(other_host), "Host_SD_Method": "context_word_in_context", "Host_SD_Confidence": "medium"}
+        host_standardization["Host_SD"] = other_host
+        host_standardization["Host_TaxID"] = host_standardization.get("Host_TaxID") or HOST_TAXIDS.get(other_host, "")
+        host_source_value = submitted_host if not metadata_value_is_missing(submitted_host) else other_host
     host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
     host_standardization = scientific_label(corrected_host(normalized, host_standardization, host_source_value))
     if no_host_named or without_host(str(host_standardization.get("Host_SD_Method") or "")):
