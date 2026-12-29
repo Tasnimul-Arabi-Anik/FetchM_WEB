@@ -4,7 +4,7 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
-## Not released: `2026.12-agreed-choices-v7.5`
+## 2026-12-29: `2026.12-agreed-choices-v7.5`
 
 Rule version `sha256:62f14ca064053f2f`. One label changes for 11,390 of 3,832,506 genomes. No submitted text changes. These are choices of definition, made by the owner of FetchM on 28 December 2026 before the human review (method `agreed_definition`).
 
