@@ -43,7 +43,7 @@ class ScreenCorrectionsTest(unittest.TestCase):
         self.assertEqual({"Sample_Type_SD": "lake/pond sediment"}, new)
         new = self.fixed(**{"Isolation Source": "canine", "Submitted Animal Environment": "feces", "Source_Category_SD": "Animal", "Sample_Type_SD_Method": screen.METHOD})
         self.assertEqual({"Sample_Type_SD": "feces/stool", "Isolation_Site_SD": "gastrointestinal tract", "Isolation_Source_SD": "animal-associated material"}, new)
-        new = self.fixed(**{"Isolation Source": "recto-vaginal", "Source_Category_SD": "Human", "Sample_Type_SD": "vaginal specimen", "Isolation_Site_SD": "urogenital tract"})
+        new = self.fixed(**{"Isolation Source": "recto-vaginal", "Source_Category_SD": "Human", "Sample_Type_SD": "vaginal specimen", "Isolation_Site_SD": "urogenital tract", "Isolation_Source_SD": "human clinical material"})
         self.assertEqual({"Sample_Type_SD": "swab (several body sites)", "Isolation_Site_SD": ""}, new)
 
     def test_labels_are_ours(self):
