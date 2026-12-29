@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from typing import Any, Iterable, Mapping
 
-LOOKUP_POLICY = "controlled-qualifiers-v15"
+LOOKUP_POLICY = "controlled-qualifiers-v16"
 
 STANDARDIZATION_SPELLING_CORRECTIONS = {
     "homo sapines": "homo sapiens",

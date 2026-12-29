@@ -2296,7 +2296,7 @@ class MetadataStandardizationRegressionTests(unittest.TestCase):
         self.assertEqual(perineum["Isolation_Site_SD"], "skin/body surface")
 
         nasal_context = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "Healthcare worker (nasal)"})
-        self.assertEqual(nasal_context["Isolation_Source_SD"], "clinical/host-associated material")
+        self.assertEqual(nasal_context["Isolation_Source_SD"], "human material (clinical status not stated)")
         self.assertEqual(nasal_context["Isolation_Site_SD"], "nasal cavity/sinus/upper respiratory tract")
 
         conjunctiva = ensure_managed_metadata_schema({"Host": "", "Isolation Source": "Right conjunctiva of a child"})

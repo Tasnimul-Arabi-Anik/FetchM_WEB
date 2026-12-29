@@ -16,3 +16,8 @@ State on 29 December, 14:15 Dhaka:
 Differences of definition are not corrected: respiratory samples of people count as clinical, digester sludge as wastewater, soda lakes as inland water, rumen as gut, a duck without a species as *Anas platyrhynchos*.
 
 The germ named in an illness names the illness, as was agreed for salmonellosis: *Shigella* gastroenteritis is shigellosis, *Campylobacter* gastroenteritis campylobacteriosis, "STEC diarrhoeal disease" STEC infection.
+
+## Second part (30 December 2026)
+
+All 174 batches of frequent descriptions are answered (21,660 descriptions). The differences of the last 127 batches were read by pattern. `screen_gaps.py` fills labels that were empty although the record names the thing (host, specimen, illness, setting, body site) and replaces a few wrong ones. The first list of all changes was checked against the blind answers: where the two readers differed, a rule stayed only if the words themselves support it. Trial on all 3,832,506 genomes: 82,473 records differ from 7.5 in any column, none changes again on a second run.
+Not changed, because they are definitions: skin-fold swabs stay skin, "meningococcal meningitis" stays meningitis, surveillance swabs of patients stay non-clinical, host-only records keep an empty isolation source.
