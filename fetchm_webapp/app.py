@@ -5284,7 +5284,7 @@ def host_lineage_cache() -> dict[str, dict[str, str]]:
     global HOST_LINEAGE_CACHE
     if HOST_LINEAGE_CACHE is None:
         HOST_LINEAGE_CACHE = run_taxonkit_lineage_batch(
-            [taxid for _, taxid in list(HOST_SYNONYMS.values()) + list(HOST_BROAD_SYNONYMS.values())] + host_name_taxids()
+            [taxid for _, taxid in list(HOST_SYNONYMS.values()) + list(HOST_BROAD_SYNONYMS.values())] + host_name_taxids() + sorted(set(HOST_TAXIDS.values()))
         )
     return HOST_LINEAGE_CACHE
 

@@ -48,6 +48,26 @@ class ScreenGapsTest(unittest.TestCase):
         self.assertIsNone(ill("healthy skin next to a burn wound"))
         self.assertEqual("mastitis", self.fixed(Source_Category_SD="Animal", **{"Environment Medium": "mastits [ENVO:00003064]"})["Host_Disease_SD"])
 
+    def test_illnesses_in_words(self):
+        ill = lambda source, group="Human", **more: self.fixed(source, Source_Category_SD=group, **more).get("Host_Disease_SD")
+        self.assertEqual("mastitis", ill("mastitic milk", "Animal"))
+        self.assertEqual("bacterial canker", ill("bark canker", "Plant"))
+        self.assertEqual("soft rot", ill("soft rot of carrot", "Plant"))
+        self.assertEqual("Clostridioides difficile infection", ill("patient with severe CDAD"))
+        self.assertEqual("abscess", ill("PELVIC/ABSCESS"))
+        for source in ("wound/abscess", "UC", "bloodstream", "blood culture from a patient in a burn unit", "caries-free human", "suspected mastitis"):
+            self.assertIsNone(ill(source), source)
+        self.assertIsNone(ill("Bivalve: Ctena cf. galapagana", "Animal"))
+
+    def test_hosts_named_beside_the_sample(self):
+        host = lambda source, **more: gaps.named_host({"Isolation Source": source, **more}, "")
+        self.assertEqual("Nicotiana tabacum", host("tobacco rhizosphere soil"))
+        self.assertEqual("", host("Spartina alterniflora rhizosphere"))
+        self.assertEqual("Lobaria pulmonaria", host("lichen metagenome", **{"Environment (Broad Scale)": "Thallus of Lobaria pulmonaria lichen"}))
+        self.assertEqual("", host("freshwater fish"))
+        self.assertEqual("Actinopterygii", host("frozen whole tiger fish", **{"Submitted Source Type": "food"}))
+        self.assertEqual("", host("Lake California"))
+
     def test_the_patient_of_the_room_is_not_the_surface(self):
         new = self.fixed("Bed control , Facility 2000", Source_Category_SD="Healthcare environment", Host_Health_State_SD="asymptomatic")
         self.assertEqual({"Sample_Type_SD": "environmental surface/swab", "Host_Health_State_SD": ""}, new)

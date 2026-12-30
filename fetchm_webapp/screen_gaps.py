@@ -7,8 +7,10 @@ fill an empty label; the short lists named WRONG replace one label by another wh
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from host_disease import GENERIC, diseases_in
 from source_category import _text
 from submitted_record import is_missing
 
@@ -26,13 +28,14 @@ def _first(table: Any, text: str) -> str:
 # --- hosts --------------------------------------------------------------------------------------------------------------
 _KIND = r"(?:(?:raw|fresh|frozen|cooked|peeled|deveined|headless|shell|on|sea|marine|live|whole|green|marsh|black|dried|smoked|minced|retail|field|organic|baby|bagged|washed|cut|young|imported/domestic|ground|food|sliced)[ ,-]+)*"
 _NAMED_FOOD = _table((
-    (rf"^{_KIND}tuna(?: (?:steak|cube|salad|\d+))?$", "Thunnini"), (rf"^(?:fish-)?{_KIND}(?:nova )?salmon(?: \(sa\))?$|^bacterial strain isolated from smoked salmon$|^raw material salmon mixture$", "Salmonidae"),
+    (rf"^{_KIND}tuna(?: (?:steak|cube|salad|\d+))?$", "Thunnini"), (rf"^(?:fish-)?{_KIND}(?:nova |chilled |sockeye |scottish )?salmon(?: \(sa\))?(?: fillets?)?(?: dry salted)?$|^bacterial strain isolated from smoked salmon$|^raw material salmon mixture$", "Salmonidae"),
     (rf"^{_KIND}(?:shrimps?|prawns?)(?: (?:bait|homogenized tissue dilution))?$", "Decapoda"), (rf"^{_KIND}crabs?(?: ?meat)?$", "Brachyura"), (rf"^{_KIND}oysters?(?:[- ](?:surface|gut|meat|homogenized tissue dilution))?$", "Ostreidae"),
     (rf"^{_KIND}oregano$", "Origanum vulgare"), (rf"^{_KIND}arugula$|^arugula purchased from\b", "Eruca sativa"), (r"^chia (?:powder|seeds?|flour)$", "Salvia hispanica"), (rf"^{_KIND}spinach$", "Spinacia oleracea"), (rf"^{_KIND}broccoli$", "Brassica oleracea var. italica"), (rf"^{_KIND}kale$", "Brassica oleracea var. viridis"),
     (rf"^{_KIND}zucchinis?$", "Cucurbita pepo"), (rf"^{_KIND}cantaloupe?s?$|^{_KIND}canteloupe$", "Cucumis melo"), (rf"^{_KIND}raisins?$", "Vitis vinifera"), (r"^paprika(?: powder)?$|^chill?i$|^hot peppers?$", "Capsicum"), (r"^flax ?seeds?(?: flour)?$", "Linum usitatissimum"),
     (r"^young turkeys?$", "Meleagris gallopavo"), (r"^broiler chickens?$", "Gallus gallus"), (r"^beef (?:liver|carcass)\b|^animal-beefcattle-|^beaf$|^oxtail$|^heifers?$|^bull prepuce$", "Bos taurus"), (r"^porcine meat$|^market hog swab$|^cecal sow$|^pig cecal content\b", "Sus scrofa domesticus"),
     (r"^(?:food(?: isolate)?[ ;]*[\[(]?)?\s*poultry rinse\b|^animal-poultry-|^poultry \((?:meat|fecal)\)$|^poultry - (?:sliced meat|complete carcass)$", "Aves"),
 ))
+_FISH = _rx(rf"^(?!.*\b(?:jelly|cray|star|cuttle|sauce|paste|ferment\w+|dish|cakes?|sandwich)\b){_KIND}(?:whole |[a-z]+ ){{0,3}}fish(?: (?:fillets?|steaks?|maw))?$")
 _CROP_ROOTS = {"tomato": "Solanum lycopersicum", "maize": "Zea mays", "corn": "Zea mays", "wheat": "Triticum aestivum", "rice": "Oryza sativa", "soybean": "Glycine max", "barley": "Hordeum vulgare", "potato": "Solanum tuberosum"}
 _PEOPLE = _rx(r"\b(?:icu staff|staff rectal|health ?care workers?|farm[- ]?workers?|butcher hands?|hand rinse|cystic fibrosis (?:isolate|lung|patients?)|cf sputum|war ?wound|healthy participants|sporadic listeriosis case)\b|^copd$|^patients$|^workers?$")
 _NOT_PEOPLE = _rx(r"\b(?:animals?|veterinary|dogs?|cats?|canine|feline|equine|horses?|bovine|swine|pigs?|poultry|chickens?|mouse|mice|rooms?|beds?|sinks?|drains?|surfaces?|floors?|environment\w*|sewage|wastewater|shoes?|boots?|soles?|gowns?|gloves?|media|medium)\b")
@@ -42,7 +45,30 @@ _ONE_ANIMAL = _table((
 ))
 _BIRDS = {"Gallus gallus", "Anas platyrhynchos", "Meleagris gallopavo", "Anser", "Laridae"}
 _MAMMALS = {"Bos taurus", "Sus scrofa domesticus", "Ovis aries", "Capra hircus", "Canis lupus familiaris", "Felis catus", "Equus caballus"}
-HOST_TAXIDS = {"Thunnini": "186749", "Origanum vulgare": "39352", "Salvia hispanica": "49212", "Eruca sativa": "29727", "Brachyura": "6752", "Aves": "8782"}
+_NAMES = {name: (label, taxid) for name, label, taxid in (line.split("\t") for line in (Path(__file__).with_name("named_hosts.tsv")).read_text(encoding="utf-8").splitlines())}
+HOST_TAXIDS = {**dict(_NAMES.values()), "Actinopterygii": "7898", "Thunnini": "186749", "Origanum vulgare": "39352", "Salvia hispanica": "49212", "Eruca sativa": "29727", "Brachyura": "6752", "Aves": "8782"}
+
+
+_AROUND = r"(?:rhizosph\w*|rhisosph\w*|hizosph\w*)"
+_OF_PLANT = tuple(_rx(pattern) for pattern in (
+    rf"^(?:soil |plant )*(?:in |from )?(?:the )?{_AROUND}(?: soil| root)*,? (?:of|from) (?:a |the )?(?P<name>[a-z]+(?: [a-z]+)?)", rf"^(?P<name>[a-z]+(?: [a-z]+)?)(?: plant)? {_AROUND}(?: soil| samples?)*$",
+    r"^(?:surface-sterilized )?(?:roots?|leaves|leaf|stem|nodules?) (?:of|from) (?P<name>[a-z]+(?: [a-z]+)?)", r"^(?P<name>[a-z]+(?: [a-z]+)?) (?:roots?|leaf|leaves|nodules?|stem)$",
+))
+
+
+def _host_in_words(source: str, broad: str) -> str:
+    """A plant, lichen or insect whose name stands beside its rhizosphere, root, leaf or thallus, or alone (named_hosts.tsv)."""
+    if match := re.match(r"thallus of ([a-z]+(?: [a-z]+)?) lichen", broad):
+        return _name(match[1])
+    if source in _NAMES and _NAMES[source][0].lower().startswith(source) or re.fullmatch(r"[a-z]+ sp\.?", source):
+        return _name(source)
+    return next((label for pattern in _OF_PLANT if (match := pattern.match(source)) and (label := _name(match["name"]))), "")
+
+
+def _name(words: str) -> str:
+    first, _, second = words.strip().partition(" ")
+    known = _NAMES.get(words.strip()) or (_NAMES.get(first) if not second or re.fullmatch(r"sp\.?|spp\.?|plants?|plantlets?|trees?|forests?|field|root|soil", second) else None)
+    return known[0] if known else ""
 
 
 def named_host(row: Mapping[str, Any], present: str) -> str:
@@ -57,8 +83,12 @@ def named_host(row: Mapping[str, Any], present: str) -> str:
         return ""
     if is_missing(row.get(_META)) and (name := _first(_NAMED_FOOD, source) or _first(_NAMED_FOOD, _text(row, "Submitted Food Product") or _text(row, _MEDIUM) if not source else "")):
         return name
+    if is_missing(row.get(_META)) and _text(row, "Submitted Source Type") == "food" and _FISH.search(source):
+        return "Actinopterygii"
     if match := re.match(r"(tomato|maize|corn|wheat|rice|soybean|barley|potato) rhizospheres?(?: soil)?(?: from\b.*)?$", source):
         return _CROP_ROOTS[match[1]]
+    if name := _host_in_words(source, _text(row, _BROAD)):
+        return name
     places = _text(row, "Isolation Source", "Sample Type", "Host Disease", _BROAD)
     if any(_PEOPLE.search(part) for part in places.split(" ; ")) and not _NOT_PEOPLE.search(places):
         return "Homo sapiens"
@@ -79,7 +109,7 @@ _BODY_SOURCE = _table((
     (r"^(?:perioperative sample|intraoperative|biological specimens?|biospecimen|biological sample|(?:de-identified )?patient (?:sample|specimen)|surgical/procedure specimen|infection culture|epidemic materials?|necroptic material|various material|clinical patients?)$", "clinical specimen (type not stated)"),
 ))
 _BODY_FIELDS = _table((  # sample type, tissue and environment fields that hold nothing but the specimen
-    (r"^balf$", "bronchoalveolar lavage fluid"), (r"^punktat$|^body fluid$", "body fluid/aspirate (not specified)"), (r"^tissus$", "biopsy/tissue"), (r"^(?:inpatient samples?|clinical|clinical (?:isolate|specimen|sample)s?|isolate from patient sample)$", "clinical specimen (type not stated)"), (r"^otorr?h(?:o)?ea$", "ear specimen"),
+    (r"^wounds?$", "wound/lesion specimen"), (r"^urinary catheter$", "medical device/catheter"), (r"^balf$", "bronchoalveolar lavage fluid"), (r"^punktat$|^body fluid$", "body fluid/aspirate (not specified)"), (r"^tissus$", "biopsy/tissue"), (r"^(?:inpatient samples?|clinical|clinical (?:isolate|specimen|sample)s?|isolate from patient sample)$", "clinical specimen (type not stated)"), (r"^otorr?h(?:o)?ea$", "ear specimen"),
     (r"^ascites$|^perit$|^human abdominal fluid$", "peritoneal/ascitic fluid"), (r"^human (?:feces|stool)$|^fea?cal sample$|^facel$|^selles\b", "feces/stool"), (r"^(?:human |insect )?gut(?: microbiome)?$|^intestine environment$|^digestive tract$|^git?$|^colorectum$", "gut sample (material not stated)"),
     (r"^human throat$|^pharyngeal microbiota$|^oropharynx$|^tonsils?$", "throat/oropharyngeal specimen"), (r"^human pharyngeal swab$", "throat/oropharyngeal swab"), (r"^anal swabs?(?: specimens?)?$", "rectal/perianal swab"), (r"^cornea$", "eye specimen"), (r"^ileal contents?$", "gut content"), (r"^tracheal wash$", "tracheal/bronchial aspirate"),
     (r"^endometrium$", "genital/reproductive tract specimen"), (r"^endocervical$", "cervical specimen"), (r"^semen$", "semen"), (r"^milk$", "milk"), (r"^liver abscess$", "pus/abscess material"), (r"^human blood sample$|^wb$", "blood"), (r"^human sputum$", "sputum"), (r"^nares$", "nasal specimen"), (r"^groin$|^skin environment$|^skin and soft tissues?$", "skin specimen"),
@@ -96,8 +126,11 @@ _NATURE_SOURCE = _table((
 ))
 _NATURE_FIELDS = _table(((r"^soil$", "soil"), (r"^(?:sea water|seawater|ocean water|coastal sea water|artificial sea water)$", "seawater"), (r"^water$", "water"), (r"^biomat$", "microbial mat"), (r"^waste ?water$|^treated effluent$", "wastewater"), (r"^wastewater/sludge$", "sludge"), (r"^rhizosphere(?: soil)?$", "rhizosphere soil"), (r"^lake water$", "lake/reservoir water")))
 _PLANT_SOURCE = _table(((r"^(?:infected vegetal samples|diseased and symptomatic corn plants|walnut tree|onion neck|diseased strawberry|grass core)$", "plant tissue"), (r"\bnodules?$", "root nodule")))
-_PLANT_FIELDS = _table(((r"^(?:fabeae )?root nodules?$|^(?:host )?nodules?(?: isolate)?$", "root nodule"), (r"^endosphere$|^root endosphere$", "plant endosphere"), (r"^rhizosphere$", "rhizosphere soil"), (r"^plant$|^cankerous wood$", "plant tissue")))
+_PLANT_FIELDS = _table(((r"\broot nodules?\b", "root nodule"), (r"^fruits?$", "fruit (type not stated)"), (r"^(?:fabeae )?root nodules?$|^(?:host )?nodules?(?: isolate)?$", "root nodule"), (r"^endosphere$|^root endosphere$", "plant endosphere"), (r"^rhizosphere$", "rhizosphere soil"), (r"^plant$|^cankerous wood$", "plant tissue")))
 _FARM_SOURCE = _table(((r"^(?:bovine )?slurry(?: tank)?$", "manure"), (r"^ensilage$|^feed, plant-based$", "animal feed"), (r"\bslaughterhouse worker shoe sole$", "environmental surface/swab")))
+_EGG = _rx(r"^(?:raw |shell |whole |cracked |liquid )*(?:chicken |poultry |hen |duck |quail |turkey |shell )?eggs?(?: ?shells?| contents?| yolks?| whites?| surface)?$")
+_CHICKEN = _rx(r"^(?:raw |frozen |fresh |retail )*(?:chicken (?:wingettes and drumettes|drums|cutlett?s?|mixed parts|patt(?:y|ies))|(?:roasted|braised|half|shredded|stuffed|minced) chicken(?: products?)?)\b")
+_MORE_SURFACES = _rx(r"\b(?:oximeter|cardiac monitor|bed controller|occupied bed|dining[- ]table|refrigeration equipment|slaughtering equipment|whisk handle|cloth wipe|rug|slicer|keyboard|phone|telephone|door ?(?:knob|handle)|remote control|cutting board|conveyor|egg carton|counter ?top|stall gauze|call device)s?\b")
 _UNSTATED = _rx(r"^(?:environemental|envrionmental|enviroment|enviornmental|environment|env|environmental)$")
 
 
@@ -116,6 +149,12 @@ def _empty_sample(row: Mapping[str, Any]) -> str:
         return "environmental surface/swab"
     if label := _first(_NATURE_SOURCE, source):
         return label
+    if _EGG.search(source) and group in {"Food", "Animal", "Animal or animal food (not stated)", "Farm and food production"} and not re.search(r"\b(?:insect|beetle|fly|larva)", host):
+        return "egg"
+    if _CHICKEN.search(source) and group in {"Food", "Animal or animal food (not stated)"}:
+        return "chicken meat"
+    if group not in {"Food", "Plant", "Human", ""} and len(source) < 70 and _MORE_SURFACES.search(f"{source} {fields[4]}"):
+        return "environmental surface/swab"
     if group in _BODY:
         source_label = _first(_BODY_SOURCE, source)
         return source_label or next((label for field in fields if (label := _first(_BODY_FIELDS, field))), "")
@@ -160,6 +199,17 @@ def _wrong_sample(row: Mapping[str, Any]) -> str | None:
         return _CARCASS[host]
     if present == "meat (type not stated)" and (host == "Bos taurus" or source.startswith("animal-beefcattle-")):
         return "beef"
+    if present == "swab (site not stated)" and _text(row, "Submitted Source Type") == "environmental" and not re.search(r"\b(?:hogs?|pigs?|poultry|birds?|chickens?|cattle|cows?|hind|hide|skin)\b(?!.*\blairage\b)", source):
+        return "environmental surface/swab"
+    if present == "plant tissue":
+        if re.search(r"^(?:soil|moss soil)\b|\bsoil$", source):
+            return "soil"
+        if re.search(r"\btumou?rs?\b|\bcrown gall\b", f"{source} {_text(row, 'Sample Type')}"):
+            return "plant gall/tumor"
+        if re.fullmatch(r"lea(?:f|ves)", _bare(_text(row, _LOCAL))) and source in {"", "plant tissue"}:
+            return "plant leaf"
+    if present == "rock/mineral" and re.search(r"\bbiofilms?\b", source):
+        return "biofilm"
     if present == "surface water" and re.search(r"\bmarine\b", _text(row, _BROAD, _META)):
         return "seawater"
     if present == "wastewater" and source in {"", "wastewater"} and re.fullmatch(r"(?:urban |municipal |raw )?sewage", _bare(_text(row, _LOCAL)) or _bare(_text(row, _MEDIUM))):
@@ -177,6 +227,11 @@ _ILL_SOURCE = _table((
     (r"^pharyn?gitis$|^pharyngotonsillitis$|^phg$", "pharyngitis"), (r"\bbacterial wilt\b", "bacterial wilt"), (r"\bwalnut blight\b|\bxoo infected leaves\b", "bacterial blight"), (r"\beczema\b|\bpododermatitis\b|\bgangrenous dermatitis\b|\bexudative dermatitis\b", "dermatitis"), (r"\bkeratitis\b", "keratitis"), (r"\bhordeolum\b", "eye infection"), (r"^scarlet fever$", "scarlet fever"),
     (r"^copd$", "chronic obstructive pulmonary disease"), (r"\bnecrotic enteritis\b", "necrotic enteritis"), (r"\bspondyloarthritis patients?\b", "arthritis"), (r"\bsclerosing cholangitis\b", "cholangitis"), (r"^cankerous wood$", "bacterial canker"), (r"^infected yolk$", "omphalitis"), (r"\bcystic fibrosis (?:isolate|patients?|lung infection)\b|^cf sputum$", "cystic fibrosis"),
 ))
+_PLANT_ILLS = _table(((r"\bfire blight\b", "fire blight"), (r"\bsoft[- ]rot\b", "soft rot"), (r"\bcanker\w*\b", "bacterial canker"), (r"\bblight\b", "bacterial blight"), (r"\bleaf streak\b", "bacterial leaf streak"), (r"\bfruit blotch\b", "bacterial fruit blotch"), (r"^spot$|\b(?:leaf|fruit|bacterial) spots?\b", "bacterial spot"), (r"\b(?:bacterial )?wilt\b", "bacterial wilt"), (r"\bcrown gall\b", "crown gall")))
+_MORE_ILLS = _table((
+    (r"\bmastiti[cs]\b|\bmastilis\b", "mastitis"), (r"\bcolibacteriosis\b", "colibacillosis"), (r"\babort(?:ed|ion|ive)\b", "abortion/reproductive disorder"), (r"\bcellulitis\b|\berysipelas\b", "skin and soft tissue infection"), (r"\bdental caries\b|\bcaries\b", "dental caries"), (r"\bacne\b", "acne"), (r"\bmycetomas?\b", "actinomycetoma"),
+    (r"\bperi-?implantitis\b|\bperiodontal disease\b", "periodontal disease"), (r"\bosteitis\b", "osteomyelitis"), (r"\babscess(?:es)?\b|\babcess(?:es)?\b", "abscess"), (r"\bpneumonic lungs?\b", "pneumonia"),
+))
 _ILL_FIELDS = _table((
     (r"^hospital[- ]acquired infections?$", "healthcare-associated infection"), (r"^diarrh?o?ea$", "diarrheal disease"), (r"^lung infection$", "respiratory infection"), (r"^cystic fibrosis lung infection\b", "cystic fibrosis"), (r"^atopic dermatitis$", "atopic dermatitis"), (r"^mastiti?s$", "mastitis"), (r"^prosthetic joint infections?$|^pji$", "prosthetic joint infection"),
     (r"^liver abscess$", "liver abscess"), (r"^pneumonia$", "pneumonia"), (r"^urinary tract infections?$", "urinary tract infection"), (r"^decompensated cirrhosis$", "liver cirrhosis"), (r"^periodontitis$", "periodontal disease"), (r"^brucellosis$", "brucellosis"), (r"^walnut blight$", "bacterial blight"), (r"^bacterial wilt$", "bacterial wilt"),
@@ -184,14 +239,39 @@ _ILL_FIELDS = _table((
 _ILL_STATED = _table((
     (r"^(?:respiratory|obstructive lung disease)$", "respiratory disease"), (r"^ri$", "respiratory infection"), (r"^phar?yn?gitis$|^phg$", "pharyngitis"), (r"\bmoko'?s symptom\b|\bbacterial wilt\b", "bacterial wilt"), (r"^suh$|\bh(?:a)?emolytic ur(?:a)?emic syndrome\b", "hemolytic uremic syndrome"), (r"^hiv infected patient$", "HIV infection"), (r"^(?:oral tumou?r|oncology disease|cancer patient)$", "neoplasm/cancer"),
     (r"\bhordeolum\b", "eye infection"), (r"^infected yolk$", "omphalitis"), (r"^(?:brain|cerebral) trauma$", "traumatic brain injury"), (r"^fetus \(abortion\)$", "abortion/reproductive disorder"), (r"^caries ?\+$", "dental caries"), (r"^(?:intestinal )?metaplasia$", "intestinal metaplasia"), (r"^(?:neisseria )?gonorrhoeae(?: positive)?$", "gonorrhea"), (r"^scarlet fever$", "scarlet fever"),
-    (r"\bkeratitis\b", "keratitis"), (r"^febrile neutropenia$", "hematologic disease"), (r"\bdecubit\w+|\bpressure ulcers?\b", "pressure ulcer"),
+    (r"\bkeratitis\b", "keratitis"), (r"^febrile neutropenia$", "hematologic disease"), (r"\bcolibacteriosis\b", "colibacillosis"), (r"^ssi\b", "surgical site infection"), (r"\bosteitis\b", "osteomyelitis"), (r"\bdecubit\w+|\bpressure ulcers?\b", "pressure ulcer"),
 ))
 _WELL = _rx(r"\b(?:no|non|not|without|control|healthy|free|negative|normal|pre|vaccin\w+|model|synthetic|media|medium|suspected|adjacent|recovered)\b|\?")
 _WRONG_ILLNESS = tuple((wrong, _rx(pattern), right) for wrong, pattern, right in (
     ({"gastroenteritis", "infectious disease"}, r"\bvibrio(?: \w+)? (?:gastroenteritis|infection)\b", "vibriosis"), ({"infectious disease"}, r"\bstreptococcus suis infection\b", "streptococcosis"), ({"infectious disease"}, r"\bcampylobacter \w+ infection\b", "campylobacteriosis"), ({"infectious disease", "diarrheal disease", "gastroenteritis"}, r"\benteroh(?:a)?emorrhagic e(?:\.|scherichia) ?coli\b", "Shiga toxin-producing Escherichia coli infection"),
+    ({"sepsis/bacteremia"}, r"\bmotile aeromonas septic(?:a)?emia\b", "aeromoniasis"), ({"neoplasm/cancer"}, r"^(?:benign |malignant )?(?:liver|hepatic) .*(?:tumou?r|carcinoma|cancer)|\bcarcinoma of the liver\b", "liver neoplasm"), ({"neoplasm/cancer"}, r"(?<!gall )\bbladder (?:tumou?r|cancer|carcinoma)\b|\btumou?r of (?:the )?bladder\b", "bladder neoplasm"),
+    ({"neoplasm/cancer"}, r"\b(?:gastric|stomach) (?:malignant )?(?:tumou?r|cancer|carcinoma)\b", "gastric neoplasm"), ({"neoplasm/cancer"}, r"\blymphosarcoma\b", "lymphoma"), ({"injury"}, r"\binfected (?:gunshot |bite )?wound\b", "wound infection"),
     ({"infectious disease"}, r"\bmin+ingococcal\b", "meningococcal disease"), ({"meningitis"}, r"\bmeningococca?emia\b", "meningococcal disease"), ({"colitis"}, r"\bclostridi\w+ difficile colitis\b", "Clostridioides difficile infection"), ({"infectious disease"}, r"\bmycoplasma genitalium infection\b", "sexually transmitted infection"),
     ({"skin infection", "skin and soft tissue infection"}, r"^skin abscess(?:es)?$", "abscess"), ({"wound infection"}, r"\bsurgical (?:wound|site) infections?\b", "surgical site infection"), ({"colibacillosis"}, r"\bno colibacillosis\b", ""), ({"sinusitis"}, r"\b(?:not|no|non)[- ](?:chronic )?rhinosinusitis\b", ""), ({"diarrheal disease"}, r"\bpre-?diarrh\w+", ""), ({"cystic fibrosis"}, r"\bsynthetic cystic fibrosis\b", ""),
 ))
+
+
+_NOT_OF_THIS_HOST = _rx(r"\bfree\b|\boutbreak\b|\bstool for\b|\bfamily\b|\bcase control\b|\bcell lines?\b|\bmediums?\b|\bagar\b|\bcolony\b|\bfarm with\b|\bpasteuri\w+|\bstrains?\b.*\b(?:isolated from|causing)\b|\bpossible\b|\bsuspect\w*|\bvs\b|\bor\b|\band/or\b|\brisk\b|\bhistory\b|-$|\(-\)|\bcaries -|\bafter\b|\bpost\b|\btreated\b")
+
+
+def _illness_in_words(row: Mapping[str, Any], group: str) -> str:
+    """One illness named in the source or in a field that describes the specimen."""
+    texts = [_bare(_text(row, name)) for name in ("Isolation Source", "Sample Type", "Isolation Site", _MEDIUM, _LOCAL, _BROAD)]
+    whole = " ; ".join(text for text in texts if text)
+    if not whole or len(whole) > 260 or _NOT_OF_THIS_HOST.search(whole) or _WELL.search(whole):
+        return ""
+    if group == "Plant":
+        return _first(_PLANT_ILLS, whole)
+    if re.search(r"\b(?:wounds?|sore)\b[^;]*(?:/|,|\bor\b)", whole) or re.fullmatch(r"uc", texts[0]) or re.search(r"\bburns? (?:unit|surgery|department|ward|cent(?:er|re))\b|\bcalf diphtheria\b|\bresistant\b|\bendocrinology\b|\bcf\.? [a-z]+", whole) and not re.search(r"\bcf (?:sputum|patients?|lung|culture)\b", whole):
+        return ""
+    named = [name for name in diseases_in(whole) if name not in GENERIC and name not in {"injury", "wound infection", "bacteriuria", "foodborne illness", "respiratory infection", "skin infection", "enteritis"}]
+    if group != "Human" or not re.search(r"\bcf\b|\bcystic fibrosis\b", whole):
+        named = [name for name in named if name != "cystic fibrosis"]
+    if not re.search(r"\bsep(?:sis|tic)|\bbacter(?:a)?emi|\bbacterimi|\binfection\b", whole):
+        named = [name for name in named if name != "sepsis/bacteremia"]
+    if len(named) == 1:
+        return named[0]
+    return "" if named else _first(_MORE_ILLS, whole)
 
 
 def _illness(row: Mapping[str, Any]) -> str | None:
@@ -205,6 +285,8 @@ def _illness(row: Mapping[str, Any]) -> str | None:
     if str(row.get("Source_Category_SD") or "") not in {"Human", "Animal", "Plant", "Host type not stated"}:
         return None
     if stated and not _WELL.search(stated):
+        if str(row.get("Source_Category_SD") or "") == "Plant" and (label := _first(_PLANT_ILLS, stated)):
+            return label
         if stated == "eod" and organism.startswith("Streptococcus agalactiae"):
             return "group B streptococcal infection"
         if stated == "sf" and organism.startswith("Streptococcus pyogenes"):
@@ -217,7 +299,8 @@ def _illness(row: Mapping[str, Any]) -> str | None:
         return "invasive pneumococcal disease"
     if re.search(r"\binfant\b|\bmonths? old\b", source):  # a description of the family, not of the sample
         return None
-    return _first(_ILL_SOURCE, source) or next((label for field in fields if (label := _first(_ILL_FIELDS, field))), "") or None
+    label = _first(_ILL_SOURCE, source) or next((label for field in fields if (label := _first(_ILL_FIELDS, field))), "")
+    return label or ("" if stated else _illness_in_words(row, str(row.get("Source_Category_SD") or ""))) or None
 
 
 # --- setting and body site ----------------------------------------------------------------------------------------------
@@ -245,11 +328,9 @@ def _setting(row: Mapping[str, Any]) -> str:
             return "seafood/aquatic food product"
     if label or not sample or sample.startswith("environmental ") or sample in {"air/aerosol", "dust"}:
         return ""
-    if group == "Human":
-        if health == "diseased" or any(_CLINICAL.search(_bare(_text(row, name))) for name in ("Sample Type", _BROAD, _LOCAL, _MEDIUM)):
-            return "human clinical material"
-        return "human non-clinical material" if health in {"healthy", "asymptomatic"} else "human material (clinical status not stated)"
-    return {"Animal": "animal clinical material" if health == "diseased" else "animal-associated material", "Plant": "plant-associated material"}.get(group, "")
+    # An empty setting stays empty when the submitter gave none (choice of 28 December); only a clinical origin that a field states is filled in.
+    stated = any(_CLINICAL.search(_bare(_text(row, name))) for name in ("Sample Type", _BROAD, _LOCAL, _MEDIUM))
+    return {"Human": "human clinical material", "Animal": "animal clinical material"}.get(group, "") if stated or health == "diseased" else ""
 
 
 def correct(row: dict[str, Any], write: Callable[..., None], group_of: Callable[[str], str], category_of: Mapping[str, str]) -> None:
