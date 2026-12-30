@@ -39,6 +39,7 @@ _FISH = _rx(rf"^(?!.*\b(?:jelly|cray|star|cuttle|sauce|paste|ferment\w+|dish|cak
 _CROP_ROOTS = {"tomato": "Solanum lycopersicum", "maize": "Zea mays", "corn": "Zea mays", "wheat": "Triticum aestivum", "rice": "Oryza sativa", "soybean": "Glycine max", "barley": "Hordeum vulgare", "potato": "Solanum tuberosum"}
 _PEOPLE = _rx(r"\b(?:icu staff|staff rectal|health ?care workers?|farm[- ]?workers?|butcher hands?|hand rinse|cystic fibrosis (?:isolate|lung|patients?)|cf sputum|war ?wound|healthy participants|sporadic listeriosis case)\b|^copd$|^patients$|^workers?$")
 _NOT_PEOPLE = _rx(r"\b(?:animals?|veterinary|dogs?|cats?|canine|feline|equine|horses?|bovine|swine|pigs?|poultry|chickens?|mouse|mice|rooms?|beds?|sinks?|drains?|surfaces?|floors?|environment\w*|sewage|wastewater|shoes?|boots?|soles?|gowns?|gloves?|media|medium)\b")
+_BIGHORN = _rx(r"^big ?horn sheep\b")
 _ONE_ANIMAL = _table((
     (r"\bchickens?\b|\bbroilers?\b", "Gallus gallus"), (r"\bcattle\b|\bcows?\b|\bbovine\b|\bbeef\b", "Bos taurus"), (r"\bpigs?\b|\bswine\b|\bpork\b", "Sus scrofa domesticus"), (r"\bsheep\b|\bovine\b", "Ovis aries"), (r"\bgoats?\b|\bcaprine\b", "Capra hircus"), (r"\bducks?\b", "Anas platyrhynchos"),
     (r"\bturkeys?\b", "Meleagris gallopavo"), (r"\bdogs?\b", "Canis lupus familiaris"), (r"\bcats?\b", "Felis catus"), (r"\bhorses?\b", "Equus caballus"), (r"\bgeese\b|\bgoose\b", "Anser"), (r"\bshrimps?\b", "Decapoda"), (r"\bsea ?gulls?\b", "Laridae"), (r"\bcrabs?\b", "Brachyura"),
@@ -46,7 +47,7 @@ _ONE_ANIMAL = _table((
 _BIRDS = {"Gallus gallus", "Anas platyrhynchos", "Meleagris gallopavo", "Anser", "Laridae"}
 _MAMMALS = {"Bos taurus", "Sus scrofa domesticus", "Ovis aries", "Capra hircus", "Canis lupus familiaris", "Felis catus", "Equus caballus"}
 _NAMES = {name: (label, taxid) for name, label, taxid in (line.split("\t") for line in (Path(__file__).with_name("named_hosts.tsv")).read_text(encoding="utf-8").splitlines())}
-HOST_TAXIDS = {**dict(_NAMES.values()), "Actinopterygii": "7898", "Thunnini": "186749", "Origanum vulgare": "39352", "Salvia hispanica": "49212", "Eruca sativa": "29727", "Brachyura": "6752", "Aves": "8782"}
+HOST_TAXIDS = {**dict(_NAMES.values()), "Actinopterygii": "7898", "Ovis canadensis": "37174", "Thunnini": "186749", "Origanum vulgare": "39352", "Salvia hispanica": "49212", "Eruca sativa": "29727", "Brachyura": "6752", "Aves": "8782"}
 
 
 _AROUND = r"(?:rhizosph\w*|rhisosph\w*|hizosph\w*)"
@@ -74,6 +75,8 @@ def _name(words: str) -> str:
 def named_host(row: Mapping[str, Any], present: str) -> str:
     """The host that the source names while the host field is empty, or holds only 'animal', 'bird' or the bacterium itself."""
     source, host = _text(row, "Isolation Source"), _text(row, "Host")
+    if _BIGHORN.search(host):
+        return "Ovis canadensis"
     if present in {"Metazoa", "Mammalia", "Aves"}:
         names = {name for pattern, name in _ONE_ANIMAL if pattern.search(source)}
         name = names.pop() if len(names) == 1 and len(source) < 60 else ""
@@ -174,6 +177,8 @@ _MANY_SITES = _rx(
     r"\bvaginal and perianal\b|\baxilla\s*/\s*groin\s*/\s*per\w+|\bnose[, -]+throat\b.*|\bnose[- ]throat[- ]inguinal\b|\bnose-inguinal\b|\bnares ?- ?skin\b|\bnares (?:and|or) (?:peri ?rectal|umbill?icus)\b|\bgepoolt\b|\binguinal ?/ ?rectal\w*|\boropharynx/nasopharynx/rectum\b|\bnasopharyngeal and oropharyngeal swab\b|\bkeel en/of neus\b")
 _CARCASS = {"Bos taurus": "beef carcass", "Sus scrofa": "pork carcass", "Sus scrofa domesticus": "pork carcass", "Gallus gallus": "chicken carcass", "Meleagris gallopavo": "turkey carcass", "Aves": "poultry carcass", "Anas platyrhynchos": "poultry carcass"}
 _WRONG_SAMPLES = tuple((wrong, _rx(pattern), right) for wrong, pattern, right in (
+    ({"wound exudate/discharge"}, r"\b(?:eye|ocular) discharge\b", "eye specimen"), ({"wound exudate/discharge"}, r"\bear discharge\b", "ear specimen"), ({"wound exudate/discharge"}, r"\bnasal discharge\b", "nasal specimen"), ({"wound exudate/discharge"}, r"\bvaginal discharge\b", "vaginal specimen"),
+    ({"hydrothermal fluid"}, r"^(?:deep-sea |marine )?sediments?\b", "cold seep/deep-sea sediment"), ({"butter/cream"}, r"\b(?:cookies?|biscuits?|crackers?|cakes?)\b", "cereal/flour/bakery product"), ({"water"}, r"^water convolvulus\b", ""),
     ({"sediment"}, r"^sediment permeated by saline water$", "marine sediment"), ({"soil"}, r"^(?:river|stream) bed soil$", "river/stream sediment"), ({"soil", "agricultural soil", "plant root"}, r"^root nodules?$", "root nodule"), ({"rhizosphere soil"}, r"^rhizoplane$", "plant root"),
     ({"seawater"}, r"\bestuarine (?:surface )?(?:sea)?water\b", "estuarine/brackish water"), ({"water", "seawater"}, r"^water from hydrothermal vent$", "hydrothermal fluid"), ({"water"}, r"^subsurface fluids?$", "groundwater"), ({"lake/reservoir water"}, r"^saline lake water$", "saline water"),
     ({"water", "irrigation/agricultural water"}, r"^(?:water ?\(aquaculture\)|rearing water|fish ?pond water|fish culture water|water for holding live freshwater fish|water:? (?:from )?shrimp farm)$", "aquaculture/pond water"), ({"environmental surface/swab", "wastewater", "water"}, r"^vadose zone seepage\b", "water"),
@@ -193,6 +198,10 @@ def _wrong_sample(row: Mapping[str, Any]) -> str | None:
         return None
     if _OTHER_THAN_RECTAL.search(source):
         return ""
+    if present == "air/aerosol" and re.search(r"\bswabs?\b.*\binlets?\b", source):
+        return "environmental surface/swab"
+    if present == "soil" and not source and _REACTOR.search(f"{_bare(_text(row, _BROAD))} ; {_bare(_text(row, _LOCAL))}"):
+        return "bioreactor content"
     if _MANY_SITES.search(source) and present != _SEVERAL and re.search(r"\b(?:swab|specimen)\b", present):
         return _SEVERAL
     if present == "carcass" and host in _CARCASS and str(row.get("Host_Health_State_SD") or "") != "diseased":
@@ -309,14 +318,22 @@ _LOWER, _UPPER = "lower respiratory tract/bronch/pleural cavity", "nasal cavity/
 _SITES = {
     "tracheal/bronchial aspirate": _LOWER, "tracheal/bronchial specimen": _LOWER, "bronchoalveolar lavage fluid": _LOWER, "sputum": _LOWER, "nasal specimen": _UPPER, "nasal swab": _UPPER, "throat/oropharyngeal specimen": "nasopharynx/oropharynx", "throat/oropharyngeal swab": "nasopharynx/oropharynx", "respiratory specimen": "respiratory tract",
     "nasopharyngeal specimen": "nasopharynx/oropharynx", "sterile site specimen": "sterile body site", "cerebrospinal fluid": "sterile body site", "skin specimen": "skin/body surface", "wound/lesion specimen": "wound", "feces/stool": "gastrointestinal tract", "fecal swab": "gastrointestinal tract", "gut sample (material not stated)": "gastrointestinal tract",
-    "gut content": "gastrointestinal tract", "cecal content": "gastrointestinal tract", "cecal sample (material not stated)": "gastrointestinal tract", "rectal/perianal swab": "rectum/perianal region", "urine": "urogenital tract", "genital/reproductive tract specimen": "urogenital tract", "cervical specimen": "urogenital tract",
+    "gut content": "gastrointestinal tract", "cecal content": "gastrointestinal tract", "cecal sample (material not stated)": "gastrointestinal tract", "rectal/perianal swab": "rectum/perianal region", "urine": "urogenital tract", "genital/reproductive tract specimen": "urogenital tract", "cervical specimen": "urogenital tract", "vaginal specimen": "urogenital tract",
     **{name: "organ/tissue site" for name in ("bone tissue", "placental/fetal tissue", "biopsy/tissue", "liver tissue", "lymph node", "brain tissue", "synovial/joint fluid", "peritoneal/ascitic fluid", "eye specimen", "ear specimen")},
 }
+
+
+_AIR_INLET = _rx(r"\b(?:air|water|gas|fan|pump) inlets?\b")
+_REACTOR = _rx(r"\b(?:biogas (?:reactor|plant)|bioreactor|anaerobic digest(?:er|or))\b")
 
 
 def _setting(row: Mapping[str, Any]) -> str:
     label, group, sample, health = (str(row.get(name) or "") for name in ("Isolation_Source_SD", "Source_Category_SD", "Sample_Type_SD", "Host_Health_State_SD"))
     source, host = _bare(_text(row, "Isolation Source")), str(row.get("Host_SD") or "")
+    if label == "marine/coastal environment" and _AIR_INLET.search(source):
+        return "built environment"
+    if label == "soil/terrestrial environment" and not source and _REACTOR.search(f"{_bare(_text(row, _BROAD))} ; {_bare(_text(row, _LOCAL))}"):
+        return "bioreactor/engineered system"
     if source.startswith("vadose zone seepage"):
         return "groundwater/subsurface"
     if label == "marine/coastal environment" and re.search(r"\bcontinental hydrothermal\b", _text(row, _BROAD)):

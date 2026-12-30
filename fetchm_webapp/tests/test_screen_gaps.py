@@ -75,7 +75,7 @@ class ScreenGapsTest(unittest.TestCase):
     def test_labels_are_ours(self):
         tables = (gaps._BODY_SOURCE, gaps._BODY_FIELDS, gaps._NATURE_SOURCE, gaps._NATURE_FIELDS, gaps._PLANT_SOURCE, gaps._PLANT_FIELDS, gaps._FARM_SOURCE)
         labels = {label for table in tables for _, label in table} | {label for _, _, label in gaps._WRONG_SAMPLES} | set(gaps._CARCASS.values()) | set(gaps._SITES)
-        self.assertEqual(set(), labels - set(KNOWN_SAMPLES))
+        self.assertEqual(set(), labels - set(KNOWN_SAMPLES) - {""})
 
 
 if __name__ == "__main__":

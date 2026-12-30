@@ -20,6 +20,7 @@ aspicilia laevata	Aspicilia laevata	471837
 atriplex	Atriplex	3550
 auricularia	Auricularia	5230
 avocado	Persea americana	3435
+banana	Musa	4640
 biatora appalachensis	Biatora appalachensis	1399625
 brianaria bauschiana	Brianaria bauschiana	2840192
 bromus	Bromus	4501
@@ -119,11 +120,11 @@ lecidea tessellata	Lecidea tessellata	262918
 lepraria leprolomopsis	Lepraria leprolomopsis	1340008
 lepraria normandinoides	Lepraria normandinoides	1225177
 leprocaulon nicholsiae	Leprocaulon nicholsiae	2596785
-leptogium	Leptogium	168915
 leptogium austroamericanum	Leptogium austroamericanum	586071
 leptogium chloromelum	Leptogium chloromelum	2840224
 leptogium corticola	Leptogium corticola	586073
 leptogium hirsutum	Leptogium hirsutum	1486872
+leptogium	Leptogium	168915
 leptopilina	Leptopilina	63429
 letharia vulpina	Letharia vulpina	129387
 lignoscripta atroalba	Lignoscripta atroalba	2918522
@@ -172,7 +173,6 @@ pavetta	Pavetta	58461
 peanut	Arachis hypogaea	3818
 pectenia cyanoloma	Pectenia cyanoloma	2606995
 pectenia plumbea	Pectenia plumbea	1963815
-peltigera	Peltigera	48861
 peltigera aphthosa	Peltigera aphthosa	52881
 peltigera dolichorhiza	Peltigera dolichorrhiza	176453
 peltigera evansiana	Peltigera evansiana	161987
@@ -180,6 +180,7 @@ peltigera extenuata	Peltigera extenuata	238551
 peltigera hydrothyria	Peltigera hydrothyria	161991
 peltigera malacea	Peltigera malacea	52884
 peltigera neckeri	Peltigera neckeri	78475
+peltigera	Peltigera	48861
 peltigera phyllidiosa	Peltigera phyllidiosa	78474
 peltigera polydactylon	Peltigera polydactylon	162003
 peltigera praetextata	Peltigera praetextata	162005

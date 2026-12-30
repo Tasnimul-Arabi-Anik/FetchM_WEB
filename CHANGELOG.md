@@ -4,6 +4,16 @@ What changed for people who use the data. Newest first. Every release that chang
 labels gets an entry here with its rule version, so a paper can say which labels it used.
 Dates are Bangladesh time. The labels are made by rules and an automated (AI) review. Their accuracy was measured by an AI reader, not by an independent person: `docs/LABEL_ACCURACY_RESULTS.md`. Earlier detailed notes: `docs/releases/`.
 
+## 2026-12-30: `2026.12-full-ai-screen-v7.6`
+
+Rule version `sha256:0458b9ee93e23a1e`. One label or more changes for 80,987 of 3,832,506 genomes; for 48,067 of them only empty labels are filled. No submitted text changes, nor do country, date and genome type. Found by AI models that read all 119,836 different sample descriptions, not by an independent person: `docs/FULL_SCREEN.md`.
+
+- **Sample type** (44,974 genomes). Filled where the record names the material, the swab or the surface; sediment, soil and water named by the setting that stands in another field (lake, river, sea, desert, forest); swabs of several body sites named as such.
+- **Body site** (13,014). Filled from the specimen; removed where a swab covers several sites.
+- **Host** (12,241). Oysters, shrimps, fish, mushrooms, crops, algae and lichens named in the record; dogs no longer read as wolves through a misspelled name; wood fuel no pig; a "bovine farm" no animal. Broad names replaced by the species that is named.
+- **Host disease** (10,846). Nasopharyngeal and other cancers, abscess, sepsis, pressure ulcer and others filled. As was agreed for salmonellosis, the germ names the illness: *Shigella* gastroenteritis is `shigellosis`, *Campylobacter* gastroenteritis `campylobacteriosis`, "STEC diarrhoeal disease" `Shiga toxin-producing Escherichia coli infection`.
+- **Isolation source** (10,371), **health state** (4,871) and **source group** (2,316) follow the corrected fields. An empty isolation source stays empty when the submitter gave none, unless a clinical origin is stated.
+
 ## 2026-12-29: `2026.12-agreed-choices-v7.5`
 
 Rule version `sha256:62f14ca064053f2f`. One label changes for 11,390 of 3,832,506 genomes. No submitted text changes. These are choices of definition, made by the owner of FetchM on 28 December 2026 before the human review (method `agreed_definition`).

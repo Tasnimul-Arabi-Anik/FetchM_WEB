@@ -61,7 +61,7 @@ def _screened_host(row: Mapping[str, Any], present: str) -> str:
 
 # NCBI numbers of the names that the host dictionary does not hold.
 HOST_TAXIDS = {**screen_gaps.HOST_TAXIDS, "Siluriformes": "7995", "Ictaluridae": "7996", "Decapoda": "6683", "Crustacea": "197562", "Gelidium": "2811", "Grateloupia": "31454"}
-_NO_HOST = _rx(r"\bhog fuel\b|^floor from (?:pork|beef|chicken|meat) processing\b")
+_NO_HOST = _rx(r"^bovine farms?$|\bhog fuel\b|^floor from (?:pork|beef|chicken|meat) processing\b")
 
 
 def screened_no_host(row: Mapping[str, Any]) -> bool:
