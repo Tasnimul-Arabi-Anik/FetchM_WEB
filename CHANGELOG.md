@@ -6,13 +6,14 @@ Dates are Bangladesh time. The labels are made by rules and an automated (AI) re
 
 ## 2026-12-30: `2026.12-full-ai-screen-v7.6`
 
-Rule version `sha256:0458b9ee93e23a1e`. One label or more changes for 80,987 of 3,832,506 genomes; for 48,067 of them only empty labels are filled. No submitted text changes, nor do country, date and genome type. Found by AI models that read all 119,836 different sample descriptions, not by an independent person: `docs/FULL_SCREEN.md`.
+Rule version `sha256:0bb49bd770fcf9b7`. One label or more changes for 98,620 of 3,832,506 genomes; for 50,873 of them only empty labels are filled. No submitted text changes, nor do date and genome type. Found by AI models that read all 119,836 different sample descriptions, not by an independent person: `docs/FULL_SCREEN.md`.
 
-- **Sample type** (44,974 genomes). Filled where the record names the material, the swab or the surface; sediment, soil and water named by the setting that stands in another field (lake, river, sea, desert, forest); swabs of several body sites named as such.
-- **Body site** (13,014). Filled from the specimen; removed where a swab covers several sites.
-- **Host** (12,241). Oysters, shrimps, fish, mushrooms, crops, algae and lichens named in the record; dogs no longer read as wolves through a misspelled name; wood fuel no pig; a "bovine farm" no animal. Broad names replaced by the species that is named.
-- **Host disease** (10,846). Nasopharyngeal and other cancers, abscess, sepsis, pressure ulcer and others filled. As was agreed for salmonellosis, the germ names the illness: *Shigella* gastroenteritis is `shigellosis`, *Campylobacter* gastroenteritis `campylobacteriosis`, "STEC diarrhoeal disease" `Shiga toxin-producing Escherichia coli infection`.
-- **Isolation source** (10,371), **health state** (4,871) and **source group** (2,316) follow the corrected fields. An empty isolation source stays empty when the submitter gave none, unless a clinical origin is stated.
+- **Sample type** (47,433 genomes). Filled where the record names the material, the swab or the surface; sediment, soil and water named by the setting that stands in another field (lake, river, sea, desert, forest); swabs of several body sites named as such.
+- **Country** (15,448). Regions with their own entry in the INSDC country list get it everywhere (Hong Kong 9,724 genomes, Virgin Islands 1,181, Svalbard 1,121, Reunion, Taiwan, Greenland, Puerto Rico and others); samples of the open sea get the ocean (about 1,660); a country named only in the text fills an empty label (480).
+- **Body site** (13,508). Filled from the specimen; removed where a swab covers several sites.
+- **Host** (12,276). Oysters, shrimps, fish, mushrooms, crops, algae and lichens named in the record; dogs no longer read as wolves through a misspelled name; wood fuel no pig; a "bovine farm" no animal. Broad names replaced by the species that is named.
+- **Host disease** (10,897). Nasopharyngeal and other cancers, abscess, sepsis, pressure ulcer and others filled. As was agreed for salmonellosis, the germ names the illness: *Shigella* gastroenteritis is `shigellosis`, *Campylobacter* gastroenteritis `campylobacteriosis`, "STEC diarrhoeal disease" `Shiga toxin-producing Escherichia coli infection`.
+- **Isolation source** (10,373), **health state** (4,878) and **source group** (2,316) follow the corrected fields. An empty isolation source stays empty when the submitter gave none, unless a clinical origin is stated.
 
 ## 2026-12-29: `2026.12-agreed-choices-v7.5`
 

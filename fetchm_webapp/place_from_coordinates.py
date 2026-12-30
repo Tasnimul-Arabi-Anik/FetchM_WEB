@@ -25,6 +25,10 @@ _UNNAMED = (
     (69.0, 71.6, -54.5, -50.0, "Greenland"),
 )
 
+SEAS = frozenset({
+    "Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Southern Ocean", "Mediterranean Sea", "Baltic Sea", "North Sea", "Tasman Sea",
+})
+
 _NUMBER = r"([-+]?\d{1,3}(?:\.\d+)?)"
 _UNIT = r"\s*(?:°|º|\ufffd|deg(?:rees)?\.?|dd)?\s*"
 _FORMS = (
@@ -128,3 +132,18 @@ def place_at(north: float, east: float) -> str:
 def place_from_coordinates(value: Any) -> str:
     point = read_coordinates(value)
     return place_at(*point) if point else ""
+
+
+@lru_cache(maxsize=400)
+def _rings_of(country: str) -> tuple[int, ...]:
+    shapes = _shapes()
+    return tuple(index for index, owner in enumerate(shapes.owners) if str(shapes.names[owner]) == country)
+
+
+@lru_cache(maxsize=200_000)
+def distance_to(country: str, north: float, east: float) -> float | None:
+    """Kilometres from a point to a country or sea, 0 inside it, None when the map does not have it."""
+    if place_at(north, east) == country:
+        return 0.0
+    shapes = _shapes()
+    return min((_distance_km(shapes.rings[index], east, north) for index in _rings_of(country)), default=None)

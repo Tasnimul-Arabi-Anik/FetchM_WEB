@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Mapping
 
+import last_reading
 import screen_gaps
 from source_category import _text
 from submitted_record import is_missing
@@ -30,7 +31,7 @@ _DIGESTIVE = {"zebrafish": "Danio rerio", "rainbow trout": "Oncorhynchus mykiss"
 
 def screened_host(row: Mapping[str, Any], present: str) -> str:
     """The host that the words name although the label is empty, too broad or another species."""
-    return _screened_host(row, present) or screen_gaps.named_host(row, present)
+    return last_reading.read_host(row, present) or _screened_host(row, present) or screen_gaps.named_host(row, present)
 
 
 def _screened_host(row: Mapping[str, Any], present: str) -> str:
@@ -60,7 +61,7 @@ def _screened_host(row: Mapping[str, Any], present: str) -> str:
 
 
 # NCBI numbers of the names that the host dictionary does not hold.
-HOST_TAXIDS = {**screen_gaps.HOST_TAXIDS, "Siluriformes": "7995", "Ictaluridae": "7996", "Decapoda": "6683", "Crustacea": "197562", "Gelidium": "2811", "Grateloupia": "31454"}
+HOST_TAXIDS = {**screen_gaps.HOST_TAXIDS, **last_reading.HOST_TAXIDS, "Siluriformes": "7995", "Ictaluridae": "7996", "Decapoda": "6683", "Crustacea": "197562", "Gelidium": "2811", "Grateloupia": "31454"}
 _NO_HOST = _rx(r"^bovine farms?$|\bhog fuel\b|^floor from (?:pork|beef|chicken|meat) processing\b")
 
 
@@ -273,3 +274,4 @@ def correct(row: dict[str, Any], write: Callable[..., None], group_of: Callable[
     if not str(row.get("Host_Health_State_SD") or "") and re.match(r"healthy \w+$", _text(row, "Host")) and not str(row.get("Host_Disease_SD") or ""):
         write("Host_Health_State_SD", "healthy", METHOD)
     screen_gaps.correct(row, write, group_of, category_of)
+    last_reading.correct(row, write, group_of, screen_gaps._SITES)

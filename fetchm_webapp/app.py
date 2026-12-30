@@ -63,9 +63,11 @@ from report_facts import build_key_facts
 from column_guide import COLUMN_GUIDE, column_groups, standardized_columns
 from host_disease import finalize_host_disease
 from final_labels import finish_labels
+from place_corrections import METHOD_PLACE, corrected_place
 from place_from_coordinates import place_from_coordinates
 from reviewed_labels import animal_of_meat, no_host_in_words
 from stated_elsewhere import person_in_text, poultry
+from last_reading import no_host as dish_without_host
 from screen_corrections import HOST_TAXIDS, screened_host, screened_no_host
 from second_test_corrections import better_host, food_host, names_no_host
 from host_names import corrected_host, exact_host, host_name_taxids, scientific_label
@@ -2332,7 +2334,7 @@ def normalize_managed_metadata_row(
         host_source_value = submitted_host if not metadata_value_is_missing(submitted_host) else other_host
     host_standardization, host_source_value = exact_host(normalized, host_standardization, host_source_value)
     host_standardization = scientific_label(corrected_host(normalized, host_standardization, host_source_value))
-    if no_host_named or without_host(str(host_standardization.get("Host_SD_Method") or "")):
+    if no_host_named or without_host(str(host_standardization.get("Host_SD_Method") or "")) or dish_without_host(normalized, str(host_standardization.get("Host_SD") or "")):
         host_standardization = {**host_standardization, "Host_SD": "", "Host_TaxID": "", "Host_SD_Method": "missing", "Host_SD_Confidence": "none", "Host_Review_Status": "missing"}
     host_standardization = enrich_host_standardization(host_source_value, host_standardization)
     for column in HOST_STANDARDIZATION_COLUMNS:
@@ -7020,7 +7022,7 @@ def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
     submitted_country = extract_country(normalized.get("Submitted Geographic Location") or None)
     if submitted_country:
         normalized["Country"] = submitted_country
-    elif normalized.get("Geo_Recovery_Status") in {"from_coordinates", "rule_secondary", "reviewed_secondary"}:
+    elif normalized.get("Geo_Recovery_Status") in {"from_coordinates", "rule_secondary", "reviewed_secondary", METHOD_PLACE}:
         normalized["Country"] = None  # The stored country was read from another field, so read that field again.
     country = normalize_country_candidate(normalized.get("Country"))
     country_source = "Country" if country else ""
@@ -7050,6 +7052,12 @@ def harmonize_geography_metadata(row: dict[str, Any]) -> dict[str, Any]:
         if place in COUNTRY_MAPPING:
             country, country_source, country_confidence = place, "Submitted Latitude Longitude", "high"
             country_evidence, geo_recovery_status = str(coordinates).strip()[:180], "from_coordinates"
+
+    corrected = corrected_place(normalized, "" if metadata_value_is_missing(country) else str(country), country_source)
+    if corrected is not None:
+        country, geo_recovery_status = corrected
+        country_source, country_confidence = country_source or "Submitted record", "high"
+        country_evidence = str(country_evidence or normalized.get("Submitted Geographic Location") or normalized.get("Isolation Source") or normalized.get("BioSample Description") or "").strip()[:180]
 
     if metadata_value_is_missing(country):
         normalized["Country"] = "absent" if metadata_value_is_missing(normalized.get("Geographic Location")) else "unknown"

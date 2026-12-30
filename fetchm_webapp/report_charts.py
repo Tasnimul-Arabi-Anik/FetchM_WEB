@@ -171,11 +171,11 @@ def coverage_bars(rows: list[dict[str, Any]], *, title: str) -> go.Figure:
 PLACE_POINTS = {
     "American Samoa": (-14.3, -170.7), "Arctic Ocean": (82, 0), "Atlantic Ocean": (25, -40), "Bahrain": (26.0, 50.5), "Baltic Sea": (58, 20), "Barbados": (13.2, -59.5),
     "Bermuda": (32.3, -64.8), "Cayman Islands": (19.3, -81.2), "Christmas Island": (-10.5, 105.7), "Cook Islands": (-21.2, -159.8), "Curacao": (12.2, -69.0),
-    "Czechoslovakia": (49.4, 17.0), "Faroe Islands": (62.0, -6.9), "Grenada": (12.1, -61.7), "Guernsey": (49.5, -2.6), "Hong Kong": (22.3, 114.2), "Indian Ocean": (-20, 80),
+    "Czechoslovakia": (49.4, 17.0), "Faroe Islands": (62.0, -6.9), "French Polynesia": (-17.6, -149.4), "Grenada": (12.1, -61.7), "Guam": (13.4, 144.8), "Guernsey": (49.5, -2.6), "Hong Kong": (22.3, 114.2), "Indian Ocean": (-20, 80),
     "Jersey": (49.2, -2.1), "Kiribati": (1.4, 173.0), "Kosovo": (42.6, 20.9), "Liechtenstein": (47.2, 9.6), "Line Islands": (1.9, -157.4), "Macau": (22.2, 113.5),
-    "Maldives": (3.2, 73.2), "Malta": (35.9, 14.4), "Marshall Islands": (7.1, 171.2), "Mayotte": (-12.8, 45.2), "Mediterranean Sea": (35, 18), "Micronesia": (6.9, 158.2),
+    "Maldives": (3.2, 73.2), "Malta": (35.9, 14.4), "Marshall Islands": (7.1, 171.2), "Martinique": (14.6, -61.0), "Mayotte": (-12.8, 45.2), "Mediterranean Sea": (35, 18), "Micronesia": (6.9, 158.2),
     "Montserrat": (16.7, -62.2), "North Sea": (56, 3), "Northern Mariana Islands": (15.2, 145.7), "Pacific Ocean": (5, -150), "Palau": (7.5, 134.6), "Palmyra Atoll": (5.9, -162.1),
-    "Saint Kitts and Nevis": (17.3, -62.7), "Saint Lucia": (13.9, -61.0), "Saint Martin": (18.1, -63.1), "Saint Vincent and the Grenadines": (13.2, -61.2), "Seychelles": (-4.7, 55.5),
+    "Saint Helena": (-16.0, -5.7), "Saint Kitts and Nevis": (17.3, -62.7), "Saint Lucia": (13.9, -61.0), "Saint Martin": (18.1, -63.1), "Saint Vincent and the Grenadines": (13.2, -61.2), "Seychelles": (-4.7, 55.5),
     "Singapore": (1.35, 103.8), "Sint Maarten": (18.0, -63.1), "Southern Ocean": (-57, 20), "Soviet Union": (55.8, 37.6), "Tasman Sea": (-38, 160), "Tonga": (-21.2, -175.2), "Turks and Caicos Islands": (21.8, -71.8),
     "Virgin Islands": (18.3, -64.9), "Wallis and Futuna": (-13.3, -176.2), "Yugoslavia": (44.0, 20.0),
 }
