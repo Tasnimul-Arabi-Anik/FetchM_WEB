@@ -46,6 +46,11 @@ Anik TA, Jensen PKM, Begum A. FetchM: Streamlining Genome and Metadata Integrati
 
 The genome records come from NCBI. Please also credit the original submitters.
 
+## Licence
+
+The code, rules and word lists are under the [MIT licence](LICENSE): you may use and change them if you keep the
+copyright notice. The genome records are not covered by it; they belong to their public sources and submitters.
+
 ## Questions and mistakes
 
 Use the feedback form on the [website](https://fetchm.dulab206.xyz/#feedback-form) or open an issue here.
